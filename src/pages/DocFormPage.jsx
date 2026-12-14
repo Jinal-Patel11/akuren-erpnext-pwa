@@ -528,7 +528,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               )}
 
-              {meta?.is_submittable && !isSubmitted && !isCancelled && (
+              {Boolean(meta?.is_submittable) && !isSubmitted && !isCancelled && (
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
@@ -540,7 +540,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               )}
 
-              {meta?.is_submittable && isSubmitted && (
+              {Boolean(meta?.is_submittable) && isSubmitted && (
                 <button
                   type="button"
                   className="btn btn-danger btn-sm"
