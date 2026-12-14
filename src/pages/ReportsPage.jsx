@@ -10,6 +10,7 @@ import { listAvailableReports } from '../api/reports';
 import { formatCurrency, formatQty } from '../utils/formatters';
 import { useAuth } from '../hooks/useAuth';
 import { useLiveSync } from '../hooks/useLiveSync';
+import { translateErpLabel } from '../utils/erpLabels';
 
 const REPORT_TABS = [
   { id: 'balance', labelKey: 'reports.stockBalance' },
@@ -23,7 +24,7 @@ const REPORT_TABS = [
 ];
 
 export default function ReportsPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { company } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -110,7 +111,7 @@ export default function ReportsPage() {
               className={`chip ${tab === rt.id ? 'active' : ''}`}
               onClick={() => setTab(rt.id)}
             >
-              {rt.labelKey ? t(rt.labelKey) : rt.label}
+              {rt.labelKey ? t(rt.labelKey) : translateErpLabel(rt.label, i18n.language)}
             </button>
           ))}
         </div>

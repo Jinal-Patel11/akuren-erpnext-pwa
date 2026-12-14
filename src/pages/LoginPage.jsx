@@ -57,13 +57,18 @@ export default function LoginPage() {
   const handleEmailLink = async () => {
     setError('');
     setInfoMsg('');
-    if (!email.trim()) {
+    const target = email.trim();
+    if (!target) {
       setError(t('auth.enterEmailFirst'));
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) {
+      setError(t('auth.enterValidEmail'));
       return;
     }
     setSendingLink(true);
     try {
-      await sendEmailLoginLink(email.trim());
+      await sendEmailLoginLink(target);
       setInfoMsg(t('auth.emailLinkSent'));
     } catch (err) {
       setError(err?.message || t('auth.emailLinkFailed'));

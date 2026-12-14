@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { ArrowRight, FileText, Lock, Settings } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import { ERP_MODULES } from '../config/erpModules';
@@ -9,9 +10,11 @@ import {
   isModulePermitted,
   resolveModuleWithPermissions,
 } from '../api/permissions';
+import { translateErpLabel } from '../utils/erpLabels';
 
 export default function ModuleHomePage() {
   const { moduleId } = useParams();
+  const { i18n } = useTranslation();
   const navigate = useNavigate();
   const { permissions } = useAuth();
 
@@ -42,12 +45,12 @@ export default function ModuleHomePage() {
   }
 
   return (
-    <AppShell title={mod.label} subtitle={mod.description} activeModule={mod.id}>
+    <AppShell title={translateErpLabel(mod.label, i18n.language)} subtitle={mod.description} activeModule={mod.id}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber">
           <div className="row-between">
             <div>
-              <h2 style={{ margin: 0, fontSize: 18 }}>{mod.label}</h2>
+              <h2 style={{ margin: 0, fontSize: 18 }}>{translateErpLabel(mod.label, i18n.language)}</h2>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 3 }}>
                 {mod.description}
               </div>
@@ -58,7 +61,7 @@ export default function ModuleHomePage() {
         {(mod.groups || []).map((grp) => (
           <div key={grp.title} className="erp-card">
             <div className="section-header">
-              <h3 className="section-title">{grp.title}</h3>
+              <h3 className="section-title">{translateErpLabel(grp.title, i18n.language)}</h3>
             </div>
             <div className="grid-auto">
               {grp.items.map((item) => (
@@ -84,7 +87,9 @@ export default function ModuleHomePage() {
                   ) : (
                     <FileText size={17} color="var(--akuren-maroon)" />
                   )}
-                  <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600 }}>{item.label}</span>
+                  <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600 }}>
+                    {translateErpLabel(item.label, i18n.language)}
+                  </span>
                   <ArrowRight size={14} color="var(--text-muted)" />
                 </button>
               ))}

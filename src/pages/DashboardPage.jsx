@@ -28,9 +28,10 @@ import { docStatusBadge, formatCurrency } from '../utils/formatters';
 import { useAuth } from '../hooks/useAuth';
 import { useLiveSync } from '../hooks/useLiveSync';
 import { canCreateDocType, canReadDocType, isModulePermitted } from '../api/permissions';
+import { translateErpLabel } from '../utils/erpLabels';
 
 export default function DashboardPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { company, permissions } = useAuth();
   const navigate = useNavigate();
 
@@ -166,7 +167,7 @@ export default function DashboardPage() {
                 <div className="kpi-value" style={{ marginTop: 8 }}>
                   {soCount === null ? '—' : soCount}
                 </div>
-                <div className="kpi-label">Sales Orders</div>
+                <div className="kpi-label">{translateErpLabel('Sales Orders', i18n.language)}</div>
               </button>
             )}
 
@@ -184,7 +185,7 @@ export default function DashboardPage() {
                 <div className="kpi-value" style={{ marginTop: 8 }}>
                   {woCount === null ? '—' : woCount}
                 </div>
-                <div className="kpi-label">Work Orders</div>
+                <div className="kpi-label">{translateErpLabel('Work Orders', i18n.language)}</div>
               </button>
             )}
           </div>
@@ -194,7 +195,7 @@ export default function DashboardPage() {
         {moduleCards.length > 0 && (
           <div className="erp-card">
             <div className="section-header">
-              <h2 className="section-title">Modules</h2>
+              <h2 className="section-title">{translateErpLabel('Modules', i18n.language)}</h2>
             </div>
             <div className="grid-auto">
               {moduleCards.map((mod) => {

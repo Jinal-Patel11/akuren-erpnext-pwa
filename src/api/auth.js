@@ -12,7 +12,7 @@ export async function loginWithPassword(usr, pwd) {
 }
 
 export async function sendEmailLoginLink(email) {
-  return apiRequest('/api/method/frappe.core.doctype.user.user.send_login_link', {
+  return apiRequest('/api/method/frappe.www.login.send_login_link', {
     method: 'POST',
     body: { email },
     skipAuthEvent: true,

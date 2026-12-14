@@ -50,6 +50,12 @@ import { deleteDoc, deleteDocAttachment, getDocAttachments, uploadDocFile } from
 import { buildApiUrl, resolveFileUrl } from '../api/client';
 import { canEditUsers, getUserAbbr } from '../api/permissions';
 import { compressImageFile } from '../utils/image';
+import { translateErpLabel } from '../utils/erpLabels';
+
+function isImageAttachment(file) {
+  const url = String(file?.file_url || file?.file_name || '').toLowerCase();
+  return /\.(png|jpe?g|webp|gif|bmp|svg)(\?|$)/.test(url) || url.startsWith('data:image/');
+}
 
 const TABS = [
   { id: 'details', label: 'User Details' },
@@ -167,7 +173,7 @@ export default function UserFormPage() {
   const userName = decodeURIComponent(rawName || 'new');
   const isNew = userName === 'new';
 
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { user: currentUser, permissions, refreshSession } = useAuth();
   const navigate = useNavigate();
 
@@ -574,8 +580,14 @@ export default function UserFormPage() {
     try {
       await deleteDocAttachment('User', doc.name, file);
       setAttachments((prev) =>
-        prev.filter((a) => (a.name ? a.name !== file.name : a.file_url !== file.file_url))
+        prev.filter((a) =>
+          a.name && file.name ? a.name !== file.name : a.file_url !== file.file_url
+        )
       );
+      if (doc.user_image && file?.file_url && doc.user_image === file.file_url) {
+        updateField('user_image', '');
+      }
+      setToast('Attachment removed.');
     } catch (err) {
       setError(err?.message || 'Failed to remove attachment');
     }
@@ -672,9 +684,9 @@ export default function UserFormPage() {
                   </strong>
                   {!isNew ? (
                     Number(doc.enabled) ? (
-                      <span className="badge badge-success">Active</span>
+                      <span className="badge badge-success">{translateErpLabel('Active', i18n.language)}</span>
                     ) : (
-                      <span className="badge badge-danger">Disabled</span>
+                      <span className="badge badge-danger">{translateErpLabel('Disabled', i18n.language)}</span>
                     )
                   ) : (
                     <span className="badge badge-warning">Not Saved</span>
@@ -696,7 +708,7 @@ export default function UserFormPage() {
                         }}
                       >
                         <Shield size={14} />
-                        <span>Permissions</span>
+                        <span>{translateErpLabel('Permissions', i18n.language)}</span>
                         <ChevronDown size={13} />
                       </button>
                       {permMenuOpen && (
@@ -755,7 +767,7 @@ export default function UserFormPage() {
                         }}
                       >
                         <KeyRound size={14} />
-                        <span>Password</span>
+                        <span>{translateErpLabel('Password', i18n.language)}</span>
                         <ChevronDown size={13} />
                       </button>
                       {pwMenuOpen && (
@@ -856,7 +868,7 @@ export default function UserFormPage() {
                             <button
                               type="button"
                               className="popover-item"
-                              style={{ color: 'var(--status-danger)' }}
+                              style={{ color: 'var(--status-danger-text)' }}
                               onClick={() => {
                                 setMoreMenuOpen(false);
                                 handleDeleteUser();
@@ -902,7 +914,7 @@ export default function UserFormPage() {
                         className={`erp-tab-btn ${activeTab === tb.id ? 'active' : ''}`}
                         onClick={() => setActiveTab(tb.id)}
                       >
-                        {tb.label}
+                        {translateErpLabel(tb.label, i18n.language)}
                       </button>
                     ))}
                   </div>
@@ -1902,18 +1914,43 @@ export default function UserFormPage() {
                 <div className="erp-card stack-sm">
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     {doc.user_image ? (
-                      <img
-                        src={resolveFileUrl(doc.user_image)}
-                        alt={displayTitle}
-                        style={{
-                          width: 68,
-                          height: 68,
-                          borderRadius: 12,
-                          objectFit: 'cover',
-                          border: '1px solid var(--border-color)',
-                          flexShrink: 0,
-                        }}
-                      />
+                      <div style={{ position: 'relative', flexShrink: 0 }}>
+                        <img
+                          src={resolveFileUrl(doc.user_image)}
+                          alt={displayTitle}
+                          style={{
+                            width: 68,
+                            height: 68,
+                            borderRadius: 12,
+                            objectFit: 'cover',
+                            border: '1px solid var(--border-color)',
+                            display: 'block',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => updateField('user_image', '')}
+                          title="Remove profile photo"
+                          aria-label="Remove profile photo"
+                          style={{
+                            position: 'absolute',
+                            top: -6,
+                            right: -6,
+                            width: 24,
+                            height: 24,
+                            borderRadius: '50%',
+                            border: '1px solid rgba(197, 34, 31, 0.35)',
+                            background: 'var(--status-danger-bg)',
+                            color: 'var(--status-danger-text)',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Trash2 size={12} />
+                        </button>
+                      </div>
                     ) : (
                       <div
                         style={{
@@ -1994,36 +2031,87 @@ export default function UserFormPage() {
 
                       {attachments.length > 0 && (
                         <div className="stack-sm">
-                          {attachments.map((f) => (
-                            <div
-                              key={f.name || f.file_url}
-                              className="row-between"
-                              style={{
-                                fontSize: 12,
-                                padding: '6px 8px',
-                                background: 'var(--bg-subtle)',
-                                borderRadius: 6,
-                              }}
-                            >
-                              <a
-                                href={buildApiUrl(f.file_url)}
-                                target="_blank"
-                                rel="noreferrer"
-                                style={{ overflowWrap: 'anywhere', flex: 1 }}
+                          {attachments.map((f) => {
+                            const isImg = isImageAttachment(f);
+                            return (
+                              <div
+                                key={f.name || f.file_url}
+                                className="row-between"
+                                style={{
+                                  fontSize: 12,
+                                  padding: '6px 8px',
+                                  background: 'var(--bg-subtle)',
+                                  border: '1px solid var(--border-color)',
+                                  borderRadius: 8,
+                                  gap: 8,
+                                }}
                               >
-                                {f.file_name || f.file_url}
-                              </a>
-                              <button
-                                type="button"
-                                className="icon-btn"
-                                style={{ width: 24, height: 24, border: 'none' }}
-                                onClick={() => handleRemoveAttachment(f)}
-                                title="Remove attachment"
-                              >
-                                <Trash2 size={12} color="var(--status-danger)" />
-                              </button>
-                            </div>
-                          ))}
+                                {isImg ? (
+                                  <a
+                                    href={buildApiUrl(f.file_url)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    style={{ flexShrink: 0 }}
+                                  >
+                                    <img
+                                      src={resolveFileUrl(f.file_url)}
+                                      alt={f.file_name || 'Attachment'}
+                                      style={{
+                                        width: 38,
+                                        height: 38,
+                                        borderRadius: 6,
+                                        objectFit: 'cover',
+                                        border: '1px solid var(--border-color)',
+                                        display: 'block',
+                                      }}
+                                    />
+                                  </a>
+                                ) : (
+                                  <span
+                                    style={{
+                                      width: 32,
+                                      height: 32,
+                                      borderRadius: 6,
+                                      background: 'var(--bg-card)',
+                                      border: '1px solid var(--border-color)',
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    <Paperclip size={14} color="var(--text-muted)" />
+                                  </span>
+                                )}
+                                <a
+                                  href={buildApiUrl(f.file_url)}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  style={{ overflowWrap: 'anywhere', flex: 1, minWidth: 0, fontWeight: 500 }}
+                                >
+                                  {f.file_name || f.file_url}
+                                </a>
+                                <button
+                                  type="button"
+                                  className="icon-btn"
+                                  style={{
+                                    width: 34,
+                                    height: 34,
+                                    borderRadius: 6,
+                                    border: '1px solid rgba(197, 34, 31, 0.25)',
+                                    background: 'var(--status-danger-bg)',
+                                    color: 'var(--status-danger-text)',
+                                    flexShrink: 0,
+                                  }}
+                                  onClick={() => handleRemoveAttachment(f)}
+                                  title="Remove attachment"
+                                  aria-label="Remove attachment"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              </div>
+                            );
+                          })}
                         </div>
                       )}
 

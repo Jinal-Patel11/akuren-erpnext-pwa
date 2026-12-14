@@ -51,6 +51,7 @@
   --status-warning-text: #b06000;
   --status-danger-bg: #fce8e6;
   --status-danger-text: #c5221f;
+  --status-danger: #c5221f;
   --status-info-bg: #e8f0fe;
   --status-info-text: #1967d2;
   --status-neutral-bg: #eef0f2;
@@ -101,6 +102,7 @@
   --status-warning-text: #fde047;
   --status-danger-bg: rgba(197, 34, 31, 0.28);
   --status-danger-text: #fca5a5;
+  --status-danger: #fca5a5;
   --status-info-bg: rgba(25, 103, 210, 0.28);
   --status-info-text: #93c5fd;
   --status-neutral-bg: #2a313b;

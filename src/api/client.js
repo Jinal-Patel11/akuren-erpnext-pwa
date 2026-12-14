@@ -5,6 +5,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
 const SANDBOX_ALLOWED_POST_PATHS = [
   '/api/method/login',
   '/api/method/logout',
+  '/api/method/frappe.www.login.send_login_link',
   '/api/method/frappe.core.doctype.user.user.send_login_link',
   '/api/method/frappe.desk.search.search_link',
   '/api/method/frappe.desk.search.search_widget',

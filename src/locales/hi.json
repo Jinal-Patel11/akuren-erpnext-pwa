@@ -85,7 +85,8 @@
     "loginWithEmailLink": "ईमेल लिंक से लॉगिन करें",
     "enterCredentials": "कृपया ईमेल और पासवर्ड दर्ज करें।",
     "enterEmailFirst": "कृपया पहले अपना ईमेल दर्ज करें।",
-    "emailLinkSent": "यदि खाता मौजूद है, तो लॉगिन लिंक भेज दिया गया है।",
+    "enterValidEmail": "कृपया एक मान्य ईमेल पता दर्ज करें (उदा. user@company.com)।",
+    "emailLinkSent": "यदि यह ईमेल पंजीकृत है और सर्वर पर Email Link सक्रिय है, तो लॉगिन लिंक भेज दिया गया है।",
     "emailLinkFailed": "ईमेल लॉगिन लिंक नहीं भेजा जा सका।",
     "loginFailed": "ईमेल या पासवर्ड गलत है।",
     "signOut": "साइन आउट"

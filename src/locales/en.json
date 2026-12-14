@@ -85,7 +85,8 @@
     "loginWithEmailLink": "Login with Email Link",
     "enterCredentials": "Please enter your email/username and password.",
     "enterEmailFirst": "Please enter your email address first.",
-    "emailLinkSent": "If the account exists, a login link has been sent.",
+    "enterValidEmail": "Please enter a valid email address (e.g. user@company.com).",
+    "emailLinkSent": "If the email is registered and Email Link login is enabled on server, a login link has been sent.",
     "emailLinkFailed": "Unable to send email login link.",
     "loginFailed": "Invalid email or password.",
     "signOut": "Sign Out"

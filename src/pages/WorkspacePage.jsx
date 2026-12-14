@@ -129,7 +129,7 @@ export default function WorkspacePage() {
   const title = translateErpLabel(rawTitle, i18n.language);
 
   return (
-    <AppShell title={rawTitle} subtitle={`Desk / ${effectiveSlug}`}>
+    <AppShell title={title} subtitle={`${translateErpLabel('Workspace', i18n.language)} / ${title}`}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber row-between">
           <div>
@@ -153,7 +153,7 @@ export default function WorkspacePage() {
             {data.shortcuts?.length > 0 && (
               <div className="erp-card">
                 <div className="section-header">
-                  <h3 className="section-title">{t('dashboard.yourShortcuts', 'Your Shortcuts')}</h3>
+                  <h3 className="section-title">{t('dashboard.shortcuts')}</h3>
                 </div>
                 <div className="grid-auto">
                   {data.shortcuts.map((sc, i) => (

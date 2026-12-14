@@ -1767,3 +1767,18 @@ textarea {
   z-index: 90;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
+
+/* Prevent Multi-Line Wrapped Action Buttons in My Settings on Mobile */
+.my-settings-header-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.my-settings-dialog .btn,
+.my-settings-tabs .sidebar-link {
+  white-space: nowrap;
+  flex-shrink: 0;
+}

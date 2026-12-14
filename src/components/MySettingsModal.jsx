@@ -17,6 +17,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useUserPreferences } from '../hooks/useUserPreferences';
 import { saveDoc } from '../api/doctype';
 import { fetchWarehouses } from '../api/warehouses';
+import { translateErpLabel } from '../utils/erpLabels';
 
 const TABS = [
   { id: 'profile', label: 'Profile', icon: User },
@@ -138,7 +139,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                   }}
                 >
                   <Icon size={15} />
-                  <span style={{ fontSize: 13 }}>{tb.label}</span>
+                  <span style={{ fontSize: 13 }}>{translateErpLabel(tb.label, i18n.language)}</span>
                 </button>
               );
             })}
@@ -159,14 +160,14 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'profile' && (
             <div>
-              <div className="row-between" style={{ marginBottom: 16 }}>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 17 }}>Profile</h2>
+              <div className="my-settings-header-row" style={{ marginBottom: 16 }}>
+                <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+                  <h2 style={{ margin: 0, fontSize: 17 }}>{translateErpLabel('Profile', i18n.language)}</h2>
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                     Manage your profile information and display picture.
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flexShrink: 0 }}>
                   {user?.name && (
                     <button
                       type="button"
@@ -176,7 +177,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                         navigate(`/doctype/User/${encodeURIComponent(user.name)}`);
                       }}
                     >
-                      View Full Profile
+                      {translateErpLabel('View Full Profile', i18n.language)}
                     </button>
                   )}
                   <button
@@ -185,17 +186,19 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                     disabled={saving}
                     onClick={handleSaveProfile}
                   >
-                    {saving ? 'Saving...' : 'Save'}
+                    {saving
+                      ? translateErpLabel('Saving...', i18n.language)
+                      : translateErpLabel('Save', i18n.language)}
                   </button>
                 </div>
               </div>
 
-              <div className="row-between" style={{ marginBottom: 18 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div className="my-settings-header-row" style={{ marginBottom: 18, alignItems: 'center' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                   <div className="avatar-circle" style={{ width: 46, height: 46, fontSize: 18 }}>
                     {initialChar}
                   </div>
-                  <div>
+                  <div style={{ minWidth: 0 }}>
                     <strong style={{ fontSize: 15 }}>{user?.full_name || user?.name}</strong>
                     <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                       {user?.email || user?.name}
@@ -211,7 +214,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                       navigate(`/doctype/User/${encodeURIComponent(user.name)}`);
                     }}
                   >
-                    Change Password
+                    {translateErpLabel('Change Password', i18n.language)}
                   </button>
                 )}
               </div>
@@ -259,9 +262,9 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'email' && (
             <div>
-              <div className="row-between" style={{ marginBottom: 14 }}>
+              <div className="my-settings-header-row" style={{ marginBottom: 14, alignItems: 'center' }}>
                 <div>
-                  <h2 style={{ margin: 0, fontSize: 17 }}>Email</h2>
+                  <h2 style={{ margin: 0, fontSize: 17 }}>{translateErpLabel('Email', i18n.language)}</h2>
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
                     Configure your email settings.
                   </div>
@@ -272,7 +275,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                   disabled={saving}
                   onClick={handleSaveProfile}
                 >
-                  Save
+                  {translateErpLabel('Save', i18n.language)}
                 </button>
               </div>
               <ToggleRow
