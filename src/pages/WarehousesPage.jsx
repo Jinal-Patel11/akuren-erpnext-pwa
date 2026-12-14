@@ -5,6 +5,7 @@ import { Boxes, Search } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import { fetchWarehouseBins, fetchWarehouses } from '../api/warehouses';
+import { fetchItemNamesByCodes } from '../api/items';
 import { formatQty } from '../utils/formatters';
 import { useLiveSync } from '../hooks/useLiveSync';
 
@@ -15,6 +16,7 @@ export default function WarehousesPage() {
   const [warehouses, setWarehouses] = useState([]);
   const [selectedWarehouse, setSelectedWarehouse] = useState('ALL');
   const [bins, setBins] = useState([]);
+  const [itemNames, setItemNames] = useState({});
   const [filterText, setFilterText] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -33,20 +35,31 @@ export default function WarehousesPage() {
   }, [syncTick, t]);
 
   useEffect(() => {
+    let active = true;
     const isSilent = silentSyncRef.current;
     silentSyncRef.current = false;
     if (!isSilent) setLoading(true);
     fetchWarehouseBins(selectedWarehouse)
-      .then((list) => setBins(list))
-      .catch((err) => setError(err?.message || t('common.loadError')))
-      .finally(() => setLoading(false));
+      .then(async (list) => {
+        if (!active) return;
+        setBins(list);
+        const namesMap = await fetchItemNamesByCodes(list.map((b) => b.item_code));
+        if (active) setItemNames(namesMap);
+      })
+      .catch((err) => active && setError(err?.message || t('common.loadError')))
+      .finally(() => active && setLoading(false));
+    return () => {
+      active = false;
+    };
   }, [selectedWarehouse, syncTick, t]);
 
   const filteredBins = bins.filter((b) => {
     if (!filterText.trim()) return true;
     const q = filterText.toLowerCase();
     return (
-      b.item_code.toLowerCase().includes(q) || b.warehouse.toLowerCase().includes(q)
+      b.item_code.toLowerCase().includes(q) ||
+      (itemNames[b.item_code] || '').toLowerCase().includes(q) ||
+      b.warehouse.toLowerCase().includes(q)
     );
   });
 
@@ -114,6 +127,18 @@ export default function WarehousesPage() {
                     {formatQty(b.actual_qty)} {b.stock_uom || ''}
                   </span>
                 </div>
+                {itemNames[b.item_code] && (
+                  <div
+                    style={{
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      marginTop: 3,
+                    }}
+                  >
+                    {itemNames[b.item_code]}
+                  </div>
+                )}
                 <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
                   {b.warehouse}
                 </div>
