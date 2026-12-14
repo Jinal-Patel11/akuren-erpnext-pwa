@@ -100,8 +100,8 @@ export default function WorkspacePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const loadWorkspace = async () => {
-    setLoading(true);
+  const loadWorkspace = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const page = await fetchWorkspacePage(effectiveSlug);
@@ -109,7 +109,7 @@ export default function WorkspacePage() {
     } catch (err) {
       setError(err?.message || 'Unable to load workspace');
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -117,8 +117,8 @@ export default function WorkspacePage() {
     loadWorkspace();
   }, [effectiveSlug]);
 
-  useLiveSync(() => {
-    loadWorkspace();
+  useLiveSync((detail) => {
+    loadWorkspace({ silent: Boolean(detail?.silent) });
   });
 
   const fallbackMod =

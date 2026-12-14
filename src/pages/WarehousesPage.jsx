@@ -19,8 +19,12 @@ export default function WarehousesPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [syncTick, setSyncTick] = useState(0);
+  const silentSyncRef = React.useRef(false);
 
-  useLiveSync(() => setSyncTick((n) => n + 1));
+  useLiveSync((detail) => {
+    silentSyncRef.current = Boolean(detail?.silent);
+    setSyncTick((n) => n + 1);
+  });
 
   useEffect(() => {
     fetchWarehouses({ includeGroups: true })
@@ -29,7 +33,9 @@ export default function WarehousesPage() {
   }, [syncTick, t]);
 
   useEffect(() => {
-    setLoading(true);
+    const isSilent = silentSyncRef.current;
+    silentSyncRef.current = false;
+    if (!isSilent) setLoading(true);
     fetchWarehouseBins(selectedWarehouse)
       .then((list) => setBins(list))
       .catch((err) => setError(err?.message || t('common.loadError')))

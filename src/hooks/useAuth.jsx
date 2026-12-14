@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { getDefaultCompany, getLoggedUser, getUserProfile, loginWithPassword, logoutUser } from '../api/auth';
 import { createEmptyPermissions, fetchUserPermissions } from '../api/permissions';
-import { setSandboxUser } from '../api/sandboxStore';
+import { clearAllSandboxStates, isSandboxMode, setSandboxUser } from '../api/sandboxStore';
 
 const AuthContext = createContext(null);
 
@@ -57,6 +57,9 @@ export function AuthProvider({ children }) {
   }, [refreshSession]);
 
   useEffect(() => {
+    if (!isSandboxMode()) {
+      clearAllSandboxStates();
+    }
     refreshSession();
   }, [refreshSession]);
 

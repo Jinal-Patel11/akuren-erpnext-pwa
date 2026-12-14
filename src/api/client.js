@@ -46,7 +46,7 @@ export function clearCsrfToken() {
 
 export async function ensureCsrfToken(forceRefresh = false) {
   if (cachedCsrfToken && !forceRefresh) return cachedCsrfToken;
-  const candidates = ['/frappe-home', '/printview', '/'];
+  const candidates = ['/frappe-desk', '/frappe-home', '/printview', '/'];
   for (const candidate of candidates) {
     try {
       const res = await fetch(buildApiUrl(candidate), {

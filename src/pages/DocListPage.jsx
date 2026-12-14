@@ -51,8 +51,8 @@ export default function DocListPage() {
     [docstatusFilter, searchParams.toString()]
   );
 
-  const loadList = useCallback(async () => {
-    setLoading(true);
+  const loadList = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     setError('');
     try {
       const { meta: dtMeta } = await getDocTypeMeta(doctype);
@@ -79,11 +79,11 @@ export default function DocListPage() {
       ]);
       setDocs(rows);
       setTotalCount(count);
-      setSelectedNames([]);
+      if (!silent) setSelectedNames([]);
     } catch (err) {
       setError(err?.message || `Unable to load ${doctype}`);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [doctype, search, pageSize, buildFilters, navigate]);
 
@@ -92,7 +92,10 @@ export default function DocListPage() {
     return () => clearTimeout(timer);
   }, [loadList]);
 
-  useLiveSync(loadList);
+  useLiveSync((detail) => {
+    if (detail?.source === 'interval' && selectedNames.length > 0) return;
+    loadList({ silent: Boolean(detail?.silent) });
+  });
 
   const handleLoadMore = async () => {
     setLoadingMore(true);

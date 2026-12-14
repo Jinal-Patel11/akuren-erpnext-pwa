@@ -56,9 +56,10 @@ export default defineConfig(({ mode }) => {
           ],
         },
         workbox: {
+          cleanupOutdatedCaches: true,
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           navigateFallback: '/index.html',
-          navigateFallbackDenylist: [/^\/api\//, /^\/files\//, /^\/assets\//, /^\/frappe-home/, /^\/printview/],
+          navigateFallbackDenylist: [/^\/api\//, /^\/files\//, /^\/assets\//, /^\/frappe-home/, /^\/frappe-desk/, /^\/printview/],
           runtimeCaching: [
             {
               urlPattern: /^\/files\/.*/i,
@@ -106,6 +107,12 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           secure: true,
           rewrite: () => '/',
+        },
+        '/frappe-desk': {
+          target: proxyTarget,
+          changeOrigin: true,
+          secure: true,
+          rewrite: () => '/desk',
         },
       },
     },

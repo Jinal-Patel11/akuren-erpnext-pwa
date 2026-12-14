@@ -6,7 +6,7 @@
 
 [build.environment]
   NODE_VERSION = "22"
-  VITE_PWA_SANDBOX_MODE = "true"
+  VITE_PWA_SANDBOX_MODE = "false"
 
 [[redirects]]
   from = "/api/*"
@@ -33,6 +33,12 @@
   force = true
 
 [[redirects]]
+  from = "/frappe-desk"
+  to = "https://next.akuren.cloud/desk"
+  status = 200
+  force = true
+
+[[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
@@ -41,3 +47,13 @@
   for = "/*"
   [headers.values]
     Permissions-Policy = "camera=(self)"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"
+
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Cache-Control = "no-cache, no-store, must-revalidate"

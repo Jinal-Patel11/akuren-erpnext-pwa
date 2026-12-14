@@ -1,4 +1,5 @@
 import { apiRequest } from './client';
+import { triggerLiveSync } from '../hooks/useLiveSync';
 import { deleteDocAttachment } from './doctype';
 import {
   getSandboxDoc,
@@ -125,6 +126,7 @@ export async function createItem(payload) {
     method: 'POST',
     body: payload,
   });
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return res?.data || null;
 }
 
@@ -138,6 +140,7 @@ export async function updateItem(itemCode, payload) {
     method: 'PUT',
     body: payload,
   });
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return res?.data || null;
 }
 
@@ -223,6 +226,7 @@ export async function uploadItemPhoto(itemCode, file, isPrivate = false) {
     body: formData,
     isFormData: true,
   });
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return res?.message || res?.data || res;
 }
 
@@ -231,6 +235,7 @@ export async function deleteItemPhoto(itemCode, file, isPrimary = false, nextPri
   if (isPrimary) {
     return await updateItem(itemCode, { image: nextPrimaryUrl || '' });
   }
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return null;
 }
 

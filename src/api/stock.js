@@ -1,4 +1,5 @@
 import { apiRequest } from './client';
+import { triggerLiveSync } from '../hooks/useLiveSync';
 import {
   isSandboxMode,
   mergeSandboxBins,
@@ -81,9 +82,11 @@ export async function createStockEntry({
       method: 'POST',
       body: { doc: created.data },
     });
+    triggerLiveSync({ silent: true, source: 'mutation' });
     return submitted?.message || created.data;
   }
 
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return created?.data;
 }
 
@@ -128,9 +131,11 @@ export async function createStockReconciliation({
       method: 'POST',
       body: { doc: created.data },
     });
+    triggerLiveSync({ silent: true, source: 'mutation' });
     return submitted?.message || created.data;
   }
 
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return created?.data;
 }
 

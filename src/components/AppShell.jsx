@@ -205,21 +205,39 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     fetchNotifications(12).then(setNotifications).catch(() => {});
 
     let lastSyncAt = 0;
-    const runSync = () => {
+    const runSync = ({ source = 'focus', withPermissions = true } = {}) => {
       const now = Date.now();
       if (now - lastSyncAt < 2000) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
       lastSyncAt = now;
       fetchNotifications(12).then(setNotifications).catch(() => {});
-      refreshPermissions().catch(() => {});
-      triggerLiveSync();
+      if (withPermissions) refreshPermissions().catch(() => {});
+      triggerLiveSync({ silent: true, source });
     };
+    const onFocus = () => runSync({ source: 'focus', withPermissions: true });
+    const onOnline = () => runSync({ source: 'online', withPermissions: true });
+    const onPageShow = () => runSync({ source: 'pageshow', withPermissions: true });
     const onVisibility = () => {
-      if (document.visibilityState === 'visible') runSync();
+      if (document.visibilityState === 'visible') {
+        runSync({ source: 'visibility', withPermissions: true });
+      }
     };
-    window.addEventListener('focus', runSync);
+
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        runSync({ source: 'interval', withPermissions: false });
+      }
+    }, 20000);
+
+    window.addEventListener('focus', onFocus);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
-      window.removeEventListener('focus', runSync);
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [refreshPermissions]);

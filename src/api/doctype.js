@@ -1,4 +1,5 @@
 import { apiRequest } from './client';
+import { triggerLiveSync } from '../hooks/useLiveSync';
 import {
   cancelSandboxDoc,
   deleteSandboxDoc,
@@ -147,6 +148,7 @@ export async function saveDoc(doctype, doc, { isNew = false, isSingle = false } 
       `/api/resource/${encodeURIComponent(doctype)}/${encodeURIComponent(doctype)}`,
       { method: 'PUT', body: doc }
     );
+    triggerLiveSync({ silent: true, source: 'mutation' });
     return res?.data || doc;
   }
 
@@ -155,6 +157,7 @@ export async function saveDoc(doctype, doc, { isNew = false, isSingle = false } 
       method: 'POST',
       body: { doctype, ...doc },
     });
+    triggerLiveSync({ silent: true, source: 'mutation' });
     return res?.data;
   }
 
@@ -162,6 +165,7 @@ export async function saveDoc(doctype, doc, { isNew = false, isSingle = false } 
     `/api/resource/${encodeURIComponent(doctype)}/${encodeURIComponent(doc.name)}`,
     { method: 'PUT', body: doc }
   );
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return res?.data;
 }
 
@@ -174,6 +178,7 @@ export async function submitDoc(doc) {
     method: 'POST',
     body: { doc },
   });
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return res?.message || doc;
 }
 
@@ -187,6 +192,7 @@ export async function cancelDoc(doctype, name) {
     method: 'POST',
     body: { doctype, name },
   });
+  triggerLiveSync({ silent: true, source: 'mutation' });
   return res?.message;
 }
 
@@ -196,10 +202,12 @@ export async function deleteDoc(doctype, name) {
     return { message: 'ok' };
   }
 
-  return apiRequest(
+  const res = await apiRequest(
     `/api/resource/${encodeURIComponent(doctype)}/${encodeURIComponent(name)}`,
     { method: 'DELETE' }
   );
+  triggerLiveSync({ silent: true, source: 'mutation' });
+  return res;
 }
 
 export async function searchLinkOptions(doctype, txt = '', filters = undefined) {

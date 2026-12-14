@@ -44,6 +44,20 @@ export function resetSandboxState() {
   localStorage.removeItem(getStorageKey());
 }
 
+export function clearAllSandboxStates() {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    const keysToRemove = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const k = window.localStorage.key(i);
+      if (k && k.startsWith(BASE_STORAGE_KEY)) keysToRemove.push(k);
+    }
+    keysToRemove.forEach((k) => window.localStorage.removeItem(k));
+  } catch {
+    // Ignore storage access failures
+  }
+}
+
 export function getSandboxSummary() {
   const state = loadSandboxState();
   let changeCount = 0;

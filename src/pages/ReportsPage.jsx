@@ -39,8 +39,12 @@ export default function ReportsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [syncTick, setSyncTick] = useState(0);
+  const silentSyncRef = React.useRef(false);
 
-  useLiveSync(() => setSyncTick((n) => n + 1));
+  useLiveSync((detail) => {
+    silentSyncRef.current = Boolean(detail?.silent);
+    setSyncTick((n) => n + 1);
+  });
 
   useEffect(() => {
     fetchWarehouses({ includeGroups: false })
@@ -50,8 +54,10 @@ export default function ReportsPage() {
 
   useEffect(() => {
     let active = true;
+    const isSilent = silentSyncRef.current;
+    silentSyncRef.current = false;
     async function load() {
-      setLoading(true);
+      if (!isSilent) setLoading(true);
       setError('');
       try {
         let data = [];

@@ -31,8 +31,12 @@ export default function PartsPage() {
   const [error, setError] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [syncTick, setSyncTick] = useState(0);
+  const silentSyncRef = React.useRef(false);
 
-  useLiveSync(() => setSyncTick((n) => n + 1));
+  useLiveSync((detail) => {
+    silentSyncRef.current = Boolean(detail?.silent);
+    setSyncTick((n) => n + 1);
+  });
 
   useEffect(() => {
     fetchItemGroups().then(setGroups).catch(() => setGroups([]));
@@ -41,8 +45,10 @@ export default function PartsPage() {
 
   useEffect(() => {
     let active = true;
+    const isSilent = silentSyncRef.current;
+    silentSyncRef.current = false;
     const timer = setTimeout(async () => {
-      setLoading(true);
+      if (!isSilent) setLoading(true);
       setError('');
       try {
         const list = await fetchItems({
