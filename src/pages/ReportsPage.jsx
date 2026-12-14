@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import { fetchWarehouseBins, fetchWarehouses } from '../api/warehouses';
+import { fetchItemNamesByCodes } from '../api/items';
 import { fetchLowStockItems, fetchStockLedger } from '../api/stock';
 import { listDocs } from '../api/doctype';
 import { listAvailableReports } from '../api/reports';
@@ -36,6 +37,7 @@ export default function ReportsPage() {
   const [warehouse, setWarehouse] = useState('ALL');
   const [warehouses, setWarehouses] = useState([]);
   const [rows, setRows] = useState([]);
+  const [itemNames, setItemNames] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [syncTick, setSyncTick] = useState(0);
@@ -61,8 +63,10 @@ export default function ReportsPage() {
       setError('');
       try {
         let data = [];
+        let namesMap = null;
         if (tab === 'balance') {
           data = await fetchWarehouseBins(warehouse);
+          namesMap = await fetchItemNamesByCodes(data.map((r) => r.item_code));
         } else if (tab === 'ledger') {
           data = await fetchStockLedger({ warehouse, limit: 50 });
         } else if (tab === 'low') {
@@ -91,7 +95,10 @@ export default function ReportsPage() {
         } else if (tab === 'all') {
           data = await listAvailableReports('', 100);
         }
-        if (active) setRows(data);
+        if (active) {
+          setRows(data);
+          if (namesMap) setItemNames(namesMap);
+        }
       } catch (err) {
         if (active) setError(err?.message || t('common.loadError'));
       } finally {
@@ -272,6 +279,18 @@ export default function ReportsPage() {
                       </span>
                     )}
                   </div>
+                  {tab === 'balance' && itemNames[r.item_code] && (
+                    <div
+                      style={{
+                        fontSize: 13.5,
+                        fontWeight: 600,
+                        color: 'var(--text-primary)',
+                        marginTop: 3,
+                      }}
+                    >
+                      {itemNames[r.item_code]}
+                    </div>
+                  )}
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
                     {r.warehouse}
                   </div>

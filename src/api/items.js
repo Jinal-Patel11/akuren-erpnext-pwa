@@ -320,3 +320,48 @@ export async function fetchItemStockTotals() {
     return { byItem: {}, available: false };
   }
 }
+
+export async function fetchItemNamesByCodes(itemCodes = []) {
+  const uniqueCodes = Array.from(new Set(itemCodes.filter(Boolean)));
+  if (uniqueCodes.length === 0) return {};
+
+  const map = {};
+  if (isSandboxMode()) {
+    mergeSandboxList('Item', []).forEach((it) => {
+      if (it?.item_code && it?.item_name) {
+        map[it.item_code] = it.item_name;
+      }
+    });
+  }
+
+  try {
+    const chunkSize = 50;
+    const chunks = [];
+    for (let i = 0; i < uniqueCodes.length; i += chunkSize) {
+      chunks.push(uniqueCodes.slice(i, i + chunkSize));
+    }
+
+    const responses = await Promise.all(
+      chunks.map((chunk) =>
+        apiRequest('/api/resource/Item', {
+          params: {
+            fields: JSON.stringify(['item_code', 'item_name']),
+            filters: JSON.stringify([['item_code', 'in', chunk]]),
+            limit_page_length: chunk.length,
+          },
+        }).catch(() => null)
+      )
+    );
+
+    responses.forEach((res) => {
+      (res?.data || []).forEach((item) => {
+        if (item?.item_code && item?.item_name && !map[item.item_code]) {
+          map[item.item_code] = item.item_name;
+        }
+      });
+    });
+  } catch {
+    // Keep partial or empty map safely
+  }
+  return map;
+}
