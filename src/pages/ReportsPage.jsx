@@ -6,12 +6,58 @@ import AkurenLoader from '../components/AkurenLoader';
 import { fetchWarehouseBins, fetchWarehouses } from '../api/warehouses';
 import { fetchItemNamesByCodes } from '../api/items';
 import { fetchLowStockItems, fetchStockLedger } from '../api/stock';
-import { listDocs } from '../api/doctype';
+import { listDocs, getDoc } from '../api/doctype';
 import { listAvailableReports } from '../api/reports';
 import { formatCurrency, formatQty } from '../utils/formatters';
 import { useAuth } from '../hooks/useAuth';
 import { useLiveSync } from '../hooks/useLiveSync';
 import { translateErpLabel } from '../utils/erpLabels';
+
+const ITEM_VOUCHER_TYPES = new Set([
+  'Stock Entry',
+  'Stock Reconciliation',
+  'Purchase Receipt',
+  'Delivery Note',
+  'Purchase Invoice',
+  'Sales Invoice',
+]);
+
+async function fetchGlVoucherItemNames(glRows = []) {
+  const uniquePairs = [];
+  const seenKeys = new Set();
+  for (const row of glRows) {
+    if (!row?.voucher_type || !row?.voucher_no) continue;
+    if (!ITEM_VOUCHER_TYPES.has(row.voucher_type)) continue;
+    const key = `${row.voucher_type}::${row.voucher_no}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    uniquePairs.push({ key, voucher_type: row.voucher_type, voucher_no: row.voucher_no });
+    if (uniquePairs.length >= 20) break;
+  }
+  if (uniquePairs.length === 0) return {};
+
+  const docs = await Promise.all(
+    uniquePairs.map((pair) =>
+      getDoc(pair.voucher_type, pair.voucher_no)
+        .then((doc) => ({ key: pair.key, doc }))
+        .catch(() => ({ key: pair.key, doc: null }))
+    )
+  );
+
+  const map = {};
+  docs.forEach(({ key, doc }) => {
+    const names = Array.from(
+      new Set((doc?.items || []).map((it) => it?.item_name || it?.item_code).filter(Boolean))
+    );
+    if (names.length > 0) {
+      map[key] =
+        names.length <= 2
+          ? names.join(', ')
+          : `${names.slice(0, 2).join(', ')} +${names.length - 2} more`;
+    }
+  });
+  return map;
+}
 
 const REPORT_TABS = [
   { id: 'balance', labelKey: 'reports.stockBalance' },
@@ -38,6 +84,7 @@ export default function ReportsPage() {
   const [warehouses, setWarehouses] = useState([]);
   const [rows, setRows] = useState([]);
   const [itemNames, setItemNames] = useState({});
+  const [glItemNames, setGlItemNames] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [syncTick, setSyncTick] = useState(0);
@@ -64,19 +111,23 @@ export default function ReportsPage() {
       try {
         let data = [];
         let namesMap = null;
+        let glNamesMap = null;
         if (tab === 'balance') {
           data = await fetchWarehouseBins(warehouse);
           namesMap = await fetchItemNamesByCodes(data.map((r) => r.item_code));
         } else if (tab === 'ledger') {
           data = await fetchStockLedger({ warehouse, limit: 50 });
+          namesMap = await fetchItemNamesByCodes(data.map((r) => r.item_code));
         } else if (tab === 'low') {
           data = await fetchLowStockItems(50);
+          namesMap = await fetchItemNamesByCodes(data.map((r) => r.item_code));
         } else if (tab === 'gl') {
           data = await listDocs('GL Entry', {
             fields: ['name', 'posting_date', 'account', 'debit', 'credit', 'voucher_type', 'voucher_no'],
             filters: [['is_cancelled', '=', 0]],
             limit: 50,
           });
+          glNamesMap = await fetchGlVoucherItemNames(data);
         } else if (tab === 'so') {
           data = await listDocs('Sales Order', {
             fields: ['name', 'customer', 'transaction_date', 'grand_total', 'status', 'docstatus'],
@@ -89,7 +140,7 @@ export default function ReportsPage() {
           });
         } else if (tab === 'wo') {
           data = await listDocs('Work Order', {
-            fields: ['name', 'production_item', 'qty', 'produced_qty', 'status', 'docstatus'],
+            fields: ['name', 'production_item', 'item_name', 'qty', 'produced_qty', 'status', 'docstatus'],
             limit: 50,
           });
         } else if (tab === 'all') {
@@ -98,6 +149,7 @@ export default function ReportsPage() {
         if (active) {
           setRows(data);
           if (namesMap) setItemNames(namesMap);
+          if (glNamesMap) setGlItemNames(glNamesMap);
         }
       } catch (err) {
         if (active) setError(err?.message || t('common.loadError'));
@@ -157,6 +209,7 @@ export default function ReportsPage() {
           <div className="stack-sm">
             {rows.map((r) => {
               if (tab === 'gl') {
+                const glItemLabel = glItemNames[`${r.voucher_type}::${r.voucher_no}`];
                 return (
                   <button
                     key={r.name}
@@ -171,6 +224,18 @@ export default function ReportsPage() {
                       <strong>{r.account}</strong>
                       <span className="badge badge-neutral">{r.posting_date}</span>
                     </div>
+                    {glItemLabel && (
+                      <div
+                        style={{
+                          fontSize: 13.5,
+                          fontWeight: 600,
+                          color: 'var(--text-primary)',
+                          marginTop: 3,
+                        }}
+                      >
+                        {glItemLabel}
+                      </div>
+                    )}
                     <div className="row-between" style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 4 }}>
                       <span>{r.voucher_type}: {r.voucher_no}</span>
                       <span>
@@ -236,6 +301,18 @@ export default function ReportsPage() {
                       <strong>{r.production_item}</strong>
                       <span className="badge badge-warning">{r.status || 'Draft'}</span>
                     </div>
+                    {r.item_name && r.item_name !== r.production_item && (
+                      <div
+                        style={{
+                          fontSize: 13.5,
+                          fontWeight: 600,
+                          color: 'var(--text-primary)',
+                          marginTop: 3,
+                        }}
+                      >
+                        {r.item_name}
+                      </div>
+                    )}
                     <div className="row-between" style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 4 }}>
                       <span>{r.name}</span>
                       <span>Produced: {formatQty(r.produced_qty)} / {formatQty(r.qty)}</span>
@@ -279,7 +356,7 @@ export default function ReportsPage() {
                       </span>
                     )}
                   </div>
-                  {tab === 'balance' && itemNames[r.item_code] && (
+                  {itemNames[r.item_code] && (
                     <div
                       style={{
                         fontSize: 13.5,
