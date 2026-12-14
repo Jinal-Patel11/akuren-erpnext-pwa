@@ -148,7 +148,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
         {/* Right Content Pane */}
         <div className="my-settings-body">
-          <div className="row-between" style={{ marginBottom: 14 }}>
+          <div className="row-between desktop-only" style={{ marginBottom: 14 }}>
             <div />
             <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
               <X size={16} />
