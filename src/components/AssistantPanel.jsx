@@ -10,6 +10,8 @@ import {
   History,
   MoreHorizontal,
   Send,
+  Settings,
+  ShieldCheck,
   Sparkles,
   UserCheck,
   X,
@@ -18,39 +20,14 @@ import { useAuth } from '../hooks/useAuth';
 import { fetchItems, fetchTotalItemCount } from '../api/items';
 import { fetchLowStockItems } from '../api/stock';
 import { listDocs } from '../api/doctype';
+import { buildApiUrl } from '../api/client';
+import { canEditUsers, getUserAbbr } from '../api/permissions';
 
 const PROVIDERS = [
-  { id: 'claude', name: 'Claude', by: 'by Anthropic', mark: 'A\\' },
-  { id: 'chatgpt', name: 'ChatGPT', by: 'by OpenAI', mark: '◎' },
-  { id: 'gemini', name: 'Gemini', by: 'by Google', mark: '✦' },
-  { id: 'more', name: 'More providers', by: 'Connect Google or other account', mark: '•••' },
-];
-
-const ACCOUNT_OPTIONS = [
-  {
-    id: 'google',
-    label: 'Google Account',
-    sub: 'Connect using your Google sign-in',
-    mark: 'G',
-  },
-  {
-    id: 'microsoft',
-    label: 'Microsoft Account',
-    sub: 'Connect using your Microsoft / Outlook account',
-    mark: 'M',
-  },
-  {
-    id: 'github',
-    label: 'GitHub Account',
-    sub: 'Connect using your GitHub developer account',
-    mark: 'GH',
-  },
-  {
-    id: 'erp',
-    label: 'Current ERP Account',
-    sub: 'Use your signed-in Akuren ERP account',
-    mark: 'ERP',
-  },
+  { id: 'claude', name: 'Claude', by: 'by Anthropic', mark: 'A\\', flowIds: ['anthropic', 'claude'] },
+  { id: 'chatgpt', name: 'ChatGPT', by: 'by OpenAI', mark: '◎', flowIds: ['openai', 'chatgpt'] },
+  { id: 'gemini', name: 'Gemini', by: 'by Google', mark: '✦', flowIds: ['gemini', 'google'] },
+  { id: 'more', name: 'More providers', by: 'Other server providers', mark: '•••', flowIds: [] },
 ];
 
 const AI_CONFIG_KEY = 'akuren_erp_ai_provider_v1';
@@ -63,7 +40,7 @@ function getGreeting() {
 }
 
 export default function AssistantPanel({ isOpen, onClose }) {
-  const { user } = useAuth();
+  const { user, permissions } = useAuth();
   const navigate = useNavigate();
   const { t } = useTranslation();
 
@@ -75,10 +52,9 @@ export default function AssistantPanel({ isOpen, onClose }) {
     }
   });
   const [configuring, setConfiguring] = useState(null);
-  const [accountType, setAccountType] = useState('google');
-  const [accountEmail, setAccountEmail] = useState('');
-  const [customProviderName, setCustomProviderName] = useState('');
   const [socialLogins, setSocialLogins] = useState([]);
+  const [flowProviders, setFlowProviders] = useState([]);
+  const [loadingAuthStatus, setLoadingAuthStatus] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [prompt, setPrompt] = useState('');
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -86,42 +62,38 @@ export default function AssistantPanel({ isOpen, onClose }) {
   const [running, setRunning] = useState(false);
 
   const displayName = user?.full_name || user?.name || 'Administrator';
-  const defaultErpEmail = user?.email || (user?.name && user.name.includes('@') ? user.name : '');
+  const userEmail = user?.email || user?.name || 'Administrator';
+  const userAbbr = getUserAbbr(user, permissions);
+  const canConfigureServer = canEditUsers(permissions);
 
   useEffect(() => {
     if (!isOpen) return;
-    listDocs('Social Login Key', {
-      fields: ['name', 'provider_name', 'enable_social_login'],
-      filters: [['enable_social_login', '=', 1]],
-      limit: 10,
-    })
-      .then((rows) => setSocialLogins(Array.isArray(rows) ? rows : []))
-      .catch(() => setSocialLogins([]));
+    setLoadingAuthStatus(true);
+    Promise.all([
+      listDocs('Social Login Key', {
+        fields: ['name', 'provider_name', 'enable_social_login'],
+        filters: [['enable_social_login', '=', 1]],
+        limit: 20,
+      }).catch(() => []),
+      listDocs('Flow Provider', {
+        fields: ['name', 'enabled'],
+        filters: [['enabled', '=', 1]],
+        limit: 20,
+      }).catch(() => []),
+    ])
+      .then(([socials, flows]) => {
+        setSocialLogins(Array.isArray(socials) ? socials : []);
+        setFlowProviders(Array.isArray(flows) ? flows : []);
+      })
+      .finally(() => setLoadingAuthStatus(false));
   }, [isOpen]);
 
-  const openProviderConfig = (prov) => {
-    setConfiguring(prov);
-    setAccountType('google');
-    setAccountEmail(defaultErpEmail || '');
-    setCustomProviderName('');
-  };
-
-  const connectWithAccount = (chosenType = accountType, explicitEmail = accountEmail) => {
-    if (!configuring) return;
-    const matchedOpt = ACCOUNT_OPTIONS.find((a) => a.id === chosenType);
-    const providerLabel =
-      configuring.id === 'more'
-        ? customProviderName.trim() || matchedOpt?.label || 'Account'
-        : configuring.name;
-    const emailLabel =
-      String(explicitEmail || '').trim() ||
-      (chosenType === 'erp' ? user?.email || user?.name || 'Administrator' : '');
-
+  const connectVerifiedAccount = (providerObj, accountType, accountEmail) => {
     const cfg = {
-      id: configuring.id,
-      name: providerLabel,
-      accountType: matchedOpt?.label || 'Account',
-      accountEmail: emailLabel,
+      id: providerObj.id,
+      name: providerObj.name,
+      accountType,
+      accountEmail,
       connectedAt: new Date().toISOString(),
     };
     localStorage.setItem(AI_CONFIG_KEY, JSON.stringify(cfg));
@@ -133,6 +105,15 @@ export default function AssistantPanel({ isOpen, onClose }) {
     localStorage.removeItem(AI_CONFIG_KEY);
     setSelectedProvider(null);
     setConfiguring(null);
+  };
+
+  const handleHeaderBack = () => {
+    if (configuring) {
+      setConfiguring(null);
+    } else if (messages.length > 0) {
+      setMessages([]);
+      setHistoryOpen(false);
+    }
   };
 
   const runBuiltInErpAssistant = async (text) => {
@@ -215,6 +196,14 @@ export default function AssistantPanel({ isOpen, onClose }) {
     }
   };
 
+  const matchingFlowProvider = configuring
+    ? flowProviders.find((fp) =>
+        (configuring.flowIds || []).some((fid) =>
+          String(fp.name || '').toLowerCase().includes(fid)
+        )
+      )
+    : null;
+
   return (
     <>
       <div
@@ -228,35 +217,53 @@ export default function AssistantPanel({ isOpen, onClose }) {
         aria-hidden={!isOpen}
       >
         <div className="assistant-header">
-          <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
-            {selectedProvider ? (
-              <>
-                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                  Assistant · {selectedProvider.name}
-                  {selectedProvider.accountEmail ? ` (${selectedProvider.accountEmail})` : ''}
-                </span>
-                <button
-                  type="button"
-                  onClick={handleDisconnectProvider}
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--akuren-maroon)',
-                    fontSize: 11.5,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    padding: '2px 4px',
-                    flexShrink: 0,
-                  }}
-                >
-                  Switch
-                </button>
-              </>
-            ) : (
-              ''
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0, flex: 1 }}>
+            {(configuring || messages.length > 0) && (
+              <button
+                type="button"
+                className="icon-btn"
+                style={{ width: 30, height: 30, border: 'none', background: 'transparent', flexShrink: 0 }}
+                onClick={handleHeaderBack}
+                title="Back"
+                aria-label="Back"
+              >
+                <ArrowLeft size={16} />
+              </button>
             )}
+            <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+              {configuring ? (
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
+                  Connect {configuring.name}
+                </span>
+              ) : selectedProvider ? (
+                <>
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    Assistant · {selectedProvider.name}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleDisconnectProvider}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: 'var(--akuren-maroon)',
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      padding: '2px 4px',
+                      flexShrink: 0,
+                    }}
+                  >
+                    Switch
+                  </button>
+                </>
+              ) : (
+                ''
+              )}
+            </div>
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
             <button
               type="button"
               className="icon-btn"
@@ -289,78 +296,57 @@ export default function AssistantPanel({ isOpen, onClose }) {
 
         <div className="assistant-body">
           {configuring ? (
-            <div key={configuring.id} className="stack-sm assistant-animate-in">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div key={configuring.id} className="stack-md assistant-animate-in">
+              <div>
+                <strong style={{ fontSize: 15, display: 'block' }}>
+                  Verified Accounts & Providers
+                </strong>
+                <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                  Real authentication via signed-in Akuren ERP session or server OAuth / Flow setup.
+                </div>
+              </div>
+
+              {/* Active Signed-in ERP User Account */}
+              <div className="stack-sm">
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Signed-in Account
+                </div>
                 <button
                   type="button"
-                  className="icon-btn"
-                  style={{ width: 30, height: 30 }}
-                  onClick={() => setConfiguring(null)}
-                  aria-label="Back"
+                  className="provider-row"
+                  onClick={() =>
+                    connectVerifiedAccount(configuring, 'Akuren ERP Session', userEmail)
+                  }
                 >
-                  <ArrowLeft size={15} />
+                  <span className="avatar-circle" style={{ width: 30, height: 30, fontSize: 12, flexShrink: 0 }}>
+                    {userAbbr}
+                  </span>
+                  <span style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
+                    <strong style={{ display: 'block', fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {displayName}
+                    </strong>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-muted)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {userEmail}
+                    </span>
+                  </span>
+                  <span className="badge badge-success">Verified</span>
                 </button>
-                <div>
-                  <strong style={{ fontSize: 15, display: 'block' }}>Connect {configuring.name}</strong>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    Connect via Google or another account (no API key needed)
-                  </div>
-                </div>
               </div>
 
-              {configuring.id === 'more' && (
-                <div>
-                  <label className="form-label">Provider / Service Name (Optional)</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="e.g., Perplexity, Copilot, Custom..."
-                    value={customProviderName}
-                    onChange={(e) => setCustomProviderName(e.target.value)}
-                  />
+              {/* Real Server Social Login (Google / Microsoft / GitHub OAuth) */}
+              <div className="stack-sm">
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Google & OAuth Accounts
                 </div>
-              )}
-
-              <div className="stack-sm" style={{ marginTop: 4 }}>
-                {ACCOUNT_OPTIONS.map((opt) => {
-                  const activeOpt = accountType === opt.id;
-                  return (
-                    <button
-                      key={opt.id}
-                      type="button"
-                      className="provider-row"
-                      style={{
-                        borderColor: activeOpt ? 'var(--akuren-maroon)' : undefined,
-                        background: activeOpt ? 'var(--akuren-maroon-tint)' : undefined,
-                      }}
-                      onClick={() => setAccountType(opt.id)}
-                    >
-                      <span className="provider-mark">{opt.mark}</span>
-                      <span style={{ flex: 1, textAlign: 'left', fontSize: 13 }}>
-                        <strong style={{ display: 'block' }}>{opt.label}</strong>
-                        <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{opt.sub}</span>
-                      </span>
-                      {activeOpt ? (
-                        <CheckCircle2 size={16} color="var(--akuren-maroon)" />
-                      ) : (
-                        <ChevronRight size={15} className="provider-arrow" color="var(--text-muted)" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {socialLogins.length > 0 && (
-                <div className="stack-sm" style={{ marginTop: 4 }}>
-                  <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
-                    Server OAuth Providers
+                {loadingAuthStatus ? (
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
+                    Checking server OAuth providers...
                   </div>
-                  {socialLogins.map((sl) => (
+                ) : socialLogins.length > 0 ? (
+                  socialLogins.map((sl) => (
                     <a
                       key={sl.name}
-                      href={`/api/method/frappe.integrations.oauth2_logins.login_via_${String(
-                        sl.provider_name || sl.name
-                      ).toLowerCase()}`}
+                      href={buildApiUrl('/frappe-home')}
                       target="_blank"
                       rel="noreferrer"
                       className="provider-row"
@@ -370,48 +356,87 @@ export default function AssistantPanel({ isOpen, onClose }) {
                         <UserCheck size={15} />
                       </span>
                       <span style={{ flex: 1, textAlign: 'left', fontSize: 13 }}>
-                        <strong>Sign in with {sl.provider_name || sl.name}</strong>
+                        <strong>Continue with {sl.provider_name || sl.name}</strong>
+                        <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-muted)' }}>
+                          Real OAuth enabled on ERP server
+                        </span>
                       </span>
                       <ExternalLink size={14} color="var(--text-muted)" />
                     </a>
-                  ))}
-                </div>
-              )}
-
-              <div>
-                <label className="form-label">
-                  {accountType === 'erp' ? 'ERP Account' : 'Account Email / ID (Optional)'}
-                </label>
-                <input
-                  type="email"
-                  className="form-input"
-                  placeholder={
-                    accountType === 'google'
-                      ? 'yourname@gmail.com'
-                      : accountType === 'erp'
-                      ? user?.email || user?.name || 'Administrator'
-                      : 'name@example.com'
-                  }
-                  value={accountEmail}
-                  onChange={(e) => setAccountEmail(e.target.value)}
-                />
+                  ))
+                ) : (
+                  <div className="erp-card" style={{ padding: 12, background: 'var(--bg-subtle)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <ShieldCheck size={16} color="var(--text-muted)" />
+                      <strong style={{ fontSize: 13 }}>OAuth Not Configured on Server</strong>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                      Google / Microsoft / GitHub real OAuth requires Client ID & Secret in Social Login Key on the server.
+                    </div>
+                    {canConfigureServer && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ marginTop: 8 }}
+                        onClick={() => {
+                          onClose();
+                          navigate('/doctype/Social%20Login%20Key');
+                        }}
+                      >
+                        <Settings size={14} />
+                        <span>Setup Social Login Key</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <div className="grid-2" style={{ marginTop: 4 }}>
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setConfiguring(null)}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => connectWithAccount(accountType, accountEmail)}
-                >
-                  Connect Account
-                </button>
+              {/* Real Frappe Flow Provider Status */}
+              <div className="stack-sm">
+                <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Server AI Provider ({configuring.name})
+                </div>
+                {matchingFlowProvider ? (
+                  <button
+                    type="button"
+                    className="provider-row"
+                    onClick={() =>
+                      connectVerifiedAccount(configuring, 'Frappe Flow Server', matchingFlowProvider.name)
+                    }
+                  >
+                    <span className="provider-mark">{configuring.mark}</span>
+                    <span style={{ flex: 1, textAlign: 'left', fontSize: 13 }}>
+                      <strong>{matchingFlowProvider.name}</strong>
+                      <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-muted)' }}>
+                        Enabled on Frappe server
+                      </span>
+                    </span>
+                    <CheckCircle2 size={16} color="var(--status-success-text)" />
+                  </button>
+                ) : (
+                  <div className="erp-card" style={{ padding: 12, background: 'var(--bg-subtle)' }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 600 }}>
+                      {configuring.name} not active in server Flow Provider
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                      Use your signed-in Akuren ERP account above for live inventory & order queries.
+                    </div>
+                    {canConfigureServer && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        style={{ marginTop: 8 }}
+                        onClick={() => {
+                          onClose();
+                          navigate('/doctype/Flow%20Provider');
+                        }}
+                      >
+                        <Settings size={14} />
+                        <span>Open Flow Provider</span>
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
           ) : messages.length === 0 ? (
@@ -425,7 +450,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                 </h2>
                 <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                   {selectedProvider
-                    ? `Connected via ${selectedProvider.accountType || 'Account'} (${selectedProvider.name}). Ask about items, stock, or orders.`
+                    ? `Authenticated via ${selectedProvider.accountType} (${selectedProvider.accountEmail}).`
                     : t('desk.connectProvider')}
                 </div>
               </div>
@@ -442,7 +467,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                         type="button"
                         className="provider-row assistant-animate-in"
                         style={{ animationDelay: `${idx * 45}ms` }}
-                        onClick={() => openProviderConfig(p)}
+                        onClick={() => setConfiguring(p)}
                       >
                         <span className="provider-mark">
                           {p.id === 'more' ? <MoreHorizontal size={15} /> : p.mark}
