@@ -19,6 +19,7 @@ const ITEM_LIST_FIELDS = [
   'stock_uom',
   'image',
   'is_stock_item',
+  'safety_stock',
   'standard_rate',
   'valuation_rate',
   'disabled',
@@ -286,5 +287,36 @@ export async function fetchTotalItemCount() {
     return remoteCount + localCreated.length;
   } catch {
     return null;
+  }
+}
+
+export async function fetchItemStockTotals() {
+  try {
+    const pageSize = 1000;
+    const remoteBins = [];
+    for (let page = 0; page < 15; page += 1) {
+      const res = await apiRequest('/api/resource/Bin', {
+        params: {
+          fields: JSON.stringify(['item_code', 'actual_qty']),
+          filters: JSON.stringify([['actual_qty', '!=', 0]]),
+          order_by: 'name asc',
+          limit_start: page * pageSize,
+          limit_page_length: pageSize,
+        },
+      });
+      const batch = res?.data || [];
+      remoteBins.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+
+    const bins = isSandboxMode() ? mergeSandboxBins(remoteBins) : remoteBins;
+    const byItem = {};
+    bins.forEach((bin) => {
+      if (!bin?.item_code) return;
+      byItem[bin.item_code] = (byItem[bin.item_code] || 0) + Number(bin.actual_qty || 0);
+    });
+    return { byItem, available: true };
+  } catch {
+    return { byItem: {}, available: false };
   }
 }

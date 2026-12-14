@@ -7,11 +7,13 @@ import AkurenLoader from '../components/AkurenLoader';
 import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import {
   fetchItemGroups,
+  fetchItemStockTotals,
   fetchItems,
   fetchTotalItemCount,
   lookupItemByBarcode,
 } from '../api/items';
 import { resolveFileUrl } from '../api/client';
+import { formatQty } from '../utils/formatters';
 import { useLiveSync } from '../hooks/useLiveSync';
 
 const PAGE_SIZES = [50, 100, 500, 2500];
@@ -24,6 +26,7 @@ export default function PartsPage() {
   const [selectedGroup, setSelectedGroup] = useState('ALL');
   const [groups, setGroups] = useState([]);
   const [items, setItems] = useState([]);
+  const [stockTotals, setStockTotals] = useState({ byItem: {}, available: false });
   const [totalCount, setTotalCount] = useState(null);
   const [pageSize, setPageSize] = useState(100);
   const [loading, setLoading] = useState(true);
@@ -39,8 +42,13 @@ export default function PartsPage() {
   });
 
   useEffect(() => {
-    fetchItemGroups().then(setGroups).catch(() => setGroups([]));
-    fetchTotalItemCount().then(setTotalCount).catch(() => {});
+    let active = true;
+    fetchItemGroups().then((list) => active && setGroups(list)).catch(() => active && setGroups([]));
+    fetchTotalItemCount().then((cnt) => active && setTotalCount(cnt)).catch(() => {});
+    fetchItemStockTotals().then((res) => active && setStockTotals(res)).catch(() => {});
+    return () => {
+      active = false;
+    };
   }, [syncTick]);
 
   useEffect(() => {
@@ -260,7 +268,7 @@ export default function PartsPage() {
                 )}
 
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div className="row-between">
+                  <div className="row-between" style={{ gap: 8 }}>
                     <strong
                       style={{
                         fontSize: 15,
@@ -271,7 +279,25 @@ export default function PartsPage() {
                     >
                       {item.item_name}
                     </strong>
-                    <span className="badge badge-neutral">{item.stock_uom}</span>
+                    {(() => {
+                      const canShowQty = stockTotals.available && item.is_stock_item !== 0;
+                      if (!canShowQty) {
+                        return (
+                          <span className="badge badge-neutral" style={{ flexShrink: 0 }}>
+                            {item.stock_uom}
+                          </span>
+                        );
+                      }
+                      const qty = Number(stockTotals.byItem[item.item_code] ?? 0);
+                      const lowThreshold =
+                        Number(item.safety_stock) > 0 ? Number(item.safety_stock) : 5;
+                      const badgeClass = qty <= lowThreshold ? 'badge-danger' : 'badge-success';
+                      return (
+                        <span className={`badge ${badgeClass}`} style={{ flexShrink: 0 }}>
+                          {formatQty(qty)} {item.stock_uom || ''}
+                        </span>
+                      );
+                    })()}
                   </div>
                   <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 3 }}>
                     {item.item_code}
