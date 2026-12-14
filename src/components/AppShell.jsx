@@ -2,12 +2,14 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  Activity,
   AlertTriangle,
   ArrowLeft,
   ArrowLeftRight,
   Award,
   BarChart3,
   Bell,
+  BookOpen,
   Bot,
   Boxes,
   Building2,
@@ -18,12 +20,17 @@ import {
   ChevronRight,
   ClipboardCheck,
   Clock,
+  Code2,
+  Cpu,
   Database,
   Factory,
   FileText,
+  Flame,
   FolderKanban,
+  FolderOpen,
   GitBranch,
   Globe,
+  Headset,
   HeartHandshake,
   HelpCircle,
   Home,
@@ -32,8 +39,10 @@ import {
   Layers,
   LayoutDashboard,
   LayoutGrid,
+  Link2,
   LogOut,
   Mail,
+  MapPin,
   Menu,
   Monitor,
   Package,
@@ -46,6 +55,7 @@ import {
   QrCode,
   Receipt,
   RefreshCw,
+  Repeat,
   Scale,
   Search,
   Settings,
@@ -55,15 +65,19 @@ import {
   ShoppingCart,
   SlidersHorizontal,
   Smartphone,
+  Sparkles,
   Store,
+  Tag,
   Target,
   TrendingDown,
   Truck,
   Users,
   Warehouse,
   WifiOff,
+  Workflow,
   Wrench,
   X,
+  Zap,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -123,6 +137,21 @@ function moduleContainsPath(mod, pathname, fullUrl) {
 }
 
 const ICON_MAP = {
+  Activity,
+  BookOpen,
+  Bot,
+  Code2,
+  Cpu,
+  Flame,
+  FolderOpen,
+  Headset,
+  Link2,
+  MapPin,
+  Repeat,
+  Sparkles,
+  Tag,
+  Workflow,
+  Zap,
   SlidersHorizontal,
   Calculator,
   Package,
@@ -284,6 +313,23 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     if (p.startsWith('/desk/projects') && isAllowed('projects')) return 'projects';
     if (p.startsWith('/desk/assets') && isAllowed('assets')) return 'assets';
     if (p.startsWith('/desk/quality') && isAllowed('quality')) return 'quality';
+    if (p.startsWith('/desk/crm') && isAllowed('crm')) return 'crm';
+    if (p.startsWith('/desk/support') && isAllowed('support')) return 'support';
+    if (p.startsWith('/desk/portal') && isAllowed('portal')) return 'portal';
+    if (p.startsWith('/desk/build') && isAllowed('build')) return 'build';
+    if (p.startsWith('/desk/studio') && isAllowed('studio')) return 'studio';
+    if (p.startsWith('/desk/flow') && isAllowed('flow')) return 'flow';
+    if (p.startsWith('/desk/users') && isAllowed('users')) return 'users';
+    if (p.startsWith('/desk/email') && isAllowed('email')) return 'email';
+    if (p.startsWith('/desk/website') && isAllowed('website')) return 'website';
+    if (p.startsWith('/desk/data') && isAllowed('data')) return 'data';
+    if (p.startsWith('/desk/workflow') && isAllowed('workflow')) return 'workflow';
+    if (p.startsWith('/desk/printing') && isAllowed('printing')) return 'printing';
+    if (p.startsWith('/desk/integrations') && isAllowed('integrations')) return 'integrations';
+    if (p.startsWith('/desk/contacts') && isAllowed('contacts')) return 'contacts';
+    if (p.startsWith('/desk/automation') && isAllowed('automation')) return 'automation';
+    if (p.startsWith('/desk/geo') && isAllowed('geo')) return 'geo';
+    if (p.startsWith('/desk/system') && isAllowed('system')) return 'system';
     if (p.startsWith('/module/')) {
       const targetId = p.split('/module/')[1];
       if (isAllowed(targetId)) return targetId;
@@ -376,7 +422,16 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const initialChar = getUserAbbr(user, permissions);
-  const dockModules = permittedModules.filter((m) => (prefs.dockModules || []).includes(m.id));
+  const activeAppGroup = currentModuleObj?.appGroup || 'erpnext';
+  const activeGroupModules = useMemo(() => {
+    const grouped = permittedModules.filter((m) => (m.appGroup || 'erpnext') === activeAppGroup);
+    return grouped.length > 0 ? grouped : permittedModules;
+  }, [permittedModules, activeAppGroup]);
+  const otherGroupFirstMod = useMemo(
+    () => permittedModules.find((m) => (m.appGroup || 'erpnext') !== activeAppGroup) || null,
+    [permittedModules, activeAppGroup]
+  );
+  const dockModules = activeGroupModules.filter((m) => (prefs.dockModules || []).includes(m.id));
 
   const renderSidebarLink = (item, nested = false) => {
     if (hiddenRoutes.has(item.route)) return null;
@@ -576,6 +631,20 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
                 <LayoutGrid size={15} />
                 <span>{t('desk.allApps')}</span>
               </button>
+              {otherGroupFirstMod && (
+                <button
+                  type="button"
+                  className="popover-item"
+                  onClick={() => navigateAndClose(otherGroupFirstMod.route, otherGroupFirstMod.id)}
+                >
+                  <Code2 size={15} />
+                  <span>
+                    {activeAppGroup === 'erpnext'
+                      ? 'Framework (Build & Users)'
+                      : 'Akuren ERP'}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 className="popover-item"
@@ -636,7 +705,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
         {/* Mobile Quick Module Switcher */}
         <div className="mobile-only" style={{ padding: '8px 10px 4px', borderBottom: '1px solid var(--border-color)' }}>
           <div className="chip-row">
-            {permittedModules.map((m) => (
+            {activeGroupModules.map((m) => (
               <button
                 key={m.id}
                 type="button"

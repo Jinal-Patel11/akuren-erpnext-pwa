@@ -16,10 +16,14 @@ export default function AllAppsPage() {
 
   const initialChar = getUserAbbr(user, permissions);
   const permittedMods = getPermittedModules(ERP_MODULES, permissions);
-  const defaultErpRoute = permittedMods[0]?.route || '/';
+  const erpMods = permittedMods.filter((m) => (m.appGroup || 'erpnext') === 'erpnext');
+  const frameworkMods = permittedMods.filter((m) => m.appGroup === 'framework');
+  const defaultErpRoute = erpMods[0]?.route || permittedMods[0]?.route || '/';
+  const defaultFrameworkRoute = frameworkMods[0]?.route || '/desk/build';
   const canViewBuild =
     !permissions?.loaded ||
     permissions.isAdmin ||
+    frameworkMods.length > 0 ||
     (permissions.allowModules || []).includes('Build');
 
   return (
@@ -105,7 +109,7 @@ export default function AllAppsPage() {
         {canViewBuild && (
           <button
             type="button"
-            onClick={() => navigate('/desk/build')}
+            onClick={() => navigate(defaultFrameworkRoute)}
             style={{
               background: 'none',
               border: 'none',

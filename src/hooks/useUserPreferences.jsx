@@ -42,6 +42,7 @@ const DEFAULT_PREFS = {
     warehouse: '',
     costCenter: '',
   },
+  dockSchemaVersion: 2,
   dockModules: ERP_MODULES.map((m) => m.id),
   sidebarOverrides: {}, // { [moduleId]: { hiddenRoutes: [], renamedLabels: {} } }
 };
@@ -51,9 +52,16 @@ function loadInitialPrefs() {
     const raw = localStorage.getItem(PREFS_KEY);
     if (!raw) return DEFAULT_PREFS;
     const parsed = JSON.parse(raw);
+    const allModuleIds = ERP_MODULES.map((m) => m.id);
+    let dockModules = Array.isArray(parsed.dockModules) ? parsed.dockModules : allModuleIds;
+    if (parsed.dockSchemaVersion !== DEFAULT_PREFS.dockSchemaVersion) {
+      dockModules = Array.from(new Set([...dockModules, ...allModuleIds]));
+    }
     return {
       ...DEFAULT_PREFS,
       ...parsed,
+      dockSchemaVersion: DEFAULT_PREFS.dockSchemaVersion,
+      dockModules,
       appearance: { ...DEFAULT_PREFS.appearance, ...(parsed.appearance || {}) },
       email: { ...DEFAULT_PREFS.email, ...(parsed.email || {}) },
       preferences: { ...DEFAULT_PREFS.preferences, ...(parsed.preferences || {}) },

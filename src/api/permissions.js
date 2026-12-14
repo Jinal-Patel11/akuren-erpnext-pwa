@@ -60,41 +60,153 @@ export function extractFrappeBoot(html) {
 }
 
 export const MODULE_FRAPPE_MAP = {
+  // ERPNext App Modules
   setup: {
+    appGroup: 'erpnext',
     sidebarKey: 'Setup',
-    frappeModules: ['Setup', 'Core', 'Email', 'Printing', 'Data', 'Integrations'],
+    frappeModules: [
+      'Setup',
+      'Core',
+      'Akuren ERP',
+      'Email',
+      'Printing',
+      'Data',
+      'Integrations',
+      'ERPNext Integrations',
+      'Communication',
+      'Bulk Transaction',
+      'EDI',
+      'Regional',
+      'Telephony',
+      'Utilities',
+      'Desk',
+    ],
   },
   accounts: {
+    appGroup: 'erpnext',
     sidebarKey: 'Accounts',
-    frappeModules: ['Accounts'],
+    frappeModules: ['Accounts', 'Regional', 'EDI'],
   },
   selling: {
+    appGroup: 'erpnext',
     sidebarKey: 'Selling',
     frappeModules: ['Selling', 'CRM'],
   },
   buying: {
+    appGroup: 'erpnext',
     sidebarKey: 'Buying',
     frappeModules: ['Buying'],
   },
   stock: {
+    appGroup: 'erpnext',
     sidebarKey: 'Stock',
     frappeModules: ['Stock'],
   },
   manufacturing: {
+    appGroup: 'erpnext',
     sidebarKey: 'Manufacturing',
-    frappeModules: ['Manufacturing'],
+    frappeModules: ['Manufacturing', 'Subcontracting'],
   },
   projects: {
+    appGroup: 'erpnext',
     sidebarKey: 'Projects',
     frappeModules: ['Projects'],
   },
   assets: {
+    appGroup: 'erpnext',
     sidebarKey: 'Assets',
     frappeModules: ['Assets'],
   },
   quality: {
+    appGroup: 'erpnext',
     sidebarKey: 'Quality',
     frappeModules: ['Quality Management', 'Maintenance'],
+  },
+  crm: {
+    appGroup: 'erpnext',
+    sidebarKey: 'CRM',
+    frappeModules: ['CRM', 'Maintenance'],
+  },
+  support: {
+    appGroup: 'erpnext',
+    sidebarKey: 'Support',
+    frappeModules: ['Support', 'Maintenance'],
+  },
+  portal: {
+    appGroup: 'erpnext',
+    sidebarKey: 'Portal',
+    frappeModules: ['Portal', 'Website'],
+  },
+  // Frappe Framework Modules
+  build: {
+    appGroup: 'framework',
+    sidebarKey: 'Build',
+    frappeModules: ['Build', 'Custom', 'Core', 'Desk', 'Akuren ERP'],
+  },
+  studio: {
+    appGroup: 'framework',
+    sidebarKey: 'Studio',
+    frappeModules: ['Studio'],
+  },
+  flow: {
+    appGroup: 'framework',
+    sidebarKey: 'Flow',
+    frappeModules: ['Flow'],
+  },
+  users: {
+    appGroup: 'framework',
+    sidebarKey: 'Users',
+    frappeModules: ['Users', 'Core'],
+  },
+  email: {
+    appGroup: 'framework',
+    sidebarKey: 'Email',
+    frappeModules: ['Email', 'Communication'],
+  },
+  website: {
+    appGroup: 'framework',
+    sidebarKey: 'Website',
+    frappeModules: ['Website', 'Portal'],
+  },
+  data: {
+    appGroup: 'framework',
+    sidebarKey: 'Data',
+    frappeModules: ['Data', 'Bulk Transaction', 'Utilities'],
+  },
+  workflow: {
+    appGroup: 'framework',
+    sidebarKey: 'Workflow',
+    frappeModules: ['Workflow'],
+  },
+  printing: {
+    appGroup: 'framework',
+    sidebarKey: 'Printing',
+    frappeModules: ['Printing'],
+  },
+  integrations: {
+    appGroup: 'framework',
+    sidebarKey: 'Integrations',
+    frappeModules: ['Integrations', 'ERPNext Integrations', 'Telephony', 'Communication'],
+  },
+  contacts: {
+    appGroup: 'framework',
+    sidebarKey: 'Contacts',
+    frappeModules: ['Contacts'],
+  },
+  automation: {
+    appGroup: 'framework',
+    sidebarKey: 'Automation',
+    frappeModules: ['Automation'],
+  },
+  geo: {
+    appGroup: 'framework',
+    sidebarKey: 'Geo',
+    frappeModules: ['Geo'],
+  },
+  system: {
+    appGroup: 'framework',
+    sidebarKey: 'System',
+    frappeModules: ['System', 'Core', 'Utilities', 'Desk'],
   },
 };
 
@@ -132,6 +244,24 @@ const FRAPPE_ICON_TO_LUCIDE = {
   plug: 'Plug',
   'clipboard-check': 'ClipboardCheck',
   tag: 'Tag',
+  code: 'Code2',
+  'git-branch': 'GitBranch',
+  workflow: 'Workflow',
+  globe: 'Globe',
+  sliders: 'SlidersHorizontal',
+  calendar: 'Calendar',
+  cpu: 'Cpu',
+  activity: 'Activity',
+  book: 'BookOpen',
+  folder: 'FolderOpen',
+  zap: 'Zap',
+  'map-pin': 'MapPin',
+  link: 'Link2',
+  repeat: 'Repeat',
+  headset: 'Headset',
+  handshake: 'HeartHandshake',
+  sparkles: 'Sparkles',
+  flame: 'Flame',
 };
 
 const GROUP_ICON_MAP = {
@@ -148,6 +278,30 @@ const GROUP_ICON_MAP = {
   Settings: 'Settings',
   Transactions: 'FileText',
   Masters: 'Package',
+  Customization: 'SlidersHorizontal',
+  Scripting: 'Code2',
+  Views: 'LayoutDashboard',
+  Desk: 'Monitor',
+  Modules: 'Boxes',
+  Packages: 'Package',
+  Agents: 'Bot',
+  Knowledge: 'FileText',
+  Conversations: 'Mail',
+  Configuration: 'Settings',
+  Google: 'Globe',
+  Authentication: 'ShieldCheck',
+  Naming: 'Tag',
+  Jobs: 'Clock',
+  Logs: 'FileText',
+  Profiles: 'Users',
+  Permissions: 'ShieldCheck',
+  Customize: 'SlidersHorizontal',
+  'Sales Pipeline': 'HeartHandshake',
+  Campaign: 'Mail',
+  'Value Changes': 'SlidersHorizontal',
+  Maintenance: 'Wrench',
+  'Meetings & Feedback': 'Users',
+  Subcontracting: 'ShoppingBag',
 };
 
 function slugify(name) {
@@ -166,6 +320,7 @@ export function createEmptyPermissions() {
     roles: [],
     allowModules: [],
     dockErpnext: [],
+    dockFrappe: [],
     moduleSidebars: {},
     singleTypes: new Set(),
     canRead: new Set(),
@@ -193,18 +348,24 @@ export async function fetchUserPermissions(email) {
   }
 
   let boot = null;
-  try {
-    const res = await fetch(buildApiUrl('/frappe-home'), {
-      method: 'GET',
-      credentials: 'include',
-      cache: 'no-store',
-    });
-    if (res.ok) {
-      const html = await res.text();
-      boot = extractFrappeBoot(html);
+  for (const bootPath of ['/frappe-desk', '/frappe-home']) {
+    try {
+      const res = await fetch(buildApiUrl(bootPath), {
+        method: 'GET',
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const extracted = extractFrappeBoot(html);
+        if (extracted?.user) {
+          boot = extracted;
+          break;
+        }
+      }
+    } catch {
+      // Try next endpoint
     }
-  } catch {
-    boot = null;
   }
 
   if (boot?.user) {
@@ -217,6 +378,7 @@ export async function fetchUserPermissions(email) {
       roles: Array.isArray(userBoot.roles) ? userBoot.roles : [],
       allowModules: Array.isArray(userBoot.allow_modules) ? userBoot.allow_modules : [],
       dockErpnext: Array.isArray(boot.dock?.erpnext) ? boot.dock.erpnext : [],
+      dockFrappe: Array.isArray(boot.dock?.frappe) ? boot.dock.frappe : [],
       moduleSidebars: boot.module_sidebars || {},
       singleTypes: new Set(boot.single_types || []),
       canRead: new Set(userBoot.can_read || []),
@@ -339,30 +501,36 @@ export function isModulePermitted(moduleId, permissions) {
   const mapping = MODULE_FRAPPE_MAP[moduleId];
   if (!mapping) return false;
 
+  // Enforce User's Allow Modules / Block Modules directly first
+  if (Array.isArray(permissions.allowModules) && permissions.allowModules.length > 0) {
+    const moduleAllowed = mapping.frappeModules.some((m) => permissions.allowModules.includes(m));
+    if (!moduleAllowed) return false;
+  }
+
   // Prefer server-resolved dock + module_sidebars when present (Frappe v16 truth)
-  const hasServerDock = Array.isArray(permissions.dockErpnext) && permissions.dockErpnext.length > 0;
+  const dockList =
+    mapping.appGroup === 'framework'
+      ? permissions.dockFrappe || []
+      : permissions.dockErpnext || [];
   const hasServerSidebars =
     permissions.moduleSidebars && Object.keys(permissions.moduleSidebars).length > 0;
 
-  if (hasServerDock) {
-    const visibleInDock = permissions.dockErpnext.some(
+  if (hasServerSidebars && permissions.moduleSidebars[mapping.sidebarKey]) {
+    return true;
+  }
+
+  if (Array.isArray(dockList) && dockList.length > 0) {
+    const inDock = dockList.some(
       (d) =>
         !Number(d.hidden) &&
         (d.link_to === mapping.sidebarKey || d.title === mapping.sidebarKey)
     );
-    if (!visibleInDock) return false;
-    if (hasServerSidebars && !permissions.moduleSidebars[mapping.sidebarKey]) {
-      return false;
-    }
-    return true;
+    if (inDock) return true;
+    if (hasServerSidebars) return false;
   }
 
   if (hasServerSidebars) {
     return Boolean(permissions.moduleSidebars[mapping.sidebarKey]);
-  }
-
-  if (Array.isArray(permissions.allowModules) && permissions.allowModules.length > 0) {
-    return mapping.frappeModules.some((m) => permissions.allowModules.includes(m));
   }
 
   return true;

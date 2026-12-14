@@ -2,11 +2,104 @@ import { apiRequest } from './client';
 import { getDoc, listDocs, saveDoc } from './doctype';
 import { isSandboxMode, saveSandboxDoc } from './sandboxStore';
 
+const AUTOMATIC_ROLES = new Set(['All', 'Guest', 'Administrator', 'Desk User']);
+
+export const DEFAULT_SYSTEM_ROLES = [
+  'Academics User',
+  'Accounts Manager',
+  'Accounts User',
+  'Analytics',
+  'Auditor',
+  'Customer',
+  'Dashboard Manager',
+  'Delivery Manager',
+  'Delivery User',
+  'Employee',
+  'Fleet Manager',
+  'Flow User',
+  'Fulfillment User',
+  'HR Manager',
+  'HR User',
+  'Inbox User',
+  'Item Manager',
+  'Knowledge Base Contributor',
+  'Knowledge Base Editor',
+  'Maintenance Manager',
+  'Maintenance User',
+  'Manufacturing Manager',
+  'Manufacturing User',
+  'Marketing Manager',
+  'Newsletter Manager',
+  'Prepared Report User',
+  'Projects Manager',
+  'Projects User',
+  'Purchase Manager',
+  'Purchase Master Manager',
+  'Purchase User',
+  'Quality Manager',
+  'Report Manager',
+  'Sales Manager',
+  'Sales Master Manager',
+  'Sales User',
+  'Script Manager',
+  'Stock Manager',
+  'Stock User',
+  'Studio User',
+  'Supplier',
+  'Support Team',
+  'System Manager',
+  'Translator',
+  'Website Manager',
+  'Workspace Manager',
+];
+
+export const DEFAULT_SYSTEM_MODULES = [
+  'Accounts',
+  'Akuren ERP',
+  'Assets',
+  'Automation',
+  'Build',
+  'Bulk Transaction',
+  'Buying',
+  'Communication',
+  'Contacts',
+  'Core',
+  'CRM',
+  'Custom',
+  'Data',
+  'Desk',
+  'EDI',
+  'Email',
+  'ERPNext Integrations',
+  'Flow',
+  'Geo',
+  'Integrations',
+  'Maintenance',
+  'Manufacturing',
+  'Portal',
+  'Printing',
+  'Projects',
+  'Quality Management',
+  'Regional',
+  'Selling',
+  'Setup',
+  'Stock',
+  'Studio',
+  'Subcontracting',
+  'Support',
+  'System',
+  'Telephony',
+  'Users',
+  'Utilities',
+  'Website',
+  'Workflow',
+];
+
 export async function getAllSystemRoles() {
   try {
     const res = await apiRequest('/api/method/frappe.core.doctype.user.user.get_all_roles');
-    if (Array.isArray(res?.message)) {
-      return [...res.message].sort((a, b) => a.localeCompare(b));
+    if (Array.isArray(res?.message) && res.message.length > 0) {
+      return [...new Set(res.message)].sort((a, b) => a.localeCompare(b));
     }
   } catch {
     // Fallback below
@@ -14,20 +107,27 @@ export async function getAllSystemRoles() {
   const rows = await listDocs('Role', {
     fields: ['name'],
     filters: [['disabled', '=', 0]],
-    limit: 300,
+    limit: 500,
   }).catch(() => []);
-  return rows
+  const fetched = rows
     .map((r) => r.name)
-    .filter((n) => !['All', 'Guest'].includes(n))
-    .sort((a, b) => a.localeCompare(b));
+    .filter((n) => n && !AUTOMATIC_ROLES.has(n));
+  if (fetched.length > 0) {
+    return [...new Set(fetched)].sort((a, b) => a.localeCompare(b));
+  }
+  return [...DEFAULT_SYSTEM_ROLES];
 }
 
 export async function getAllSystemModules() {
   const rows = await listDocs('Module Def', {
     fields: ['name'],
-    limit: 200,
+    limit: 500,
   }).catch(() => []);
-  return rows.map((r) => r.name).sort((a, b) => a.localeCompare(b));
+  const fetched = rows.map((r) => r.name).filter(Boolean);
+  if (fetched.length > 0) {
+    return [...new Set(fetched)].sort((a, b) => a.localeCompare(b));
+  }
+  return [...DEFAULT_SYSTEM_MODULES];
 }
 
 export async function loadUserFullDoc(userName) {
@@ -42,12 +142,12 @@ export async function loadUserFullDoc(userName) {
         mergedDoc = await getDoc('User', userName).catch(() => doc);
       }
       const onloadModules = Array.isArray(doc.__onload?.all_modules)
-        ? [...doc.__onload.all_modules].sort((a, b) => a.localeCompare(b))
+        ? [...new Set(doc.__onload.all_modules)].sort((a, b) => a.localeCompare(b))
         : [];
       return {
         doc: mergedDoc,
         docinfo: res?.docinfo || {},
-        allModules: onloadModules,
+        allModules: onloadModules.length > 0 ? onloadModules : await getAllSystemModules(),
       };
     }
   } catch {
