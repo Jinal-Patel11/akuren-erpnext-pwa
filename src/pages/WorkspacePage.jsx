@@ -4,7 +4,6 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Filter,
-  MoreHorizontal,
   Plus,
   RefreshCw,
 } from 'lucide-react';
@@ -259,7 +258,6 @@ export default function WorkspacePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshSignal, setRefreshSignal] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
 
   const loadWorkspace = useCallback(
     async ({ silent = false } = {}) => {
@@ -410,35 +408,6 @@ export default function WorkspacePage() {
   return (
     <AppShell title={title} activeModule={activeModuleId}>
       <div className="ws-page">
-        <div className="ws-top-title-row">
-          <h2 className="ws-page-heading">{title}</h2>
-          <div style={{ position: 'relative' }}>
-            <button
-              type="button"
-              className="ws-icon-pill"
-              onClick={() => setMenuOpen((v) => !v)}
-              title="Options"
-            >
-              <MoreHorizontal size={15} />
-            </button>
-            {menuOpen && (
-              <div className="ws-dropdown-menu" onMouseLeave={() => setMenuOpen(false)}>
-                <button
-                  type="button"
-                  className="ws-dropdown-item"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    loadWorkspace();
-                  }}
-                >
-                  <RefreshCw size={13} />
-                  <span>{t('common.refresh')}</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
-
         {error && <div className="banner banner-danger">{error}</div>}
 
         {loading ? (

@@ -1918,22 +1918,6 @@ textarea {
   padding-bottom: 16px;
 }
 
-.ws-top-title-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 2px 2px 4px;
-}
-
-.ws-page-heading {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--text-primary);
-  letter-spacing: -0.01em;
-}
-
 .ws-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
