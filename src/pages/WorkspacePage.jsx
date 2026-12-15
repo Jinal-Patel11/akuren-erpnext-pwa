@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  ChevronRight,
   Filter,
   Plus,
   RefreshCw,
@@ -246,6 +247,89 @@ function resolveActiveModuleId(slug) {
   return match?.id || slug;
 }
 
+function FooterLinksPanel({ sections, lang, navigate }) {
+  if (!sections || sections.length === 0) return null;
+  const colCount = Math.min(sections.length, 3);
+
+  return (
+    <div className="ws-col-12">
+      <div className="ws-card ws-links-container">
+        <div className="ws-links-grid" data-cols={colCount}>
+          {sections.map((section, sIdx) => {
+            const links = section.links || section.items || [];
+            return (
+              <div key={`${section.label || section.title}-${sIdx}`} className="ws-link-section">
+                <div className="ws-link-heading-row">
+                  <h3 className="ws-link-heading">
+                    {translateErpLabel(section.label || section.title, lang)}
+                  </h3>
+                  <span className="ws-link-count">{links.length}</span>
+                </div>
+                <div className="ws-link-list">
+                  {links.map((lnk, lIdx) => {
+                    const targetRoute = lnk.route ? lnk.route : deskRouteForLink(lnk);
+                    const text = translateErpLabel(lnk.label || lnk.link_to, lang);
+                    return (
+                      <button
+                        key={`${text}-${lIdx}`}
+                        type="button"
+                        className="ws-link-item"
+                        onClick={() => navigate(targetRoute)}
+                      >
+                        <span className="ws-link-item-text">{text}</span>
+                        <ChevronRight size={14} className="ws-link-chevron" aria-hidden="true" />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function groupRenderedBlocks(blocks) {
+  const grouped = [];
+  let i = 0;
+  while (i < blocks.length) {
+    const blk = blocks[i];
+    if (blk.type === 'card') {
+      const sectionItems = [];
+      const key = blk.key;
+      while (i < blocks.length && blocks[i].type === 'card') {
+        sectionItems.push(blocks[i].item);
+        i += 1;
+      }
+      grouped.push({ key: `cards-${key}`, type: 'card_group', items: sectionItems });
+      continue;
+    }
+
+    if (blk.type === 'number_card' || blk.type === 'shortcut') {
+      const runType = blk.type;
+      const run = [];
+      while (i < blocks.length && blocks[i].type === runType) {
+        run.push(blocks[i]);
+        i += 1;
+      }
+      const isOddRun = run.length > 1 && run.length % 2 === 1;
+      run.forEach((entry, idx) => {
+        grouped.push({
+          ...entry,
+          isOddLast: isOddRun && idx === run.length - 1,
+        });
+      });
+      continue;
+    }
+
+    grouped.push(blk);
+    i += 1;
+  }
+  return grouped;
+}
+
 export default function WorkspacePage() {
   const { slug, sub } = useParams();
   const navigate = useNavigate();
@@ -402,7 +486,7 @@ export default function WorkspacePage() {
       }
     });
 
-    return blocks;
+    return groupRenderedBlocks(blocks);
   }, [data]);
 
   return (
@@ -415,6 +499,17 @@ export default function WorkspacePage() {
         ) : data && renderedBlocks.length > 0 ? (
           <div className="ws-grid">
             {renderedBlocks.map((blk) => {
+              if (blk.type === 'card_group') {
+                return (
+                  <FooterLinksPanel
+                    key={blk.key}
+                    sections={blk.items}
+                    lang={i18n.language}
+                    navigate={navigate}
+                  />
+                );
+              }
+
               const spanClass =
                 blk.col <= 3
                   ? 'ws-col-3'
@@ -427,7 +522,10 @@ export default function WorkspacePage() {
               if (blk.type === 'shortcut') {
                 const sc = blk.item;
                 return (
-                  <div key={blk.key} className={`${spanClass} ws-col-shortcut`}>
+                  <div
+                    key={blk.key}
+                    className={`${spanClass} ws-col-shortcut${blk.isOddLast ? ' ws-col-odd-last' : ''}`}
+                  >
                     <button
                       type="button"
                       className="ws-shortcut-pill"
@@ -456,7 +554,10 @@ export default function WorkspacePage() {
               if (blk.type === 'number_card') {
                 const nc = blk.item;
                 return (
-                  <div key={blk.key} className={`${spanClass} ws-col-number`}>
+                  <div
+                    key={blk.key}
+                    className={`${spanClass} ws-col-number${blk.isOddLast ? ' ws-col-odd-last' : ''}`}
+                  >
                     <NumberCardTile
                       cardName={nc.number_card_name || nc.name || nc.label}
                       label={nc.label || nc.number_card_name}
@@ -482,57 +583,16 @@ export default function WorkspacePage() {
                 );
               }
 
-              if (blk.type === 'card') {
-                const card = blk.item;
-                return (
-                  <div key={blk.key} className={`${spanClass} ws-col-links`}>
-                    <div className="ws-link-section">
-                      <h3 className="ws-link-heading">
-                        {translateErpLabel(card.label, i18n.language)}
-                      </h3>
-                      <div className="ws-link-list">
-                        {(card.links || []).map((lnk, lIdx) => (
-                          <button
-                            key={`${lnk.label || lnk.link_to}-${lIdx}`}
-                            type="button"
-                            className="ws-link-item"
-                            onClick={() => navigate(deskRouteForLink(lnk))}
-                          >
-                            {translateErpLabel(lnk.label || lnk.link_to, i18n.language)}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                );
-              }
-
               return null;
             })}
           </div>
         ) : fallbackMod ? (
           <div className="ws-grid">
-            {(fallbackMod.groups || []).map((grp) => (
-              <div key={grp.title} className="ws-col-4 ws-col-links">
-                <div className="ws-link-section">
-                  <h3 className="ws-link-heading">
-                    {translateErpLabel(grp.title, i18n.language)}
-                  </h3>
-                  <div className="ws-link-list">
-                    {grp.items.map((item) => (
-                      <button
-                        key={item.route}
-                        type="button"
-                        className="ws-link-item"
-                        onClick={() => navigate(item.route)}
-                      >
-                        {translateErpLabel(item.label, i18n.language)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            ))}
+            <FooterLinksPanel
+              sections={fallbackMod.groups || []}
+              lang={i18n.language}
+              navigate={navigate}
+            />
           </div>
         ) : (
           <div className="erp-card center-state">Workspace not found</div>
