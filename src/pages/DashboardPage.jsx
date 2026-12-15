@@ -13,6 +13,7 @@ import {
   Factory,
   Headset,
   Landmark,
+  Layers,
   Package,
   PlusCircle,
   QrCode,
@@ -24,10 +25,10 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
-import { fetchTotalItemCount } from '../api/items';
+import { fetchCategoryBifurcationSummary, fetchTotalItemCount } from '../api/items';
 import { fetchLowStockItems, fetchRecentStockEntries } from '../api/stock';
 import { listDocs } from '../api/doctype';
-import { docStatusBadge, formatCurrency } from '../utils/formatters';
+import { docStatusBadge, formatCurrency, formatQty } from '../utils/formatters';
 import { useAuth } from '../hooks/useAuth';
 import { useLiveSync } from '../hooks/useLiveSync';
 import { canCreateDocType, canReadDocType, isModulePermitted } from '../api/permissions';
@@ -51,6 +52,9 @@ export default function DashboardPage() {
   const [soCount, setSoCount] = useState(null);
   const [woCount, setWoCount] = useState(null);
   const [recentEntries, setRecentEntries] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [binsAvailable, setBinsAvailable] = useState(false);
+  const [showAllCats, setShowAllCats] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [syncTick, setSyncTick] = useState(0);
@@ -69,12 +73,13 @@ export default function DashboardPage() {
       if (!isSilent) setLoading(true);
       setError('');
       try {
-        const [total, lowStock, entries, salesOrders, workOrders] = await Promise.all([
+        const [total, lowStock, entries, salesOrders, workOrders, catSummary] = await Promise.all([
           canReadItem ? fetchTotalItemCount() : Promise.resolve(null),
           canReadBin ? fetchLowStockItems(20).catch(() => []) : Promise.resolve([]),
           canReadSE ? fetchRecentStockEntries(6).catch(() => []) : Promise.resolve([]),
           canReadSO ? listDocs('Sales Order', { fields: ['name'], limit: 100 }).catch(() => []) : Promise.resolve([]),
           canReadWO ? listDocs('Work Order', { fields: ['name'], limit: 100 }).catch(() => []) : Promise.resolve([]),
+          canReadItem ? fetchCategoryBifurcationSummary().catch(() => ({ categories: [] })) : Promise.resolve({ categories: [] }),
         ]);
         if (!active) return;
         setItemCount(total);
@@ -82,6 +87,8 @@ export default function DashboardPage() {
         setSoCount(salesOrders.length);
         setWoCount(workOrders.length);
         setRecentEntries(entries);
+        setCategories(catSummary?.categories || []);
+        setBinsAvailable(Boolean(catSummary?.stockTotals?.available));
       } catch (err) {
         if (active) setError(err?.message || t('common.loadError'));
       } finally {
@@ -200,6 +207,96 @@ export default function DashboardPage() {
                 </div>
                 <div className="kpi-label">{translateErpLabel('Work Orders', i18n.language)}</div>
               </button>
+            )}
+          </div>
+        )}
+
+        {/* Category-wise Bifurcation Summary */}
+        {canReadItem && categories.length > 0 && (
+          <div className="erp-card">
+            <div className="section-header" style={{ flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Layers size={17} color="var(--akuren-maroon)" />
+                <h2 className="section-title" style={{ margin: 0 }}>
+                  {t('dashboard.categorySummary')}
+                </h2>
+                <span className="badge badge-neutral">
+                  {categories.length} {t('dashboard.categoriesCount')}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => navigate('/parts')}
+              >
+                {t('common.viewAll')}
+              </button>
+            </div>
+
+            <div className="grid-auto">
+              {(showAllCats ? categories : categories.slice(0, 8)).map((cat) => (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => navigate(`/parts?group=${encodeURIComponent(cat.name)}`)}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    padding: '11px 12px',
+                    borderRadius: 8,
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--bg-subtle)',
+                    cursor: 'pointer',
+                    textAlign: 'left',
+                  }}
+                >
+                  <div className="row-between" style={{ gap: 6, width: '100%' }}>
+                    <strong
+                      style={{
+                        fontSize: 13.5,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {cat.name}
+                    </strong>
+                    <span className="badge badge-info">
+                      {cat.itemCount} {t('dashboard.itemsLabel')}
+                    </span>
+                  </div>
+                  {canReadBin && binsAvailable && (
+                    <div
+                      className="row-between"
+                      style={{ fontSize: 12, color: 'var(--text-secondary)', width: '100%' }}
+                    >
+                      <span>
+                        {t('stock.qty')}: <strong>{formatQty(cat.totalQty)}</strong>
+                      </span>
+                      {cat.lowStockCount > 0 && (
+                        <span className="badge badge-danger">
+                          {cat.lowStockCount} {t('dashboard.lowLabel')}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                </button>
+              ))}
+            </div>
+
+            {categories.length > 8 && (
+              <div style={{ marginTop: 10, textAlign: 'center' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setShowAllCats((v) => !v)}
+                >
+                  {showAllCats
+                    ? t('dashboard.showLess')
+                    : `${t('dashboard.showAllCategories')} (${categories.length})`}
+                </button>
+              </div>
             )}
           </div>
         )}

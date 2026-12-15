@@ -104,7 +104,13 @@
     "scanPart": "Scan Barcode",
     "searchParts": "Search Item",
     "newPart": "New Item",
-    "recentStockEntries": "Recent Stock Entries"
+    "recentStockEntries": "Recent Stock Entries",
+    "categorySummary": "Category-wise Summary",
+    "categoriesCount": "Categories",
+    "itemsLabel": "Items",
+    "lowLabel": "Low",
+    "showAllCategories": "Show all categories",
+    "showLess": "Show less"
   },
   "parts": {
     "title": "Item Master",
@@ -138,7 +144,11 @@
     "primary": "Primary",
     "primaryUpdated": "Primary item image updated.",
     "removePhoto": "Remove Photo",
-    "photoRemoved": "Photo removed."
+    "photoRemoved": "Photo removed.",
+    "category": "Category",
+    "listView": "List",
+    "byCategory": "By Category",
+    "uncategorized": "Uncategorized"
   },
   "scan": {
     "title": "Barcode & QR Scanner",
@@ -197,7 +207,11 @@
     "title": "Inventory Reports",
     "stockBalance": "Stock Balance",
     "stockLedger": "Stock Ledger",
-    "lowStock": "Low Stock"
+    "lowStock": "Low Stock",
+    "categoryFilter": "Category (Item Group)",
+    "categorySummary": "Category Summary",
+    "itemList": "Item List",
+    "stockValue": "Stock Value"
   },
   "settings": {
     "language": "Language",

@@ -26,10 +26,50 @@ const ITEM_LIST_FIELDS = [
   'modified',
 ];
 
-export async function fetchItems({ search = '', itemGroup = '', limit = 40, start = 0 } = {}) {
+export function resolveItemGroupDescendants(groupName, groups = []) {
+  if (!groupName || groupName === 'ALL') return [];
+  const childrenMap = new Map();
+  (groups || []).forEach((g) => {
+    if (!g?.name || !g?.parent_item_group) return;
+    if (!childrenMap.has(g.parent_item_group)) {
+      childrenMap.set(g.parent_item_group, []);
+    }
+    childrenMap.get(g.parent_item_group).push(g.name);
+  });
+
+  const visited = new Set([groupName]);
+  const queue = [groupName];
+  while (queue.length > 0) {
+    const current = queue.shift();
+    const children = childrenMap.get(current) || [];
+    children.forEach((child) => {
+      if (!visited.has(child)) {
+        visited.add(child);
+        queue.push(child);
+      }
+    });
+  }
+  return Array.from(visited);
+}
+
+export async function fetchItems({
+  search = '',
+  itemGroup = '',
+  itemGroups = null,
+  limit = 40,
+  start = 0,
+} = {}) {
   const filters = [['disabled', '=', 0]];
+  let targetGroups = null;
   if (itemGroup && itemGroup !== 'ALL') {
-    filters.push(['item_group', '=', itemGroup]);
+    targetGroups = Array.isArray(itemGroups)
+      ? resolveItemGroupDescendants(itemGroup, itemGroups)
+      : [itemGroup];
+    if (targetGroups.length > 1) {
+      filters.push(['item_group', 'in', targetGroups]);
+    } else {
+      filters.push(['item_group', '=', itemGroup]);
+    }
   }
 
   const trimmed = search.trim();
@@ -54,8 +94,9 @@ export async function fetchItems({ search = '', itemGroup = '', limit = 40, star
   if (!isSandboxMode()) return remote;
 
   let merged = mergeSandboxList('Item', remote);
-  if (itemGroup && itemGroup !== 'ALL') {
-    merged = merged.filter((it) => it.item_group === itemGroup);
+  if (targetGroups && targetGroups.length > 0) {
+    const groupSet = new Set(targetGroups);
+    merged = merged.filter((it) => groupSet.has(it.item_group));
   }
   if (trimmed) {
     const q = trimmed.toLowerCase();
@@ -75,7 +116,7 @@ export async function fetchItemGroups() {
     params: {
       fields: JSON.stringify(['name', 'parent_item_group', 'is_group']),
       order_by: 'name asc',
-      limit_page_length: 100,
+      limit_page_length: 500,
     },
   });
   const remote = res?.data || [];
@@ -88,7 +129,7 @@ export async function fetchUoms() {
       fields: JSON.stringify(['name']),
       filters: JSON.stringify([['enabled', '=', 1]]),
       order_by: 'name asc',
-      limit_page_length: 100,
+      limit_page_length: 500,
     },
   });
   return res?.data || [];
@@ -290,26 +331,29 @@ export async function fetchTotalItemCount() {
   }
 }
 
+async function fetchNonZeroBins(fields = ['item_code', 'actual_qty']) {
+  const pageSize = 1000;
+  const remoteBins = [];
+  for (let page = 0; page < 15; page += 1) {
+    const res = await apiRequest('/api/resource/Bin', {
+      params: {
+        fields: JSON.stringify(fields),
+        filters: JSON.stringify([['actual_qty', '!=', 0]]),
+        order_by: 'name asc',
+        limit_start: page * pageSize,
+        limit_page_length: pageSize,
+      },
+    });
+    const batch = res?.data || [];
+    remoteBins.push(...batch);
+    if (batch.length < pageSize) break;
+  }
+  return isSandboxMode() ? mergeSandboxBins(remoteBins) : remoteBins;
+}
+
 export async function fetchItemStockTotals() {
   try {
-    const pageSize = 1000;
-    const remoteBins = [];
-    for (let page = 0; page < 15; page += 1) {
-      const res = await apiRequest('/api/resource/Bin', {
-        params: {
-          fields: JSON.stringify(['item_code', 'actual_qty']),
-          filters: JSON.stringify([['actual_qty', '!=', 0]]),
-          order_by: 'name asc',
-          limit_start: page * pageSize,
-          limit_page_length: pageSize,
-        },
-      });
-      const batch = res?.data || [];
-      remoteBins.push(...batch);
-      if (batch.length < pageSize) break;
-    }
-
-    const bins = isSandboxMode() ? mergeSandboxBins(remoteBins) : remoteBins;
+    const bins = await fetchNonZeroBins(['item_code', 'actual_qty']);
     const byItem = {};
     bins.forEach((bin) => {
       if (!bin?.item_code) return;
@@ -321,15 +365,18 @@ export async function fetchItemStockTotals() {
   }
 }
 
-export async function fetchItemNamesByCodes(itemCodes = []) {
+export async function fetchItemMetaByCodes(itemCodes = []) {
   const uniqueCodes = Array.from(new Set(itemCodes.filter(Boolean)));
   if (uniqueCodes.length === 0) return {};
 
   const map = {};
   if (isSandboxMode()) {
     mergeSandboxList('Item', []).forEach((it) => {
-      if (it?.item_code && it?.item_name) {
-        map[it.item_code] = it.item_name;
+      if (it?.item_code) {
+        map[it.item_code] = {
+          item_name: it.item_name || '',
+          item_group: it.item_group || '',
+        };
       }
     });
   }
@@ -345,7 +392,7 @@ export async function fetchItemNamesByCodes(itemCodes = []) {
       chunks.map((chunk) =>
         apiRequest('/api/resource/Item', {
           params: {
-            fields: JSON.stringify(['item_code', 'item_name']),
+            fields: JSON.stringify(['item_code', 'item_name', 'item_group']),
             filters: JSON.stringify([['item_code', 'in', chunk]]),
             limit_page_length: chunk.length,
           },
@@ -355,8 +402,11 @@ export async function fetchItemNamesByCodes(itemCodes = []) {
 
     responses.forEach((res) => {
       (res?.data || []).forEach((item) => {
-        if (item?.item_code && item?.item_name && !map[item.item_code]) {
-          map[item.item_code] = item.item_name;
+        if (item?.item_code && !map[item.item_code]) {
+          map[item.item_code] = {
+            item_name: item.item_name || '',
+            item_group: item.item_group || '',
+          };
         }
       });
     });
@@ -364,4 +414,128 @@ export async function fetchItemNamesByCodes(itemCodes = []) {
     // Keep partial or empty map safely
   }
   return map;
+}
+
+export async function fetchItemNamesByCodes(itemCodes = []) {
+  const meta = await fetchItemMetaByCodes(itemCodes);
+  const names = {};
+  Object.entries(meta).forEach(([code, info]) => {
+    if (info?.item_name) {
+      names[code] = info.item_name;
+    }
+  });
+  return names;
+}
+
+export async function fetchCategoryBifurcationSummary(existingGroups = null) {
+  const pageSize = 1000;
+  const groupsPromise = Array.isArray(existingGroups)
+    ? Promise.resolve(existingGroups)
+    : fetchItemGroups().catch(() => []);
+
+  const fetchAllActiveItems = async () => {
+    const remoteItems = [];
+    for (let page = 0; page < 15; page += 1) {
+      const res = await apiRequest('/api/resource/Item', {
+        params: {
+          fields: JSON.stringify(['item_code', 'item_group', 'is_stock_item', 'safety_stock']),
+          filters: JSON.stringify([['disabled', '=', 0]]),
+          order_by: 'item_code asc',
+          limit_start: page * pageSize,
+          limit_page_length: pageSize,
+        },
+      });
+      const batch = res?.data || [];
+      remoteItems.push(...batch);
+      if (batch.length < pageSize) break;
+    }
+    return isSandboxMode() ? mergeSandboxList('Item', remoteItems) : remoteItems;
+  };
+
+  let binsAvailable = true;
+  const [groups, allItems, allBins] = await Promise.all([
+    groupsPromise,
+    fetchAllActiveItems(),
+    fetchNonZeroBins(['item_code', 'actual_qty', 'valuation_rate']).catch(() => {
+      binsAvailable = false;
+      return [];
+    }),
+  ]);
+
+  const stockByItem = {};
+  const valueByItem = {};
+  allBins.forEach((bin) => {
+    const code = bin?.item_code;
+    if (!code) return;
+    const qty = Number(bin.actual_qty || 0);
+    const valRate = Number(bin.valuation_rate || 0);
+    stockByItem[code] = (stockByItem[code] || 0) + qty;
+    valueByItem[code] = (valueByItem[code] || 0) + qty * valRate;
+  });
+
+  const groupMetaMap = new Map();
+  (groups || []).forEach((g) => {
+    if (g?.name) groupMetaMap.set(g.name, g);
+  });
+
+  const exactStats = new Map();
+  const ensureStat = (name) => {
+    if (!exactStats.has(name)) {
+      const meta = groupMetaMap.get(name);
+      exactStats.set(name, {
+        name,
+        parentGroup: meta?.parent_item_group || '',
+        isGroup: Number(meta?.is_group || 0),
+        itemCount: 0,
+        totalQty: 0,
+        totalValue: 0,
+        lowStockCount: 0,
+      });
+    }
+    return exactStats.get(name);
+  };
+
+  allItems.forEach((it) => {
+    const grpName = it?.item_group || 'Uncategorized';
+    const stat = ensureStat(grpName);
+    stat.itemCount += 1;
+    const qty = Number(stockByItem[it.item_code] || 0);
+    const val = Number(valueByItem[it.item_code] || 0);
+    stat.totalQty += qty;
+    stat.totalValue += val;
+    if (it.is_stock_item !== 0) {
+      const threshold = Number(it.safety_stock) > 0 ? Number(it.safety_stock) : 5;
+      if (qty <= threshold) {
+        stat.lowStockCount += 1;
+      }
+    }
+  });
+
+  const countsByGroup = {};
+  (groups || []).forEach((g) => {
+    if (!g?.name) return;
+    const descendants = resolveItemGroupDescendants(g.name, groups);
+    let total = 0;
+    descendants.forEach((d) => {
+      total += exactStats.get(d)?.itemCount || 0;
+    });
+    countsByGroup[g.name] = total;
+  });
+  exactStats.forEach((stat, grpName) => {
+    if (countsByGroup[grpName] === undefined) {
+      countsByGroup[grpName] = stat.itemCount;
+    }
+  });
+
+  const categories = Array.from(exactStats.values())
+    .filter((c) => c.itemCount > 0 || c.totalQty !== 0)
+    .sort((a, b) => b.itemCount - a.itemCount || a.name.localeCompare(b.name));
+
+  return {
+    categories,
+    countsByGroup,
+    totalItems: allItems.length,
+    groups,
+    stockTotals: { byItem: stockByItem, available: binsAvailable },
+  };
 }

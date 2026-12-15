@@ -104,7 +104,13 @@
     "scanPart": "बारकोड स्कैन",
     "searchParts": "आइटम खोजें",
     "newPart": "नया आइटम",
-    "recentStockEntries": "हालिया स्टॉक एंट्री"
+    "recentStockEntries": "हालिया स्टॉक एंट्री",
+    "categorySummary": "श्रेणी के अनुसार सारांश",
+    "categoriesCount": "श्रेणियाँ",
+    "itemsLabel": "आइटम्स",
+    "lowLabel": "कम",
+    "showAllCategories": "सभी श्रेणियाँ देखें",
+    "showLess": "कम दिखाएं"
   },
   "parts": {
     "title": "आइटम मास्टर",
@@ -138,7 +144,11 @@
     "primary": "मुख्य",
     "primaryUpdated": "मुख्य फोटो अपडेट हो गई है।",
     "removePhoto": "फोटो हटाएं",
-    "photoRemoved": "फोटो हटा दी गई है।"
+    "photoRemoved": "फोटो हटा दी गई है।",
+    "category": "श्रेणी",
+    "listView": "लिस्ट",
+    "byCategory": "श्रेणी अनुसार",
+    "uncategorized": "अवर्गीकृत"
   },
   "scan": {
     "title": "बारकोड और QR स्कैनर",
@@ -197,7 +207,11 @@
     "title": "इन्वेंटरी रिपोर्ट्स",
     "stockBalance": "स्टॉक बैलेंस",
     "stockLedger": "स्टॉक लेजर",
-    "lowStock": "कम स्टॉक"
+    "lowStock": "कम स्टॉक",
+    "categoryFilter": "श्रेणी (आइटम ग्रुप)",
+    "categorySummary": "श्रेणी सारांश",
+    "itemList": "आइटम लिस्ट",
+    "stockValue": "स्टॉक मूल्य"
   },
   "settings": {
     "language": "भाषा",

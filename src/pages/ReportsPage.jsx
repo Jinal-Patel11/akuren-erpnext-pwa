@@ -1,10 +1,15 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { Layers, List } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import { fetchWarehouseBins, fetchWarehouses } from '../api/warehouses';
-import { fetchItemNamesByCodes } from '../api/items';
+import {
+  fetchItemGroups,
+  fetchItemMetaByCodes,
+  resolveItemGroupDescendants,
+} from '../api/items';
 import { fetchLowStockItems, fetchStockLedger } from '../api/stock';
 import { listDocs, getDoc } from '../api/doctype';
 import { listAvailableReports } from '../api/reports';
@@ -81,9 +86,12 @@ export default function ReportsPage() {
 
   const [tab, setTab] = useState(initialTab);
   const [warehouse, setWarehouse] = useState('ALL');
+  const [selectedCategory, setSelectedCategory] = useState('ALL');
+  const [balanceView, setBalanceView] = useState('items');
   const [warehouses, setWarehouses] = useState([]);
+  const [itemGroups, setItemGroups] = useState([]);
   const [rows, setRows] = useState([]);
-  const [itemNames, setItemNames] = useState({});
+  const [itemMeta, setItemMeta] = useState({});
   const [glItemNames, setGlItemNames] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -99,6 +107,9 @@ export default function ReportsPage() {
     fetchWarehouses({ includeGroups: false })
       .then((list) => setWarehouses(list))
       .catch(() => {});
+    fetchItemGroups()
+      .then((list) => setItemGroups(list))
+      .catch(() => {});
   }, [syncTick]);
 
   useEffect(() => {
@@ -110,17 +121,17 @@ export default function ReportsPage() {
       setError('');
       try {
         let data = [];
-        let namesMap = null;
+        let metaMap = null;
         let glNamesMap = null;
         if (tab === 'balance') {
           data = await fetchWarehouseBins(warehouse);
-          namesMap = await fetchItemNamesByCodes(data.map((r) => r.item_code));
+          metaMap = await fetchItemMetaByCodes(data.map((r) => r.item_code));
         } else if (tab === 'ledger') {
           data = await fetchStockLedger({ warehouse, limit: 50 });
-          namesMap = await fetchItemNamesByCodes(data.map((r) => r.item_code));
+          metaMap = await fetchItemMetaByCodes(data.map((r) => r.item_code));
         } else if (tab === 'low') {
           data = await fetchLowStockItems(50);
-          namesMap = await fetchItemNamesByCodes(data.map((r) => r.item_code));
+          metaMap = await fetchItemMetaByCodes(data.map((r) => r.item_code));
         } else if (tab === 'gl') {
           data = await listDocs('GL Entry', {
             fields: ['name', 'posting_date', 'account', 'debit', 'credit', 'voucher_type', 'voucher_no'],
@@ -148,7 +159,7 @@ export default function ReportsPage() {
         }
         if (active) {
           setRows(data);
-          if (namesMap) setItemNames(namesMap);
+          if (metaMap) setItemMeta(metaMap);
           if (glNamesMap) setGlItemNames(glNamesMap);
         }
       } catch (err) {
@@ -164,6 +175,58 @@ export default function ReportsPage() {
   }, [tab, warehouse, syncTick, t]);
 
   const currency = company?.default_currency || 'INR';
+  const isItemReportTab = tab === 'balance' || tab === 'ledger' || tab === 'low';
+
+  const categoryOptions = useMemo(() => {
+    const names = new Set();
+    (itemGroups || []).forEach((g) => {
+      if (g?.name && (g.name !== 'All Item Groups' || itemGroups.length === 1)) {
+        names.add(g.name);
+      }
+    });
+    Object.values(itemMeta).forEach((m) => {
+      if (m?.item_group) names.add(m.item_group);
+    });
+    return Array.from(names).sort((a, b) => a.localeCompare(b));
+  }, [itemGroups, itemMeta]);
+
+  const filteredRows = useMemo(() => {
+    if (!isItemReportTab || !selectedCategory || selectedCategory === 'ALL') {
+      return rows;
+    }
+    const allowedGroups = new Set(resolveItemGroupDescendants(selectedCategory, itemGroups));
+    return rows.filter((r) => allowedGroups.has(itemMeta[r.item_code]?.item_group || ''));
+  }, [rows, isItemReportTab, selectedCategory, itemGroups, itemMeta]);
+
+  const categoryBreakdown = useMemo(() => {
+    if (tab !== 'balance') return [];
+    const map = new Map();
+    filteredRows.forEach((r) => {
+      const grp = itemMeta[r.item_code]?.item_group || t('parts.uncategorized');
+      if (!map.has(grp)) {
+        map.set(grp, {
+          name: grp,
+          items: new Set(),
+          totalQty: 0,
+          totalValue: 0,
+        });
+      }
+      const entry = map.get(grp);
+      if (r.item_code) entry.items.add(r.item_code);
+      const qty = Number(r.actual_qty || 0);
+      const valRate = Number(r.valuation_rate || 0);
+      entry.totalQty += qty;
+      entry.totalValue += qty * valRate;
+    });
+    return Array.from(map.values())
+      .map((entry) => ({
+        name: entry.name,
+        itemCount: entry.items.size,
+        totalQty: entry.totalQty,
+        totalValue: entry.totalValue,
+      }))
+      .sort((a, b) => b.totalQty - a.totalQty || b.itemCount - a.itemCount || a.name.localeCompare(b.name));
+  }, [tab, filteredRows, itemMeta, t]);
 
   return (
     <AppShell title={t('reports.title')} activeModule="reports" showBack>
@@ -181,21 +244,71 @@ export default function ReportsPage() {
           ))}
         </div>
 
-        {(tab === 'balance' || tab === 'ledger') && (
-          <div className="erp-card">
-            <label className="form-label">{t('warehouses.warehouse')}</label>
-            <select
-              className="form-select"
-              value={warehouse}
-              onChange={(e) => setWarehouse(e.target.value)}
-            >
-              <option value="ALL">{t('common.all')}</option>
-              {warehouses.map((w) => (
-                <option key={w.name} value={w.name}>
-                  {w.name}
-                </option>
-              ))}
-            </select>
+        {isItemReportTab && (
+          <div className="erp-card stack-sm">
+            {(tab === 'balance' || tab === 'ledger') && (
+              <div className="form-group" style={{ marginBottom: 4 }}>
+                <label className="form-label">{t('warehouses.warehouse')}</label>
+                <select
+                  className="form-select"
+                  value={warehouse}
+                  onChange={(e) => setWarehouse(e.target.value)}
+                >
+                  <option value="ALL">{t('common.all')}</option>
+                  {warehouses.map((w) => (
+                    <option key={w.name} value={w.name}>
+                      {w.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <div className="form-group" style={{ marginBottom: tab === 'balance' ? 6 : 0 }}>
+              <label className="form-label">{t('reports.categoryFilter')}</label>
+              <select
+                className="form-select"
+                value={selectedCategory}
+                onChange={(e) => setSelectedCategory(e.target.value)}
+              >
+                <option value="ALL">{t('common.all')}</option>
+                {categoryOptions.map((cat) => (
+                  <option key={cat} value={cat}>
+                    {cat}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {tab === 'balance' && (
+              <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  <button
+                    type="button"
+                    className={`chip ${balanceView === 'items' ? 'active' : ''}`}
+                    style={{ minHeight: 28, padding: '0 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                    onClick={() => setBalanceView('items')}
+                  >
+                    <List size={13} />
+                    <span>{t('reports.itemList')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`chip ${balanceView === 'category' ? 'active' : ''}`}
+                    style={{ minHeight: 28, padding: '0 10px', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                    onClick={() => setBalanceView('category')}
+                  >
+                    <Layers size={13} />
+                    <span>{t('reports.categorySummary')}</span>
+                  </button>
+                </div>
+                {!loading && (
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    <strong>{filteredRows.length}</strong> {t('dashboard.itemsLabel')}
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -203,11 +316,47 @@ export default function ReportsPage() {
 
         {loading ? (
           <AkurenLoader size="md" label={t('common.loading')} />
-        ) : rows.length === 0 ? (
+        ) : filteredRows.length === 0 ? (
           <div className="erp-card center-state">{t('common.noRecords')}</div>
+        ) : tab === 'balance' && balanceView === 'category' ? (
+          <div className="stack-sm">
+            {categoryBreakdown.map((cat) => (
+              <button
+                key={cat.name}
+                type="button"
+                className="erp-card"
+                onClick={() => {
+                  if (cat.name !== t('parts.uncategorized')) {
+                    setSelectedCategory(cat.name);
+                  }
+                  setBalanceView('items');
+                }}
+                style={{ textAlign: 'left', cursor: 'pointer', width: '100%' }}
+              >
+                <div className="row-between">
+                  <strong style={{ fontSize: 14.5 }}>{cat.name}</strong>
+                  <span className="badge badge-info">
+                    {cat.itemCount} {t('dashboard.itemsLabel')}
+                  </span>
+                </div>
+                <div
+                  className="row-between"
+                  style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 6 }}
+                >
+                  <span>
+                    {t('stock.qty')}: <strong>{formatQty(cat.totalQty)}</strong>
+                  </span>
+                  <span>
+                    {t('reports.stockValue')}:{' '}
+                    <strong>{formatCurrency(cat.totalValue, currency)}</strong>
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
         ) : (
           <div className="stack-sm">
-            {rows.map((r) => {
+            {filteredRows.map((r) => {
               if (tab === 'gl') {
                 const glItemLabel = glItemNames[`${r.voucher_type}::${r.voucher_no}`];
                 return (
@@ -356,7 +505,7 @@ export default function ReportsPage() {
                       </span>
                     )}
                   </div>
-                  {itemNames[r.item_code] && (
+                  {itemMeta[r.item_code]?.item_name && (
                     <div
                       style={{
                         fontSize: 13.5,
@@ -365,11 +514,17 @@ export default function ReportsPage() {
                         marginTop: 3,
                       }}
                     >
-                      {itemNames[r.item_code]}
+                      {itemMeta[r.item_code].item_name}
                     </div>
                   )}
-                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
-                    {r.warehouse}
+                  <div
+                    className="row-between"
+                    style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}
+                  >
+                    <span>{r.warehouse}</span>
+                    {itemMeta[r.item_code]?.item_group && (
+                      <span className="badge badge-neutral">{itemMeta[r.item_code].item_group}</span>
+                    )}
                   </div>
                   {tab === 'ledger' && (
                     <div

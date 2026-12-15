@@ -104,7 +104,13 @@
     "scanPart": "બારકોડ સ્કેન",
     "searchParts": "આઇટમ શોધો",
     "newPart": "નવી આઇટમ",
-    "recentStockEntries": "તાજેતરની સ્ટોક એન્ટ્રીઓ"
+    "recentStockEntries": "તાજેતરની સ્ટોક એન્ટ્રીઓ",
+    "categorySummary": "કેટેગરી મુજબ સારાંશ",
+    "categoriesCount": "કેટેગરીઓ",
+    "itemsLabel": "આઇટમ્સ",
+    "lowLabel": "ઓછો",
+    "showAllCategories": "બધી કેટેગરીઓ જુઓ",
+    "showLess": "ઓછું બતાવો"
   },
   "parts": {
     "title": "આઇટમ માસ્ટર",
@@ -138,7 +144,11 @@
     "primary": "મુખ્ય",
     "primaryUpdated": "મુખ્ય ફોટો અપડેટ થઈ ગયો છે.",
     "removePhoto": "ફોટો દૂર કરો",
-    "photoRemoved": "ફોટો દૂર કરવામાં આવ્યો છે."
+    "photoRemoved": "ફોટો દૂર કરવામાં આવ્યો છે.",
+    "category": "કેટેગરી",
+    "listView": "લિસ્ટ",
+    "byCategory": "કેટેગરી મુજબ",
+    "uncategorized": "વર્ગીકૃત ન કરેલ"
   },
   "scan": {
     "title": "બારકોડ અને QR સ્કેનર",
@@ -197,7 +207,11 @@
     "title": "ઇન્વેન્ટરી રિપોર્ટ્સ",
     "stockBalance": "સ્ટોક બેલેન્સ",
     "stockLedger": "સ્ટોક લેજર",
-    "lowStock": "ઓછો સ્ટોક"
+    "lowStock": "ઓછો સ્ટોક",
+    "categoryFilter": "કેટેગરી (આઇટમ ગ્રુપ)",
+    "categorySummary": "કેટેગરી સારાંશ",
+    "itemList": "આઇટમ લિસ્ટ",
+    "stockValue": "સ્ટોક મૂલ્ય"
   },
   "settings": {
     "language": "ભાષા",
