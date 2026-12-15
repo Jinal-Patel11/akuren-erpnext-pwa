@@ -1,41 +1,68 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Filter,
+  MoreHorizontal,
+  Plus,
+  RefreshCw,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { ArrowRight, BarChart3, FileText, FolderOpen, RefreshCw, Zap } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
-import { deskRouteForLink, fetchWorkspacePage } from '../api/workspace';
+import WorkspaceChart from '../components/WorkspaceChart';
+import {
+  deskRouteForLink,
+  fetchNumberCardWidgetData,
+  fetchWorkspacePage,
+} from '../api/workspace';
 import { listDocs } from '../api/doctype';
 import { ERP_MODULES } from '../config/erpModules';
 import { translateErpLabel } from '../utils/erpLabels';
 import { useLiveSync } from '../hooks/useLiveSync';
 
-function QuickListBlock({ ql, navigate }) {
-  const { t, i18n } = useTranslation();
-  const [rows, setRows] = useState([]);
+const STATS_CAPTION = {
+  Daily: 'since yesterday',
+  Weekly: 'since last week',
+  Monthly: 'since last month',
+  Yearly: 'since last year',
+};
+
+function formatCardValue(info) {
+  if (!info || info.value === null || info.value === undefined || Number.isNaN(info.value)) {
+    return '—';
+  }
+  const num = Number(info.value);
+
+  if (info.isCount || info.fieldtype !== 'Currency') {
+    const abs = Math.abs(num);
+    if (abs >= 10000000) return `${(num / 10000000).toFixed(2).replace(/\.00$/, '')} Cr`;
+    if (abs >= 100000) return `${(num / 100000).toFixed(2).replace(/\.00$/, '')} L`;
+    return Number.isInteger(num) ? String(num) : num.toFixed(2);
+  }
+
+  const sym = info.currency === 'INR' || !info.currency ? '₹' : info.currency;
+  const formatted = new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.abs(num));
+  return num < 0 ? `${sym} -${formatted}` : `${sym} ${formatted}`;
+}
+
+function NumberCardTile({ cardName, label, refreshSignal, navigate, lang }) {
+  const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
-    if (!ql?.document_type) {
-      setLoading(false);
-      return;
-    }
-    let filters = [];
-    try {
-      if (ql.quick_list_filter) {
-        const parsed = JSON.parse(ql.quick_list_filter);
-        if (Array.isArray(parsed)) filters = parsed;
-      }
-    } catch {
-      filters = [];
-    }
-    listDocs(ql.document_type, { fields: ['name', 'modified'], filters, limit: 5 })
-      .then((list) => {
-        if (active) setRows(list);
+    setLoading(true);
+    fetchNumberCardWidgetData(cardName, label)
+      .then((res) => {
+        if (active) setInfo(res);
       })
       .catch(() => {
-        if (active) setRows([]);
+        if (active) setInfo({ name: cardName, label: label || cardName, value: null });
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -43,50 +70,181 @@ function QuickListBlock({ ql, navigate }) {
     return () => {
       active = false;
     };
-  }, [ql]);
+  }, [cardName, label, refreshSignal]);
+
+  const handleClick = () => {
+    const doc = info?.doc;
+    if (!doc) return;
+    if (doc.type === 'Report' && doc.report_name) {
+      navigate(`/desk/query-report/${encodeURIComponent(doc.report_name)}`);
+      return;
+    }
+    if (doc.document_type) {
+      navigate(
+        doc.document_type === 'Item'
+          ? '/parts'
+          : `/doctype/${encodeURIComponent(doc.document_type)}`
+      );
+    }
+  };
+
+  const title = translateErpLabel(label || info?.label || cardName, lang);
+  const diff = info?.percentageDiff;
+  const hasDiff = diff !== null && diff !== undefined && !Number.isNaN(diff);
+  const caption = STATS_CAPTION[info?.statsInterval] || 'since last month';
+  const roundedDiff = hasDiff ? Number(Math.abs(diff).toFixed(1)) : 0;
 
   return (
-    <div className="erp-card">
-      <div className="section-header">
-        <h3 className="section-title">
-          {translateErpLabel(ql.label || ql.document_type, i18n.language)}
-        </h3>
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => navigate(`/doctype/${encodeURIComponent(ql.document_type)}`)}
-        >
-          {t('common.viewList')}
-        </button>
+    <button type="button" className="ws-card ws-number-card" onClick={handleClick}>
+      <div className="ws-number-label">{title}</div>
+      <div
+        className="ws-number-value"
+        style={info?.color ? { color: info.color } : undefined}
+      >
+        {loading ? '…' : formatCardValue(info)}
       </div>
-      {loading ? (
-        <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('common.loading')}</div>
-      ) : rows.length === 0 ? (
-        <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('common.noRecords')}</div>
-      ) : (
-        <div className="stack-sm">
-          {rows.map((r) => (
-            <button
-              key={r.name}
-              type="button"
-              className="sidebar-link"
-              style={{ border: '1px solid var(--border-color)' }}
-              onClick={() =>
-                navigate(
-                  `/doctype/${encodeURIComponent(ql.document_type)}/${encodeURIComponent(r.name)}`
-                )
-              }
-            >
-              <span style={{ flex: 1, fontWeight: 600 }}>{r.name}</span>
-              <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                {String(r.modified || '').slice(0, 10)}
-              </span>
-            </button>
-          ))}
+      {hasDiff && (
+        <div
+          className={`ws-number-delta ${
+            diff > 0 ? 'is-up' : diff < 0 ? 'is-down' : 'is-flat'
+          }`}
+        >
+          {diff > 0 && <ArrowUpRight size={13} />}
+          {diff < 0 && <ArrowDownRight size={13} />}
+          <span>
+            {diff === 0 ? `0% ${caption}` : `${roundedDiff}% ${caption}`}
+          </span>
         </div>
       )}
+    </button>
+  );
+}
+
+function QuickListTile({ ql, refreshSignal, navigate, lang, t }) {
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [showFilter, setShowFilter] = useState(false);
+
+  const loadRows = useCallback(async () => {
+    if (!ql?.document_type) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    let filters = [];
+    try {
+      if (ql.quick_list_filter) {
+        const parsed = JSON.parse(ql.quick_list_filter);
+        if (Array.isArray(parsed)) {
+          filters = parsed;
+        } else if (parsed && typeof parsed === 'object') {
+          filters = Object.entries(parsed).map(([field, cond]) =>
+            Array.isArray(cond) ? [field, cond[0], cond[1]] : [field, '=', cond]
+          );
+        }
+      }
+    } catch {
+      filters = [];
+    }
+
+    try {
+      const list = await listDocs(ql.document_type, {
+        fields: ['name', 'modified'],
+        filters,
+        limit: 5,
+      });
+      setRows(Array.isArray(list) ? list : []);
+    } catch {
+      setRows([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [ql]);
+
+  useEffect(() => {
+    loadRows();
+  }, [loadRows, refreshSignal]);
+
+  const title = translateErpLabel(ql.label || ql.document_type, lang);
+  const docRoute = `/doctype/${encodeURIComponent(ql.document_type)}`;
+
+  return (
+    <div className="ws-card ws-quicklist-card">
+      <div className="ws-widget-head">
+        <h3 className="ws-widget-title">{title}</h3>
+        <div className="ws-chart-actions">
+          <button
+            type="button"
+            className="ws-icon-pill"
+            onClick={() => setShowFilter((v) => !v)}
+            title="Filter"
+          >
+            <Filter size={13} />
+          </button>
+          <button type="button" className="ws-icon-pill" onClick={loadRows} title={t('common.refresh')}>
+            <RefreshCw size={13} />
+          </button>
+          <button
+            type="button"
+            className="ws-icon-pill"
+            onClick={() => navigate(`${docRoute}/new`)}
+            title={t('common.new')}
+          >
+            <Plus size={14} />
+          </button>
+        </div>
+      </div>
+
+      {showFilter && ql.quick_list_filter && (
+        <div className="ws-filter-strip">
+          <span className="ws-filter-tag">{ql.quick_list_filter}</span>
+        </div>
+      )}
+
+      <div className="ws-quicklist-body">
+        {loading ? (
+          <div className="ws-quicklist-empty">{t('common.loading')}</div>
+        ) : rows.length === 0 ? (
+          <div className="ws-quicklist-empty">No Data...</div>
+        ) : (
+          <div className="ws-quicklist-rows">
+            {rows.map((r) => (
+              <button
+                key={r.name}
+                type="button"
+                className="ws-quicklist-row"
+                onClick={() => navigate(`${docRoute}/${encodeURIComponent(r.name)}`)}
+              >
+                <span className="ws-quicklist-row-name">{r.name}</span>
+                <span className="ws-quicklist-row-date">{String(r.modified || '').slice(0, 10)}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <button
+        type="button"
+        className="ws-view-list-btn"
+        onClick={() => navigate(docRoute)}
+      >
+        {t('common.viewList')}
+      </button>
     </div>
   );
+}
+
+function resolveWorkspaceTarget(slug, sub) {
+  if (slug === 'setup' && (!sub || sub === 'home')) return 'home';
+  if (sub && sub !== 'home') return sub;
+  return slug || 'home';
+}
+
+function resolveActiveModuleId(slug) {
+  if (slug === 'setup' || slug === 'home') return 'setup';
+  if (slug === 'accounting') return 'accounts';
+  const match = ERP_MODULES.find((m) => m.id === slug || m.route === `/desk/${slug}`);
+  return match?.id || slug;
 }
 
 export default function WorkspacePage() {
@@ -94,167 +252,319 @@ export default function WorkspacePage() {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
-  const effectiveSlug = sub && sub !== 'home' ? sub : slug || 'home';
+  const effectiveSlug = resolveWorkspaceTarget(slug, sub);
+  const activeModuleId = resolveActiveModuleId(slug);
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [refreshSignal, setRefreshSignal] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
 
-  const loadWorkspace = async ({ silent = false } = {}) => {
-    if (!silent) setLoading(true);
-    setError('');
-    try {
-      const page = await fetchWorkspacePage(effectiveSlug);
-      setData(page);
-    } catch (err) {
-      setError(err?.message || 'Unable to load workspace');
-    } finally {
-      if (!silent) setLoading(false);
-    }
-  };
+  const loadWorkspace = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) setLoading(true);
+      setError('');
+      try {
+        const page = await fetchWorkspacePage(effectiveSlug);
+        setData(page);
+        if (!silent) setRefreshSignal((n) => n + 1);
+      } catch (err) {
+        setError(err?.message || 'Unable to load workspace');
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [effectiveSlug]
+  );
 
   useEffect(() => {
     loadWorkspace();
-  }, [effectiveSlug]);
+  }, [loadWorkspace]);
 
   useLiveSync((detail) => {
     loadWorkspace({ silent: Boolean(detail?.silent) });
+    setRefreshSignal((n) => n + 1);
   });
 
   const fallbackMod =
-    ERP_MODULES.find((m) => m.id === effectiveSlug || m.label.toLowerCase() === effectiveSlug) ||
-    null;
+    ERP_MODULES.find(
+      (m) =>
+        m.id === activeModuleId ||
+        m.id === effectiveSlug ||
+        m.label.toLowerCase() === effectiveSlug
+    ) || null;
 
   const rawTitle = data?.workspace?.title || fallbackMod?.label || effectiveSlug;
   const title = translateErpLabel(rawTitle, i18n.language);
 
+  const renderedBlocks = useMemo(() => {
+    if (!data) return [];
+
+    const shortcutMap = new Map();
+    (data.shortcuts || []).forEach((s) => {
+      if (s.label) shortcutMap.set(s.label, s);
+      if (s.link_to) shortcutMap.set(s.link_to, s);
+    });
+
+    const chartMap = new Map();
+    (data.charts || []).forEach((c) => {
+      if (c.chart_name) chartMap.set(c.chart_name, c);
+      if (c.label) chartMap.set(c.label, c);
+    });
+
+    const numberCardMap = new Map();
+    (data.numberCards || []).forEach((nc) => {
+      if (nc.label) numberCardMap.set(nc.label, nc);
+      if (nc.number_card_name) numberCardMap.set(nc.number_card_name, nc);
+    });
+
+    const quickListMap = new Map();
+    (data.quickLists || []).forEach((ql) => {
+      if (ql.label) quickListMap.set(ql.label, ql);
+      if (ql.document_type) quickListMap.set(ql.document_type, ql);
+    });
+
+    const cardMap = new Map();
+    (data.cards || []).forEach((card) => {
+      if (card.label) cardMap.set(card.label, card);
+    });
+
+    const blocks = [];
+    const seen = {
+      shortcut: new Set(),
+      chart: new Set(),
+      number_card: new Set(),
+      quick_list: new Set(),
+      card: new Set(),
+    };
+
+    const sourceBlocks = Array.isArray(data.contentBlocks) ? data.contentBlocks : [];
+
+    sourceBlocks.forEach((blk, idx) => {
+      const bType = blk?.type;
+      const bData = blk?.data || {};
+      const col = Number(bData.col || 12);
+
+      if (bType === 'onboarding' || bType === 'spacer') return;
+
+      if (bType === 'shortcut') {
+        const sc = shortcutMap.get(bData.shortcut_name);
+        if (!sc) return;
+        seen.shortcut.add(sc.label || sc.link_to);
+        blocks.push({ key: blk.id || `sc-${idx}`, type: 'shortcut', col, item: sc });
+      } else if (bType === 'chart') {
+        const ch = chartMap.get(bData.chart_name);
+        if (!ch) return;
+        seen.chart.add(ch.chart_name || ch.label);
+        blocks.push({ key: blk.id || `ch-${idx}`, type: 'chart', col, item: ch });
+      } else if (bType === 'number_card') {
+        const nc = numberCardMap.get(bData.number_card_name);
+        if (!nc) return;
+        seen.number_card.add(nc.label || nc.number_card_name);
+        blocks.push({ key: blk.id || `nc-${idx}`, type: 'number_card', col, item: nc });
+      } else if (bType === 'quick_list') {
+        const ql = quickListMap.get(bData.quick_list_name);
+        if (!ql) return;
+        seen.quick_list.add(ql.label || ql.document_type);
+        blocks.push({ key: blk.id || `ql-${idx}`, type: 'quick_list', col, item: ql });
+      } else if (bType === 'card') {
+        const card = cardMap.get(bData.card_name);
+        if (!card) return;
+        seen.card.add(card.label);
+        blocks.push({ key: blk.id || `card-${idx}`, type: 'card', col, item: card });
+      }
+    });
+
+    // Append any permissioned items absent from contentBlocks (or when contentBlocks is empty)
+    (data.shortcuts || []).forEach((sc, idx) => {
+      if (!seen.shortcut.has(sc.label || sc.link_to)) {
+        blocks.push({ key: `extra-sc-${idx}`, type: 'shortcut', col: 4, item: sc });
+      }
+    });
+    (data.charts || []).forEach((ch, idx) => {
+      if (!seen.chart.has(ch.chart_name || ch.label)) {
+        const col = Number(ch.width === 'Half' ? 6 : 12);
+        blocks.push({ key: `extra-ch-${idx}`, type: 'chart', col, item: ch });
+      }
+    });
+    (data.numberCards || []).forEach((nc, idx) => {
+      if (!seen.number_card.has(nc.label || nc.number_card_name)) {
+        blocks.push({ key: `extra-nc-${idx}`, type: 'number_card', col: 4, item: nc });
+      }
+    });
+    (data.quickLists || []).forEach((ql, idx) => {
+      if (!seen.quick_list.has(ql.label || ql.document_type)) {
+        blocks.push({ key: `extra-ql-${idx}`, type: 'quick_list', col: 6, item: ql });
+      }
+    });
+    (data.cards || []).forEach((card, idx) => {
+      if (!seen.card.has(card.label)) {
+        blocks.push({ key: `extra-card-${idx}`, type: 'card', col: 4, item: card });
+      }
+    });
+
+    return blocks;
+  }, [data]);
+
   return (
-    <AppShell title={title} subtitle={`${translateErpLabel('Workspace', i18n.language)} / ${title}`}>
-      <div className="stack-md">
-        <div className="erp-card erp-card-amber row-between">
-          <div>
-            <h2 style={{ margin: 0, fontSize: 18 }}>{title}</h2>
-            <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>
-              {t('desk.liveWorkspace')}
-            </div>
+    <AppShell title={title} activeModule={activeModuleId}>
+      <div className="ws-page">
+        <div className="ws-top-title-row">
+          <h2 className="ws-page-heading">{title}</h2>
+          <div style={{ position: 'relative' }}>
+            <button
+              type="button"
+              className="ws-icon-pill"
+              onClick={() => setMenuOpen((v) => !v)}
+              title="Options"
+            >
+              <MoreHorizontal size={15} />
+            </button>
+            {menuOpen && (
+              <div className="ws-dropdown-menu" onMouseLeave={() => setMenuOpen(false)}>
+                <button
+                  type="button"
+                  className="ws-dropdown-item"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    loadWorkspace();
+                  }}
+                >
+                  <RefreshCw size={13} />
+                  <span>{t('common.refresh')}</span>
+                </button>
+              </div>
+            )}
           </div>
-          <button type="button" className="btn btn-secondary btn-sm" onClick={loadWorkspace}>
-            <RefreshCw size={15} />
-            <span>{t('common.refresh')}</span>
-          </button>
         </div>
 
         {error && <div className="banner banner-danger">{error}</div>}
 
         {loading ? (
           <AkurenLoader size="md" label={title} />
-        ) : data ? (
-          <>
-            {data.shortcuts?.length > 0 && (
-              <div className="erp-card">
-                <div className="section-header">
-                  <h3 className="section-title">{t('dashboard.shortcuts')}</h3>
-                </div>
-                <div className="grid-auto">
-                  {data.shortcuts.map((sc, i) => (
+        ) : data && renderedBlocks.length > 0 ? (
+          <div className="ws-grid">
+            {renderedBlocks.map((blk) => {
+              const spanClass =
+                blk.col <= 3
+                  ? 'ws-col-3'
+                  : blk.col <= 4
+                  ? 'ws-col-4'
+                  : blk.col <= 6
+                  ? 'ws-col-6'
+                  : 'ws-col-12';
+
+              if (blk.type === 'shortcut') {
+                const sc = blk.item;
+                return (
+                  <div key={blk.key} className={`${spanClass} ws-col-shortcut`}>
                     <button
-                      key={`${sc.label}-${i}`}
                       type="button"
+                      className="ws-shortcut-pill"
                       onClick={() => navigate(deskRouteForLink(sc))}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 10,
-                        padding: '10px 12px',
-                        borderRadius: 8,
-                        border: '1px solid var(--border-color)',
-                        background: 'var(--bg-subtle)',
-                        cursor: 'pointer',
-                        textAlign: 'left',
-                        minHeight: 46,
-                      }}
                     >
-                      <Zap size={16} color="var(--akuren-maroon)" />
-                      <span style={{ flex: 1, fontSize: 13.5, fontWeight: 600 }}>
-                        {translateErpLabel(sc.label || sc.link_to, i18n.language)}
-                      </span>
-                      <ArrowRight size={14} color="var(--text-muted)" />
+                      <span>{translateErpLabel(sc.label || sc.link_to, i18n.language)}</span>
+                      <ArrowUpRight size={14} color="var(--text-muted)" />
                     </button>
-                  ))}
-                </div>
-              </div>
-            )}
+                  </div>
+                );
+              }
 
-            {data.quickLists?.length > 0 && (
-              <div className="grid-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))' }}>
-                {data.quickLists.map((ql, idx) => (
-                  <QuickListBlock key={`${ql.document_type}-${idx}`} ql={ql} navigate={navigate} />
-                ))}
-              </div>
-            )}
+              if (blk.type === 'chart') {
+                const ch = blk.item;
+                return (
+                  <div key={blk.key} className={spanClass}>
+                    <WorkspaceChart
+                      chartName={ch.chart_name || ch.label}
+                      label={translateErpLabel(ch.label || ch.chart_name, i18n.language)}
+                      refreshSignal={refreshSignal}
+                    />
+                  </div>
+                );
+              }
 
-            {data.cards?.length > 0 && (
-              <div className="grid-2" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))' }}>
-                {data.cards.map((card, cIdx) => (
-                  <div key={`${card.label}-${cIdx}`} className="erp-card">
-                    <div className="section-header">
-                      <h3 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <FolderOpen size={15} color="var(--akuren-maroon)" />
-                        <span>{translateErpLabel(card.label, i18n.language)}</span>
+              if (blk.type === 'number_card') {
+                const nc = blk.item;
+                return (
+                  <div key={blk.key} className={`${spanClass} ws-col-number`}>
+                    <NumberCardTile
+                      cardName={nc.number_card_name || nc.name || nc.label}
+                      label={nc.label || nc.number_card_name}
+                      refreshSignal={refreshSignal}
+                      navigate={navigate}
+                      lang={i18n.language}
+                    />
+                  </div>
+                );
+              }
+
+              if (blk.type === 'quick_list') {
+                return (
+                  <div key={blk.key} className={spanClass}>
+                    <QuickListTile
+                      ql={blk.item}
+                      refreshSignal={refreshSignal}
+                      navigate={navigate}
+                      lang={i18n.language}
+                      t={t}
+                    />
+                  </div>
+                );
+              }
+
+              if (blk.type === 'card') {
+                const card = blk.item;
+                return (
+                  <div key={blk.key} className={`${spanClass} ws-col-links`}>
+                    <div className="ws-link-section">
+                      <h3 className="ws-link-heading">
+                        {translateErpLabel(card.label, i18n.language)}
                       </h3>
-                    </div>
-                    <div className="stack-sm">
-                      {(card.links || []).map((lnk, lIdx) => {
-                        const isRep = String(lnk.type || lnk.link_type || '').toLowerCase() === 'report';
-                        return (
+                      <div className="ws-link-list">
+                        {(card.links || []).map((lnk, lIdx) => (
                           <button
-                            key={`${lnk.label}-${lIdx}`}
+                            key={`${lnk.label || lnk.link_to}-${lIdx}`}
                             type="button"
-                            className="sidebar-link"
-                            style={{ border: '1px solid var(--border-color)' }}
+                            className="ws-link-item"
                             onClick={() => navigate(deskRouteForLink(lnk))}
                           >
-                            {isRep ? (
-                              <BarChart3 size={15} color="var(--akuren-maroon)" />
-                            ) : (
-                              <FileText size={15} color="var(--akuren-maroon)" />
-                            )}
-                            <span style={{ flex: 1, fontSize: 13 }}>
-                              {translateErpLabel(lnk.label || lnk.link_to, i18n.language)}
-                            </span>
-                            <ArrowRight size={13} color="var(--text-muted)" />
+                            {translateErpLabel(lnk.label || lnk.link_to, i18n.language)}
                           </button>
-                        );
-                      })}
+                        ))}
+                      </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </>
+                );
+              }
+
+              return null;
+            })}
+          </div>
         ) : fallbackMod ? (
-          (fallbackMod.groups || []).map((grp) => (
-            <div key={grp.title} className="erp-card">
-              <div className="section-header">
-                <h3 className="section-title">{translateErpLabel(grp.title, i18n.language)}</h3>
+          <div className="ws-grid">
+            {(fallbackMod.groups || []).map((grp) => (
+              <div key={grp.title} className="ws-col-4 ws-col-links">
+                <div className="ws-link-section">
+                  <h3 className="ws-link-heading">
+                    {translateErpLabel(grp.title, i18n.language)}
+                  </h3>
+                  <div className="ws-link-list">
+                    {grp.items.map((item) => (
+                      <button
+                        key={item.route}
+                        type="button"
+                        className="ws-link-item"
+                        onClick={() => navigate(item.route)}
+                      >
+                        {translateErpLabel(item.label, i18n.language)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
               </div>
-              <div className="grid-auto">
-                {grp.items.map((item) => (
-                  <button
-                    key={item.route}
-                    type="button"
-                    className="sidebar-link"
-                    style={{ border: '1px solid var(--border-color)' }}
-                    onClick={() => navigate(item.route)}
-                  >
-                    <FileText size={15} color="var(--akuren-maroon)" />
-                    <span style={{ flex: 1 }}>{translateErpLabel(item.label, i18n.language)}</span>
-                    <ArrowRight size={14} />
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))
+            ))}
+          </div>
         ) : (
           <div className="erp-card center-state">Workspace not found</div>
         )}
