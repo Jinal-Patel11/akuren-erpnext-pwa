@@ -1129,21 +1129,23 @@ export const ERP_MODULES = [
     appGroup: 'framework',
     label: 'System',
     icon: 'Cpu',
-    route: '/desk/system',
+    route: '/desk/system/system-health-report',
     description: 'System Health, Settings, Scheduled Jobs, Error Logs & Access Logs',
     topLinks: [
-      { label: 'System Health Report', route: '/settings/System%20Health%20Report', doctype: 'System Health Report', isSingle: true, icon: 'Activity' },
+      { label: 'System Health Report', route: '/desk/system/system-health-report', doctype: 'System Health Report', isSingle: true, icon: 'Activity' },
       { label: 'System Settings', route: '/settings/System%20Settings', doctype: 'System Settings', isSingle: true, icon: 'Settings' },
       { label: 'Patch Log', route: '/doctype/Patch%20Log', doctype: 'Patch Log', icon: 'FileText' },
+      { label: 'Version', route: '/doctype/Version', doctype: 'Version', icon: 'FileText' },
     ],
     groups: [
       {
         title: 'Jobs',
         icon: 'Clock',
-        defaultOpen: false,
+        defaultOpen: true,
         items: [
           { label: 'Scheduled Job Type', route: '/doctype/Scheduled%20Job%20Type', doctype: 'Scheduled Job Type' },
           { label: 'Scheduled Job Log', route: '/doctype/Scheduled%20Job%20Log', doctype: 'Scheduled Job Log' },
+          { label: 'Background Task', route: '/doctype/Background%20Task', doctype: 'Background Task' },
           { label: 'RQ Job', route: '/doctype/RQ%20Job', doctype: 'RQ Job' },
           { label: 'RQ Worker', route: '/doctype/RQ%20Worker', doctype: 'RQ Worker' },
         ],
@@ -1163,7 +1165,7 @@ export const ERP_MODULES = [
       {
         title: 'Reports',
         icon: 'BarChart3',
-        defaultOpen: false,
+        defaultOpen: true,
         items: [
           { label: 'Database Storage Usage By Tables', route: '/desk/query-report/Database%20Storage%20Usage%20By%20Tables' },
           { label: 'Prepared Report Analytics', route: '/desk/query-report/Prepared%20Report%20Analytics' },

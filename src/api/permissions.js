@@ -586,6 +586,16 @@ function mapFrappeSidebarItem(item, moduleDef, permissions) {
       };
     }
 
+    if (moduleDef.id === 'system' && linkTo === 'System Health Report') {
+      return {
+        label,
+        doctype: linkTo,
+        isSingle: true,
+        route: '/desk/system/system-health-report',
+        icon: mappedIcon || 'Activity',
+      };
+    }
+
     const isSingle =
       permissions?.singleTypes?.has(linkTo) ||
       linkTo.endsWith(' Settings') ||
@@ -627,7 +637,7 @@ export function resolveModuleWithPermissions(moduleDef, permissions) {
         currentGroup = {
           title: rawItem.label || 'More',
           icon: GROUP_ICON_MAP[rawItem.label] || 'FolderOpen',
-          defaultOpen: false,
+          defaultOpen: moduleDef.id === 'system',
           items: [],
         };
         groups.push(currentGroup);

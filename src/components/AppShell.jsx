@@ -329,7 +329,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     if (p.startsWith('/desk/contacts') && isAllowed('contacts')) return 'contacts';
     if (p.startsWith('/desk/automation') && isAllowed('automation')) return 'automation';
     if (p.startsWith('/desk/geo') && isAllowed('geo')) return 'geo';
-    if (p.startsWith('/desk/system') && isAllowed('system')) return 'system';
+    if ((p.startsWith('/desk/system') || p === '/settings/System Health Report') && isAllowed('system')) return 'system';
     if (p.startsWith('/module/')) {
       const targetId = p.split('/module/')[1];
       if (isAllowed(targetId)) return targetId;
@@ -417,6 +417,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     setDrawerOpen(false);
     setWsMenuOpen(false);
     setUserMenuOpen(false);
+    setHelpOpen(false);
     navigate(route);
   };
 
@@ -683,7 +684,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
                     <button
                       type="button"
                       className="popover-item"
-                      onClick={() => navigateAndClose('/more')}
+                      onClick={() => navigateAndClose('/desk/system/system-health-report', 'system')}
                     >
                       <span>{t('desk.systemHealth')}</span>
                     </button>
