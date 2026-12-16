@@ -481,5 +481,21 @@
     "history": "इतिहास",
     "expand": "बड़ा करें",
     "close": "बंद करें"
+  },
+  "awesomebar": {
+    "placeholder": "खोजें या कमांड लिखें",
+    "globalPlaceholder": "सभी रिकॉर्ड में खोजें (आइटम, ग्राहक, चालान...)",
+    "globalBadge": "ग्लोबल सर्च",
+    "toNavigate": "नेविगेट करने के लिए",
+    "toSelect": "चुनने के लिए",
+    "toClose": "बंद करने के लिए",
+    "toOpenGlobalSearch": "ग्लोबल सर्च खोलने के लिए",
+    "backToCommands": "ऑसमबार पर लौटने के लिए",
+    "workspace": "वर्कस्पेस",
+    "report": "रिपोर्ट",
+    "list": "सूची",
+    "settings": "सेटिंग्स",
+    "page": "पेज",
+    "noResults": "कोई मेल खाने वाला परिणाम नहीं मिला"
   }
 }

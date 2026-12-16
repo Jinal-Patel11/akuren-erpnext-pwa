@@ -630,3 +630,17 @@ export async function fetchNotifications(limit = 15) {
     return [];
   }
 }
+
+export async function runGlobalSearch(text, limit = 15) {
+  const q = String(text || '').trim();
+  if (!q) return [];
+  try {
+    const res = await apiRequest('/api/method/frappe.utils.global_search.search', {
+      params: { text: q, start: 0, limit },
+    });
+    const list = res?.message || res || [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}

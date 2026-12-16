@@ -481,5 +481,21 @@
     "history": "ઇતિહાસ",
     "expand": "મોટું કરો",
     "close": "બંધ કરો"
+  },
+  "awesomebar": {
+    "placeholder": "શોધો અથવા કમાન્ડ લખો",
+    "globalPlaceholder": "બધા રેકોર્ડમાં શોધો (આઇટમ, ગ્રાહક, ઇન્વોઇસ...)",
+    "globalBadge": "ગ્લોબલ સર્ચ",
+    "toNavigate": "નેવિગેટ કરવા",
+    "toSelect": "પસંદ કરવા",
+    "toClose": "બંધ કરવા",
+    "toOpenGlobalSearch": "ગ્લોબલ સર્ચ ખોલવા",
+    "backToCommands": "ઓસમબાર પર પાછા જવા",
+    "workspace": "વર્કસ્પેસ",
+    "report": "રિપોર્ટ",
+    "list": "યાદી",
+    "settings": "સેટિંગ્સ",
+    "page": "પેજ",
+    "noResults": "કોઈ મળતું પરિણામ મળ્યું નથી"
   }
 }

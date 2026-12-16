@@ -212,6 +212,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchGlobalMode, setSearchGlobalMode] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [wsMenuOpen, setWsMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -303,7 +304,18 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     const onKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        setSearchOpen(true);
+        setSearchGlobalMode(false);
+        setSearchOpen((prev) => !prev);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        setSearchOpen((prev) => {
+          if (!prev) {
+            setSearchGlobalMode(true);
+            return true;
+          }
+          return prev;
+        });
       }
       if (e.key === 'Escape') {
         setWsMenuOpen(false);
@@ -499,7 +511,10 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
             type="button"
             className="rail-item"
             title={`${translateErpLabel('Search', i18n.language)} (Ctrl+K)`}
-            onClick={() => setSearchOpen(true)}
+            onClick={() => {
+              setSearchGlobalMode(false);
+              setSearchOpen(true);
+            }}
           >
             <Search size={18} />
           </button>
@@ -892,7 +907,10 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
               <button
                 type="button"
                 className="awesomebar-trigger"
-                onClick={() => setSearchOpen(true)}
+                onClick={() => {
+                  setSearchGlobalMode(false);
+                  setSearchOpen(true);
+                }}
                 aria-label="Search"
               >
                 <Search size={15} />
@@ -1036,7 +1054,14 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
         </button>
       </nav>
 
-      <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+      <GlobalSearchModal
+        isOpen={searchOpen}
+        initialGlobalMode={searchGlobalMode}
+        onClose={() => {
+          setSearchOpen(false);
+          setSearchGlobalMode(false);
+        }}
+      />
       <MySettingsModal isOpen={mySettingsOpen} onClose={() => setMySettingsOpen(false)} />
       <ManageSidebarModal
         isOpen={editSidebarOpen}

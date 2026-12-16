@@ -2988,3 +2988,229 @@ textarea {
   font-size: 12.5px;
   color: var(--text-muted);
 }
+
+/* =========================================================
+   Frappe v16 Web Awesomebar Modal (Ctrl+K / Ctrl+G)
+   ========================================================= */
+.awesomebar-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: rgba(15, 23, 42, 0.38);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 16px 10px;
+}
+
+@media (min-width: 640px) {
+  .awesomebar-backdrop {
+    padding: 72px 20px 24px;
+  }
+}
+
+.awesomebar-dialog {
+  width: 100%;
+  max-width: 600px;
+  max-height: calc(100svh - 32px);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.16), 0 4px 14px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+}
+
+.awesomebar-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.awesomebar-input-icon {
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.awesomebar-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 16px;
+  font-weight: 400;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+@media (min-width: 640px) {
+  .awesomebar-input {
+    font-size: 15px;
+  }
+}
+
+.awesomebar-input::placeholder {
+  color: var(--text-muted);
+}
+
+.awesomebar-mode-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--akuren-maroon-tint);
+  color: var(--akuren-maroon);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.awesomebar-clear-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.awesomebar-clear-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.awesomebar-list {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  max-height: min(420px, calc(100svh - 165px));
+}
+
+.awesomebar-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text-primary);
+  transition: background-color 0.08s ease;
+}
+
+.awesomebar-row:hover,
+.awesomebar-row.active {
+  background: var(--bg-subtle);
+}
+
+.awesomebar-row-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.awesomebar-row-primary {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.awesomebar-row-type {
+  font-weight: 400;
+  color: var(--text-secondary);
+  margin-left: 5px;
+}
+
+.awesomebar-enter-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
+  color: var(--text-muted);
+  flex-shrink: 0;
+}
+
+.awesomebar-empty {
+  padding: 24px 14px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.awesomebar-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 10px 14px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+@media (min-width: 640px) {
+  .awesomebar-footer {
+    gap: 8px 16px;
+    font-size: 12.5px;
+  }
+}
+
+.awesomebar-hint-group,
+.awesomebar-hint-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  color: var(--text-secondary);
+  font-size: inherit;
+}
+
+.awesomebar-hint-btn {
+  cursor: pointer;
+}
+
+.awesomebar-hint-btn:hover {
+  color: var(--text-primary);
+}
+
+.awesomebar-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1;
+}

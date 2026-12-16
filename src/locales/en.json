@@ -481,5 +481,21 @@
     "history": "History",
     "expand": "Expand",
     "close": "Close"
+  },
+  "awesomebar": {
+    "placeholder": "Search or type a command",
+    "globalPlaceholder": "Search across all records (Item, Customer, Invoice...)",
+    "globalBadge": "Global Search",
+    "toNavigate": "to navigate",
+    "toSelect": "to select",
+    "toClose": "to close",
+    "toOpenGlobalSearch": "to open Global Search",
+    "backToCommands": "to return to Awesomebar",
+    "workspace": "Workspace",
+    "report": "Report",
+    "list": "List",
+    "settings": "Settings",
+    "page": "Page",
+    "noResults": "No matching results found"
   }
 }

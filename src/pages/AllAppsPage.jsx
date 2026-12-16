@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Bell, Box, Search } from 'lucide-react';
@@ -14,7 +14,30 @@ export default function AllAppsPage() {
   const { user, permissions } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchGlobalMode, setSearchGlobalMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchGlobalMode(false);
+        setSearchOpen((prev) => !prev);
+      }
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        setSearchOpen((prev) => {
+          if (!prev) {
+            setSearchGlobalMode(true);
+            return true;
+          }
+          return prev;
+        });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
 
   const initialChar = getUserAbbr(user, permissions);
   const permittedMods = getPermittedModules(ERP_MODULES, permissions);
@@ -44,7 +67,10 @@ export default function AllAppsPage() {
           type="button"
           className="awesomebar-trigger"
           style={{ minWidth: 240 }}
-          onClick={() => setSearchOpen(true)}
+          onClick={() => {
+            setSearchGlobalMode(false);
+            setSearchOpen(true);
+          }}
         >
           <Search size={15} />
           <span style={{ flex: 1, textAlign: 'left' }}>{t('desk.searchPlaceholder')}</span>
@@ -142,7 +168,14 @@ export default function AllAppsPage() {
         )}
       </div>
 
-      <GlobalSearchModal isOpen={searchOpen} onClose={() => setSearchOpen(false)} />
+      <GlobalSearchModal
+        isOpen={searchOpen}
+        initialGlobalMode={searchGlobalMode}
+        onClose={() => {
+          setSearchOpen(false);
+          setSearchGlobalMode(false);
+        }}
+      />
       <MySettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
     </div>
   );
