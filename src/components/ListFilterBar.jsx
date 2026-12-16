@@ -257,18 +257,37 @@ export default function ListFilterBar({
     };
   }, []);
 
-  // Standard Filter fields derived dynamically from DocType metadata
+  // Standard Filter fields derived dynamically from DocType metadata (ID, title_field, then in_standard_filter fields)
   const standardFields = useMemo(() => {
     const list = [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
-    const metaFields = (meta?.fields || []).filter(
+    const added = new Set(['name']);
+    const fields = meta?.fields || [];
+
+    if (meta?.title_field && meta.title_field !== 'name') {
+      const tf = fields.find(
+        (f) =>
+          f?.fieldname === meta.title_field &&
+          !SKIP_FILTER_FIELDTYPES.has(f.fieldtype) &&
+          !f.hidden
+      );
+      if (tf) {
+        added.add(tf.fieldname);
+        list.push(tf);
+      }
+    }
+
+    const metaFields = fields.filter(
       (f) =>
         f?.fieldname &&
-        f.fieldname !== 'name' &&
-        Boolean(f.in_standard_filter) &&
+        !added.has(f.fieldname) &&
+        Boolean(Number(f.in_standard_filter)) &&
         !SKIP_FILTER_FIELDTYPES.has(f.fieldtype) &&
         !f.hidden
     );
-    metaFields.slice(0, 5).forEach((f) => list.push(f));
+    metaFields.slice(0, 5).forEach((f) => {
+      added.add(f.fieldname);
+      list.push(f);
+    });
     return list;
   }, [meta]);
 

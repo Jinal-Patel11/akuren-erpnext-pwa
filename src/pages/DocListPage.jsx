@@ -45,7 +45,7 @@ export default function DocListPage() {
   const [docstatusFilter, setDocstatusFilter] = useState('ALL');
   const [stdValues, setStdValues] = useState({});
   const [advFilters, setAdvFilters] = useState([]);
-  const [sortState, setSortState] = useState({ doctype: '', field: 'modified', order: 'desc', userPicked: false });
+  const [userSort, setUserSort] = useState(null);
   const [selectedNames, setSelectedNames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -66,21 +66,29 @@ export default function DocListPage() {
   const dtLabel = translateErpLabel(doctype, i18n.language);
 
   useEffect(() => {
+    setDocs([]);
+    setTotalCount(null);
     setStdValues({});
     setAdvFilters([]);
     setDocstatusFilter('ALL');
-    setSortState({ doctype, field: 'modified', order: 'desc', userPicked: false });
+    setUserSort(null);
   }, [doctype]);
 
-  const queryFilters = [];
-  searchParams.forEach((val, key) => {
-    if (key && val) queryFilters.push([key, '=', val]);
-  });
+  const searchParamsKey = searchParams.toString();
+  const queryFilters = useMemo(() => {
+    const list = [];
+    searchParams.forEach((val, key) => {
+      if (key && val) list.push([key, '=', val]);
+    });
+    return list;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParamsKey]);
 
   const barFilters = useMemo(
     () => buildApiFiltersFromBar({ meta, stdValues, advFilters }),
     [meta, stdValues, advFilters]
   );
+  const barFiltersKey = JSON.stringify(barFilters);
 
   const buildFilters = useCallback(
     (dtMeta) => {
@@ -91,24 +99,38 @@ export default function DocListPage() {
       return filters;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [docstatusFilter, searchParams.toString(), barFilters]
+    [docstatusFilter, searchParamsKey, barFiltersKey]
   );
 
-  const activeSortField = sortState.doctype === doctype ? sortState.field : 'modified';
-  const activeSortOrder = sortState.doctype === doctype ? sortState.order : 'desc';
+  const userSortField = userSort?.doctype === doctype ? userSort.field : '';
+  const userSortOrder = userSort?.doctype === doctype ? userSort.order : '';
+
+  const defaultSortField =
+    meta?.sort_field && meta.sort_field !== 'idx'
+      ? meta.sort_field
+      : meta?.is_virtual
+      ? 'creation'
+      : 'modified';
+  const defaultSortOrder =
+    meta?.sort_field && meta.sort_field !== 'idx'
+      ? (meta.sort_order || 'desc').toLowerCase()
+      : 'desc';
+
+  const activeSortField = userSortField || defaultSortField;
+  const activeSortOrder = userSortOrder || defaultSortOrder;
 
   const resolveOrderBy = useCallback(
     (dtMeta) => {
-      const isVirtual = Boolean(dtMeta?.is_virtual);
-      if (sortState.doctype === doctype && sortState.userPicked) {
-        return `${sortState.field} ${sortState.order}`;
+      if (userSortField) {
+        return `${userSortField} ${userSortOrder || 'desc'}`;
       }
+      const isVirtual = Boolean(dtMeta?.is_virtual);
       if (dtMeta?.sort_field && dtMeta.sort_field !== 'idx') {
         return `${dtMeta.sort_field} ${(dtMeta.sort_order || 'desc').toLowerCase()}`;
       }
       return isVirtual ? 'creation desc' : 'modified desc';
     },
-    [doctype, sortState]
+    [userSortField, userSortOrder]
   );
 
   const loadList = useCallback(async ({ silent = false } = {}) => {
@@ -118,8 +140,8 @@ export default function DocListPage() {
     }
     try {
       const { meta: dtMeta } = await getDocTypeMeta(doctype);
-      setMeta(dtMeta);
-      setFallbackState({ doctype: '', slug: '' });
+      setMeta((prev) => (prev === dtMeta ? prev : dtMeta));
+      setFallbackState((prev) => (!prev.doctype && !prev.slug ? prev : { doctype: '', slug: '' }));
 
       if (dtMeta?.issingle) {
         navigate(`/settings/${encodeURIComponent(doctype)}`, { replace: true });
@@ -127,23 +149,6 @@ export default function DocListPage() {
       }
 
       const isVirtual = Boolean(dtMeta?.is_virtual);
-      const defaultField =
-        dtMeta?.sort_field && dtMeta.sort_field !== 'idx'
-          ? dtMeta.sort_field
-          : isVirtual
-          ? 'creation'
-          : 'modified';
-      const defaultOrder =
-        dtMeta?.sort_field && dtMeta.sort_field !== 'idx'
-          ? (dtMeta.sort_order || 'desc').toLowerCase()
-          : 'desc';
-
-      setSortState((prev) =>
-        prev.doctype === doctype && prev.userPicked
-          ? prev
-          : { doctype, field: defaultField, order: defaultOrder, userPicked: false }
-      );
-
       const orderBy = resolveOrderBy(dtMeta);
       const baseLimit = isVirtual ? Math.min(pageSize, 100) : pageSize;
       const effectiveLimit =
@@ -344,7 +349,7 @@ export default function DocListPage() {
               sortField={activeSortField}
               sortOrder={activeSortOrder}
               onSortChange={(nextField, nextOrder) =>
-                setSortState({ doctype, field: nextField, order: nextOrder, userPicked: true })
+                setUserSort({ doctype, field: nextField, order: nextOrder })
               }
               onClearAll={() => {
                 setStdValues({});
@@ -377,7 +382,7 @@ export default function DocListPage() {
 
         {error && <div className="banner banner-danger">{error}</div>}
 
-        {loading ? (
+        {loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
           <div className="erp-card center-state">
@@ -393,7 +398,10 @@ export default function DocListPage() {
             )}
           </div>
         ) : (
-          <div className="erp-card frappe-table-scroll" style={{ padding: 0 }}>
+          <div
+            className="erp-card frappe-table-scroll"
+            style={{ padding: 0, opacity: loading ? 0.65 : 1, transition: 'opacity 0.15s ease' }}
+          >
             <table className="frappe-list-table">
               <thead>
                 <tr>

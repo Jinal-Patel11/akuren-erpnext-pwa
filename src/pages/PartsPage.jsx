@@ -59,6 +59,7 @@ export default function PartsPage() {
     () => buildApiFiltersFromBar({ meta: itemDocMeta, stdValues, advFilters }),
     [itemDocMeta, stdValues, advFilters]
   );
+  const barFiltersKey = JSON.stringify(barFilters);
 
   const activeOrderBy = `${sortField} ${sortOrder}`;
 
@@ -156,7 +157,7 @@ export default function PartsPage() {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, targetGroupKey, pageSize, syncTick, barFilters, activeOrderBy, t]);
+  }, [search, targetGroupKey, pageSize, syncTick, barFiltersKey, activeOrderBy, t]);
 
   const handleLoadMore = async () => {
     setLoadingMore(true);
