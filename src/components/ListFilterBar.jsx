@@ -541,263 +541,286 @@ export default function ListFilterBar({
     );
   };
 
+  const activeExtraStdCount = useMemo(
+    () =>
+      standardFields.slice(1).filter((f) => {
+        const stateVal = stdValues[f.fieldname];
+        const raw = typeof stateVal === 'object' ? stateVal?.value : stateVal;
+        return raw !== undefined && raw !== null && String(raw).trim() !== '';
+      }).length,
+    [standardFields, stdValues]
+  );
+
+  const mobileBadgeCount = activeAdvCount + activeExtraStdCount;
+
+  const renderStandardControl = (field, extraClassName = '', inPopover = false) => {
+    const localizedLabel = translateErpLabel(field.label || field.fieldname, i18n.language);
+    const stateVal = stdValues[field.fieldname];
+    const val = typeof stateVal === 'object' ? stateVal?.value || '' : stateVal || '';
+    const op =
+      (typeof stateVal === 'object' ? stateVal?.op : undefined) ||
+      (field.isId || TEXT_LIKE_FIELDTYPES.has(field.fieldtype) ? 'like' : '=');
+
+    if (field.fieldtype === 'Select') {
+      const opts = String(field.options || '')
+        .split('\n')
+        .map((o) => o.trim())
+        .filter(Boolean);
+      return (
+        <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
+          <select
+            className={`flb-pill-select ${val ? 'has-value' : ''}`}
+            value={val}
+            onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
+            aria-label={localizedLabel}
+          >
+            <option value="">{localizedLabel}</option>
+            {opts.map((o) => (
+              <option key={o} value={o}>
+                {translateErpLabel(o, i18n.language)}
+              </option>
+            ))}
+          </select>
+        </div>
+      );
+    }
+
+    if (field.fieldtype === 'Check') {
+      return (
+        <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
+          <select
+            className={`flb-pill-select ${val !== '' ? 'has-value' : ''}`}
+            value={val}
+            onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
+            aria-label={localizedLabel}
+          >
+            <option value="">{localizedLabel}</option>
+            <option value="1">{t('common.yes')}</option>
+            <option value="0">{t('common.no')}</option>
+          </select>
+        </div>
+      );
+    }
+
+    if (field.fieldtype === 'Link') {
+      const isLinkMenuOpen = openLinkField === field.fieldname;
+      const targetDt = field.options || '';
+      const targetDtLabel = translateErpLabel(targetDt, i18n.language);
+      return (
+        <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
+          <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
+            <input
+              type="text"
+              className="flb-pill-input"
+              placeholder={localizedLabel}
+              value={val}
+              onFocus={() => {
+                setOpenOpField('');
+                if (!inPopover) setFilterOpen(false);
+                setSortMenuOpen(false);
+                setOpenLinkField(field.fieldname);
+                loadLinkSuggestions(targetDt, val);
+              }}
+              onChange={(e) => {
+                const next = e.target.value;
+                onStdChange(field.fieldname, { value: next, op: '=' });
+                setOpenLinkField(field.fieldname);
+                loadLinkSuggestions(targetDt, next);
+              }}
+            />
+            {val && (
+              <button
+                type="button"
+                className="flb-clear-x"
+                onClick={() => {
+                  onStdChange(field.fieldname, { value: '', op: '=' });
+                  setOpenLinkField('');
+                }}
+                title={t('listFilter.clear')}
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
+
+          {isLinkMenuOpen && targetDt && (
+            <div className="flb-menu flb-menu-link">
+              {linkLoading ? (
+                <div className="flb-menu-item" style={{ color: 'var(--text-muted)' }}>
+                  {t('common.loading')}
+                </div>
+              ) : linkOptions.length === 0 ? (
+                <div className="flb-menu-item" style={{ color: 'var(--text-muted)' }}>
+                  {t('common.noRecords')}
+                </div>
+              ) : (
+                linkOptions.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    className={`flb-menu-item ${val === opt.value ? 'active' : ''}`}
+                    onClick={() => {
+                      onStdChange(field.fieldname, { value: opt.value, op: '=' });
+                      setOpenLinkField('');
+                    }}
+                  >
+                    <span className="flb-link-title">{opt.value}</span>
+                    {opt.description && (
+                      <span className="flb-link-desc">{opt.description}</span>
+                    )}
+                  </button>
+                ))
+              )}
+
+              <div className="flb-menu-divider" />
+              {canCreateDocType(permissions, targetDt) && (
+                <button
+                  type="button"
+                  className="flb-menu-action"
+                  onClick={() => {
+                    setOpenLinkField('');
+                    navigate(`/doctype/${encodeURIComponent(targetDt)}/new`);
+                  }}
+                >
+                  <Plus size={14} />
+                  <span>{t('listFilter.createNew', { name: targetDtLabel })}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                className="flb-menu-action"
+                onClick={() => {
+                  setOpenLinkField('');
+                  setAdvLinkModal({
+                    open: true,
+                    doctype: targetDt,
+                    label: localizedLabel,
+                    onPick: (picked) => onStdChange(field.fieldname, { value: picked, op: '=' }),
+                  });
+                }}
+              >
+                <Search size={13} />
+                <span>{t('listFilter.advancedSearch')}</span>
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    if (field.fieldtype === 'Date' || field.fieldtype === 'Datetime') {
+      return (
+        <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
+          <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
+            <input
+              type="date"
+              className="flb-pill-input"
+              title={localizedLabel}
+              value={val}
+              onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
+            />
+            {val && (
+              <button
+                type="button"
+                className="flb-clear-x"
+                onClick={() => onStdChange(field.fieldname, { value: '', op: '=' })}
+                title={t('listFilter.clear')}
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    // Text / ID / Data standard filter with Equals / Like operator toggle (Image 4)
+    const isOpOpen = openOpField === field.fieldname;
+    return (
+      <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
+        <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
+          <input
+            type="text"
+            className="flb-pill-input"
+            placeholder={localizedLabel}
+            value={val}
+            onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op })}
+          />
+          {val && (
+            <button
+              type="button"
+              className="flb-clear-x"
+              onClick={() => onStdChange(field.fieldname, { value: '', op })}
+              title={t('listFilter.clear')}
+            >
+              <X size={12} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="flb-op-btn"
+            onClick={() => {
+              setOpenLinkField('');
+              if (!inPopover) setFilterOpen(false);
+              setSortMenuOpen(false);
+              setOpenOpField((prev) => (prev === field.fieldname ? '' : field.fieldname));
+            }}
+            title={op === 'like' ? t('listFilter.like') : t('listFilter.equals')}
+          >
+            {op === 'like' ? '≈' : '='}
+          </button>
+        </div>
+
+        {isOpOpen && (
+          <div className="flb-menu" style={{ left: 'auto', right: 0, minWidth: 118 }}>
+            <button
+              type="button"
+              className={`flb-menu-item ${op === '=' ? 'active' : ''}`}
+              onClick={() => {
+                onStdChange(field.fieldname, { value: val, op: '=' });
+                setOpenOpField('');
+              }}
+            >
+              {t('listFilter.equals')}
+            </button>
+            <button
+              type="button"
+              className={`flb-menu-item ${op === 'like' ? 'active' : ''}`}
+              onClick={() => {
+                onStdChange(field.fieldname, { value: val, op: 'like' });
+                setOpenOpField('');
+              }}
+            >
+              {t('listFilter.like')}
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="flb-bar" ref={barRef}>
       <div className="flb-left">
-        {standardFields.map((field) => {
-          const localizedLabel = translateErpLabel(field.label || field.fieldname, i18n.language);
-          const stateVal = stdValues[field.fieldname];
-          const val = typeof stateVal === 'object' ? stateVal?.value || '' : stateVal || '';
-          const op = (typeof stateVal === 'object' ? stateVal?.op : undefined) || (field.isId || TEXT_LIKE_FIELDTYPES.has(field.fieldtype) ? 'like' : '=');
-
-          if (field.fieldtype === 'Select') {
-            const opts = String(field.options || '')
-              .split('\n')
-              .map((o) => o.trim())
-              .filter(Boolean);
-            return (
-              <div key={field.fieldname} className="flb-std-wrap">
-                <select
-                  className={`flb-pill-select ${val ? 'has-value' : ''}`}
-                  value={val}
-                  onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
-                  aria-label={localizedLabel}
-                >
-                  <option value="">{localizedLabel}</option>
-                  {opts.map((o) => (
-                    <option key={o} value={o}>
-                      {translateErpLabel(o, i18n.language)}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            );
-          }
-
-          if (field.fieldtype === 'Check') {
-            return (
-              <div key={field.fieldname} className="flb-std-wrap">
-                <select
-                  className={`flb-pill-select ${val !== '' ? 'has-value' : ''}`}
-                  value={val}
-                  onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
-                  aria-label={localizedLabel}
-                >
-                  <option value="">{localizedLabel}</option>
-                  <option value="1">{t('common.yes')}</option>
-                  <option value="0">{t('common.no')}</option>
-                </select>
-              </div>
-            );
-          }
-
-          if (field.fieldtype === 'Link') {
-            const isLinkMenuOpen = openLinkField === field.fieldname;
-            const targetDt = field.options || '';
-            const targetDtLabel = translateErpLabel(targetDt, i18n.language);
-            return (
-              <div key={field.fieldname} className="flb-std-wrap">
-                <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
-                  <input
-                    type="text"
-                    className="flb-pill-input"
-                    placeholder={localizedLabel}
-                    value={val}
-                    onFocus={() => {
-                      setOpenOpField('');
-                      setFilterOpen(false);
-                      setSortMenuOpen(false);
-                      setOpenLinkField(field.fieldname);
-                      loadLinkSuggestions(targetDt, val);
-                    }}
-                    onChange={(e) => {
-                      const next = e.target.value;
-                      onStdChange(field.fieldname, { value: next, op: next ? '=' : '=' });
-                      setOpenLinkField(field.fieldname);
-                      loadLinkSuggestions(targetDt, next);
-                    }}
-                  />
-                  {val && (
-                    <button
-                      type="button"
-                      className="flb-clear-x"
-                      onClick={() => {
-                        onStdChange(field.fieldname, { value: '', op: '=' });
-                        setOpenLinkField('');
-                      }}
-                      title={t('listFilter.clear')}
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </div>
-
-                {isLinkMenuOpen && targetDt && (
-                  <div className="flb-menu flb-menu-link">
-                    {linkLoading ? (
-                      <div className="flb-menu-item" style={{ color: 'var(--text-muted)' }}>
-                        {t('common.loading')}
-                      </div>
-                    ) : linkOptions.length === 0 ? (
-                      <div className="flb-menu-item" style={{ color: 'var(--text-muted)' }}>
-                        {t('common.noRecords')}
-                      </div>
-                    ) : (
-                      linkOptions.map((opt) => (
-                        <button
-                          key={opt.value}
-                          type="button"
-                          className={`flb-menu-item ${val === opt.value ? 'active' : ''}`}
-                          onClick={() => {
-                            onStdChange(field.fieldname, { value: opt.value, op: '=' });
-                            setOpenLinkField('');
-                          }}
-                        >
-                          <span className="flb-link-title">{opt.value}</span>
-                          {opt.description && (
-                            <span className="flb-link-desc">{opt.description}</span>
-                          )}
-                        </button>
-                      ))
-                    )}
-
-                    <div className="flb-menu-divider" />
-                    {canCreateDocType(permissions, targetDt) && (
-                      <button
-                        type="button"
-                        className="flb-menu-action"
-                        onClick={() => {
-                          setOpenLinkField('');
-                          navigate(`/doctype/${encodeURIComponent(targetDt)}/new`);
-                        }}
-                      >
-                        <Plus size={14} />
-                        <span>{t('listFilter.createNew', { name: targetDtLabel })}</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="flb-menu-action"
-                      onClick={() => {
-                        setOpenLinkField('');
-                        setAdvLinkModal({
-                          open: true,
-                          doctype: targetDt,
-                          label: localizedLabel,
-                          onPick: (picked) => onStdChange(field.fieldname, { value: picked, op: '=' }),
-                        });
-                      }}
-                    >
-                      <Search size={13} />
-                      <span>{t('listFilter.advancedSearch')}</span>
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          }
-
-          if (field.fieldtype === 'Date' || field.fieldtype === 'Datetime') {
-            return (
-              <div key={field.fieldname} className="flb-std-wrap">
-                <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
-                  <input
-                    type="date"
-                    className="flb-pill-input"
-                    title={localizedLabel}
-                    value={val}
-                    onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
-                  />
-                  {val && (
-                    <button
-                      type="button"
-                      className="flb-clear-x"
-                      onClick={() => onStdChange(field.fieldname, { value: '', op: '=' })}
-                      title={t('listFilter.clear')}
-                    >
-                      <X size={12} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            );
-          }
-
-          // Text / ID / Data standard filter with Equals / Like operator toggle (Image 4)
-          const isOpOpen = openOpField === field.fieldname;
-          return (
-            <div key={field.fieldname} className="flb-std-wrap">
-              <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
-                <input
-                  type="text"
-                  className="flb-pill-input"
-                  placeholder={localizedLabel}
-                  value={val}
-                  onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op })}
-                />
-                {val && (
-                  <button
-                    type="button"
-                    className="flb-clear-x"
-                    onClick={() => onStdChange(field.fieldname, { value: '', op })}
-                    title={t('listFilter.clear')}
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  className="flb-op-btn"
-                  onClick={() => {
-                    setOpenLinkField('');
-                    setFilterOpen(false);
-                    setSortMenuOpen(false);
-                    setOpenOpField((prev) => (prev === field.fieldname ? '' : field.fieldname));
-                  }}
-                  title={op === 'like' ? t('listFilter.like') : t('listFilter.equals')}
-                >
-                  {op === 'like' ? '≈' : '='}
-                </button>
-              </div>
-
-              {isOpOpen && (
-                <div className="flb-menu" style={{ left: 'auto', right: 0, minWidth: 118 }}>
-                  <button
-                    type="button"
-                    className={`flb-menu-item ${op === '=' ? 'active' : ''}`}
-                    onClick={() => {
-                      onStdChange(field.fieldname, { value: val, op: '=' });
-                      setOpenOpField('');
-                    }}
-                  >
-                    {t('listFilter.equals')}
-                  </button>
-                  <button
-                    type="button"
-                    className={`flb-menu-item ${op === 'like' ? 'active' : ''}`}
-                    onClick={() => {
-                      onStdChange(field.fieldname, { value: val, op: 'like' });
-                      setOpenOpField('');
-                    }}
-                  >
-                    {t('listFilter.like')}
-                  </button>
-                </div>
-              )}
-            </div>
-          );
-        })}
+        {standardFields.map((field, idx) =>
+          renderStandardControl(field, idx > 0 ? 'flb-std-extra' : '', false)
+        )}
       </div>
 
       <div className="flb-right">
         <button
           type="button"
-          className={`flb-filter-btn ${filterOpen || activeAdvCount > 0 ? 'active' : ''}`}
+          className={`flb-filter-btn ${filterOpen || mobileBadgeCount > 0 ? 'active' : ''}`}
           onClick={handleOpenFilterPopover}
         >
           <ListFilter size={14} />
           <span>{t('listFilter.filter')}</span>
-          {activeAdvCount > 0 && <span className="flb-count-badge">{activeAdvCount}</span>}
+          {activeAdvCount > 0 && (
+            <span className="flb-count-badge flb-badge-desktop">{activeAdvCount}</span>
+          )}
+          {mobileBadgeCount > 0 && (
+            <span className="flb-count-badge flb-badge-mobile">{mobileBadgeCount}</span>
+          )}
         </button>
 
         <div className="flb-sort-group">
@@ -819,7 +842,7 @@ export default function ListFilterBar({
               setSortMenuOpen((v) => !v);
             }}
           >
-            <span>{activeSortLabel}</span>
+            <span className="flb-sort-field-text">{activeSortLabel}</span>
             <ChevronDown size={13} />
           </button>
 
@@ -845,6 +868,15 @@ export default function ListFilterBar({
 
       {filterOpen && (
         <div className="flb-popover">
+          {standardFields.length > 1 && (
+            <div className="flb-mobile-std-section">
+              <div className="flb-mobile-std-heading">{t('listFilter.quickFilters')}</div>
+              <div className="flb-mobile-std-grid">
+                {standardFields.slice(1).map((field) => renderStandardControl(field, '', true))}
+              </div>
+            </div>
+          )}
+
           <div className="flb-adv-rows">
             {visibleAdvRows.map((row, idx) => (
               <div key={row.id} className="flb-adv-row">
@@ -883,7 +915,7 @@ export default function ListFilterBar({
 
                 <button
                   type="button"
-                  className="flb-clear-x"
+                  className="flb-clear-x flb-adv-remove"
                   style={{ width: 24, height: 28 }}
                   onClick={() => removeAdvRow(idx)}
                   title={t('listFilter.clear')}

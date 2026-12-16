@@ -525,6 +525,7 @@
     "sortDirection": "क्रम बदलें",
     "documentStatus": "दस्तावेज़ स्थिति",
     "from": "से",
-    "to": "तक"
+    "to": "तक",
+    "quickFilters": "मॉड्यूल फ़िल्टर"
   }
 }

@@ -272,46 +272,49 @@ export default function DocListPage() {
   return (
     <AppShell title={dtLabel} subtitle={translateErpLabel(meta?.module || 'Akuren ERP', i18n.language)}>
       <div className="stack-md">
-        <div className="erp-card erp-card-amber">
-          <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <strong style={{ fontSize: 16 }}>{dtLabel}</strong>
+        <div className="erp-card erp-card-amber doclist-top-card">
+          <div className="row-between doclist-header-row" style={{ marginBottom: 8 }}>
+            <div className="doclist-title-group">
+              <strong className="doclist-title">{dtLabel}</strong>
               {prefs.lists.showViewSwitcher && (
-                <span className="badge badge-neutral">{t('desk.listView')}</span>
+                <span className="badge badge-neutral doclist-view-badge">{t('desk.listView')}</span>
               )}
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                 {totalCount !== null ? `${docs.length} / ${totalCount}` : docs.length}
               </span>
             </div>
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
               {selectedNames.length > 0 && (
                 <button type="button" className="btn btn-danger btn-sm" onClick={handleBulkDelete}>
-                  <Trash2 size={14} /> {t('common.delete')} ({selectedNames.length})
+                  <Trash2 size={14} /> ({selectedNames.length})
                 </button>
               )}
               <button
                 type="button"
                 className="icon-btn"
+                style={{ width: 32, height: 32 }}
                 onClick={() => loadList()}
                 disabled={loading}
                 title={t('common.refresh')}
               >
-                <RefreshCw size={16} className={loading ? 'spin' : undefined} />
+                <RefreshCw size={15} className={loading ? 'spin' : undefined} />
               </button>
               {allowCreate && (
                 <button
                   type="button"
                   className="btn btn-primary btn-sm"
+                  style={{ minHeight: 32, padding: '0 10px' }}
                   onClick={() => {
                     const qs = searchParams.toString();
                     navigate(`/doctype/${encodeURIComponent(doctype)}/new${qs ? `?${qs}` : ''}`);
                   }}
                 >
-                  <Plus size={16} />
-                  <span>
+                  <Plus size={15} />
+                  <span className="doclist-add-full">
                     {t('common.add')} {dtLabel}
                   </span>
+                  <span className="doclist-add-short">{t('common.add')}</span>
                 </button>
               )}
             </div>

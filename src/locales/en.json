@@ -525,6 +525,7 @@
     "sortDirection": "Toggle sort order",
     "documentStatus": "Document Status",
     "from": "From",
-    "to": "To"
+    "to": "To",
+    "quickFilters": "Module Filters"
   }
 }

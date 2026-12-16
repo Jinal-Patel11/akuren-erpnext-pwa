@@ -525,6 +525,7 @@
     "sortDirection": "ક્રમ બદલો",
     "documentStatus": "દસ્તાવેજ સ્થિતિ",
     "from": "શરૂઆત",
-    "to": "અંત"
+    "to": "અંત",
+    "quickFilters": "મોડ્યુલ ફિલ્ટર્સ"
   }
 }
