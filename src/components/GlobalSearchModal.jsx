@@ -138,7 +138,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
         {itemHits.length > 0 && (
           <div style={{ marginBottom: 14 }}>
             <div className="sidebar-group-title" style={{ paddingLeft: 0 }}>
-              Item
+              {translateErpLabel('Item', i18n.language)}
             </div>
             <div className="stack-sm">
               {itemHits.map((it) => (
@@ -165,7 +165,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
         {reportHits.length > 0 && (
           <div style={{ marginBottom: 14 }}>
             <div className="sidebar-group-title" style={{ paddingLeft: 0 }}>
-              Reports
+              {translateErpLabel('Reports', i18n.language)}
             </div>
             <div className="stack-sm">
               {reportHits.map((rp) => (
@@ -177,9 +177,9 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
                   onClick={() => go(`/desk/query-report/${encodeURIComponent(rp.name)}`)}
                 >
                   <span style={{ flex: 1 }}>
-                    <strong>{rp.report_name || rp.name}</strong>
+                    <strong>{translateErpLabel(rp.report_name || rp.name, i18n.language)}</strong>
                     <span style={{ fontSize: 11.5, color: 'var(--text-muted)', marginLeft: 8 }}>
-                      {rp.module}
+                      {translateErpLabel(rp.module, i18n.language)}
                     </span>
                   </span>
                   <ArrowRight size={15} />
@@ -197,7 +197,7 @@ export default function GlobalSearchModal({ isOpen, onClose }) {
 
         <div>
           <div className="sidebar-group-title" style={{ paddingLeft: 0 }}>
-            Workspaces, DocTypes & Settings
+            {t('desk.workspacesLabel')}
           </div>
           <div className="stack-sm">
             {matchedRoutes.map((entry, idx) => (

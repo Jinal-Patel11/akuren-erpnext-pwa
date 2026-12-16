@@ -343,8 +343,8 @@ export default function DashboardPage() {
                       <Icon size={18} />
                     </span>
                     <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>{mod.label}</div>
-                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{mod.sub}</div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>{translateErpLabel(mod.label, i18n.language)}</div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{translateErpLabel(mod.sub, i18n.language)}</div>
                     </div>
                   </button>
                 );
@@ -395,7 +395,7 @@ export default function DashboardPage() {
                     >
                       <Icon size={17} />
                     </span>
-                    <span style={{ fontSize: 13, fontWeight: 600 }}>{sc.label}</span>
+                    <span style={{ fontSize: 13, fontWeight: 600 }}>{translateErpLabel(sc.label, i18n.language)}</span>
                   </button>
                 );
               })}

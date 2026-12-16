@@ -226,7 +226,7 @@ export default function DocListPage() {
   }
 
   return (
-    <AppShell title={dtLabel} subtitle={meta?.module || 'Akuren ERP'}>
+    <AppShell title={dtLabel} subtitle={translateErpLabel(meta?.module || 'Akuren ERP', i18n.language)}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber">
           <div className="row-between" style={{ marginBottom: 10, flexWrap: 'wrap' }}>
@@ -362,12 +362,14 @@ export default function DocListPage() {
                       />
                     </th>
                   )}
-                  <th>ID</th>
+                  <th>{translateErpLabel('ID', i18n.language)}</th>
                   {extraColumns.map((col) => (
-                    <th key={col}>{col.replace(/_/g, ' ')}</th>
+                    <th key={col}>{translateErpLabel(col.replace(/_/g, ' '), i18n.language)}</th>
                   ))}
-                  {(meta?.is_submittable || fields.includes('status')) && <th>Status</th>}
-                  <th>Modified</th>
+                  {(meta?.is_submittable || fields.includes('status')) && (
+                    <th>{translateErpLabel('Status', i18n.language)}</th>
+                  )}
+                  <th>{translateErpLabel('Modified', i18n.language)}</th>
                 </tr>
               </thead>
               <tbody>
@@ -376,7 +378,7 @@ export default function DocListPage() {
                   const badge = meta?.is_submittable
                     ? docStatusBadge(row.docstatus)
                     : row.status
-                    ? { labelText: row.status, className: 'badge-info' }
+                    ? { labelText: translateErpLabel(row.status, i18n.language), className: 'badge-info' }
                     : null;
 
                   return (

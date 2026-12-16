@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Bell, Box, Search } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import GlobalSearchModal from '../components/GlobalSearchModal';
@@ -9,6 +10,7 @@ import { getPermittedModules, getUserAbbr } from '../api/permissions';
 import { ERP_MODULES } from '../config/erpModules';
 
 export default function AllAppsPage() {
+  const { t } = useTranslation();
   const { user, permissions } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -45,19 +47,19 @@ export default function AllAppsPage() {
           onClick={() => setSearchOpen(true)}
         >
           <Search size={15} />
-          <span style={{ flex: 1, textAlign: 'left' }}>Search</span>
+          <span style={{ flex: 1, textAlign: 'left' }}>{t('desk.searchPlaceholder')}</span>
           <span style={{ fontSize: 11, opacity: 0.7 }}>Ctrl+K</span>
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button type="button" className="icon-btn" onClick={() => navigate('/')} title="Home">
+          <button type="button" className="icon-btn" onClick={() => navigate('/')} title={t('nav.home')}>
             <Bell size={16} />
           </button>
           <button
             type="button"
             className="avatar-circle"
             onClick={() => setSettingsOpen(true)}
-            title="My Settings"
+            title={t('desk.mySettings')}
           >
             {initialChar}
           </button>
@@ -135,7 +137,7 @@ export default function AllAppsPage() {
             >
               <Box size={34} />
             </div>
-            <strong style={{ fontSize: 14 }}>Framework</strong>
+            <strong style={{ fontSize: 14 }}>{t('desk.frameworkApp')}</strong>
           </button>
         )}
       </div>

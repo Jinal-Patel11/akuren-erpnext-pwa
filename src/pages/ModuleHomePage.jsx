@@ -14,7 +14,7 @@ import { translateErpLabel } from '../utils/erpLabels';
 
 export default function ModuleHomePage() {
   const { moduleId } = useParams();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { permissions } = useAuth();
 
@@ -25,18 +25,18 @@ export default function ModuleHomePage() {
 
   if (!allowed || !mod) {
     return (
-      <AppShell title="Permission Denied" subtitle={moduleId}>
+      <AppShell title={t('desk.permissionDenied')} subtitle={translateErpLabel(moduleId, i18n.language)}>
         <div className="erp-card stack-sm" style={{ padding: 24, textAlign: 'center' }}>
           <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--akuren-maroon)' }}>
             <Lock size={34} />
           </div>
-          <strong style={{ fontSize: 16 }}>Not Permitted</strong>
+          <strong style={{ fontSize: 16 }}>{t('desk.notPermitted')}</strong>
           <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-            You do not have permission to access module <strong>{moduleId}</strong>.
+            {t('desk.notPermittedDesc')} <strong>{translateErpLabel(moduleId, i18n.language)}</strong>.
           </div>
           <div>
             <button type="button" className="btn btn-primary btn-sm" onClick={() => navigate('/')}>
-              Go to Home
+              {t('desk.goToHome')}
             </button>
           </div>
         </div>
@@ -45,14 +45,14 @@ export default function ModuleHomePage() {
   }
 
   return (
-    <AppShell title={translateErpLabel(mod.label, i18n.language)} subtitle={mod.description} activeModule={mod.id}>
+    <AppShell title={translateErpLabel(mod.label, i18n.language)} subtitle={translateErpLabel(mod.description, i18n.language)} activeModule={mod.id}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber">
           <div className="row-between">
             <div>
               <h2 style={{ margin: 0, fontSize: 18 }}>{translateErpLabel(mod.label, i18n.language)}</h2>
               <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 3 }}>
-                {mod.description}
+                {translateErpLabel(mod.description, i18n.language)}
               </div>
             </div>
           </div>

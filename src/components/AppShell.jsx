@@ -489,16 +489,16 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
           type="button"
           className="rail-logo-btn"
           onClick={() => navigate('/all-apps')}
-          title="All Apps — Akuren ERP"
+          title={`${t('desk.allApps')} — ${t('app.title')}`}
         >
-          <AkurenLogoMark size={38} active={networkBusy} alt="Akuren ERP" />
+          <AkurenLogoMark size={38} active={networkBusy} alt={t('app.title')} />
         </button>
 
         {prefs.preferences.showSearchBar && (
           <button
             type="button"
             className="rail-item"
-            title="Search (Ctrl+K)"
+            title={`${translateErpLabel('Search', i18n.language)} (Ctrl+K)`}
             onClick={() => setSearchOpen(true)}
           >
             <Search size={18} />
@@ -508,7 +508,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
         <button
           type="button"
           className="rail-item"
-          title="Notifications"
+          title={t('desk.notifications')}
           onClick={() => setNotifOpen(true)}
           style={{ position: 'relative' }}
         >
@@ -519,7 +519,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
         <button
           type="button"
           className={`rail-item ${assistantOpen ? 'active' : ''}`}
-          title="AI Assistant"
+          title={t('desk.aiAssistant')}
           onClick={() => setAssistantOpen((v) => !v)}
         >
           <Bot size={18} />
@@ -645,7 +645,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
             type="button"
             className="icon-btn mobile-only"
             onClick={() => setDrawerOpen(false)}
-            aria-label="Close menu"
+            aria-label={t('desk.closeMenu')}
           >
             <X size={16} />
           </button>
@@ -669,8 +669,8 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
                   <Code2 size={15} />
                   <span>
                     {activeAppGroup === 'erpnext'
-                      ? 'Framework (Build & Users)'
-                      : 'Akuren ERP'}
+                      ? t('desk.frameworkLink')
+                      : t('desk.erpLink')}
                   </span>
                 </button>
               )}
@@ -851,7 +851,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
               type="button"
               className="icon-btn mobile-only"
               onClick={() => setDrawerOpen(true)}
-              aria-label="Open menu"
+              aria-label={t('desk.openMenu')}
             >
               <Menu size={18} />
             </button>
@@ -904,7 +904,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
               type="button"
               className={`icon-btn mobile-only ${assistantOpen ? 'active' : ''}`}
               onClick={() => setAssistantOpen((v) => !v)}
-              title="AI Assistant"
+              title={t('desk.aiAssistant')}
             >
               <Bot size={16} />
             </button>
@@ -914,7 +914,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
               className="avatar-circle mobile-only"
               style={{ width: 32, height: 32, fontSize: 13 }}
               onClick={() => setMySettingsOpen(true)}
-              title="My Settings"
+              title={t('desk.mySettings')}
             >
               {initialChar}
             </button>
@@ -1141,8 +1141,8 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
               </button>
             </div>
             <div className="stack-sm" style={{ fontSize: 13.5 }}>
-              <div><strong>Application:</strong> Akuren ERP (v16)</div>
-              <div><strong>Client:</strong> Akuren Crane Manufacturing (3K IT Solutions)</div>
+              <div><strong>{t('desk.application')}:</strong> Akuren ERP (v16)</div>
+              <div><strong>{t('desk.client')}:</strong> Akuren Crane Manufacturing (3K IT Solutions)</div>
             </div>
           </div>
         </div>

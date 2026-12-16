@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { Download, Play, RefreshCw } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import { getReportMeta, runQueryReport } from '../api/reports';
 import { useAuth } from '../hooks/useAuth';
+import { translateErpLabel } from '../utils/erpLabels';
 import { getTodayIso } from '../utils/formatters';
 
 const NO_FILTER_REPORTS = new Set(['Database Storage Usage By Tables']);
@@ -83,9 +85,11 @@ function matchesColumnFilter(cellValue, filterText, fieldtype) {
 export default function QueryReportPage() {
   const { reportName: rawName } = useParams();
   const reportName = decodeURIComponent(rawName || '');
+  const { t, i18n } = useTranslation();
   const { company } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const translatedReportName = translateErpLabel(reportName, i18n.language);
 
   const companyNameRef = useRef(company?.name || '');
   companyNameRef.current = company?.name || '';
@@ -227,7 +231,7 @@ export default function QueryReportPage() {
   const totalRow = useMemo(() => {
     if (!addTotalRow || parsedColumns.length === 0 || filteredRows.length === 0) return null;
     return parsedColumns.map((col, cIdx) => {
-      if (cIdx === 0) return 'Total';
+      if (cIdx === 0) return t('queryReport.total');
       if (!isNumericFieldtype(col.fieldtype)) return '';
       let sum = 0;
       let hasNum = false;
@@ -271,8 +275,8 @@ export default function QueryReportPage() {
 
   return (
     <AppShell
-      title={reportName}
-      subtitle={meta?.module || meta?.ref_doctype || 'Query Report'}
+      title={translatedReportName}
+      subtitle={translateErpLabel(meta?.module || meta?.ref_doctype || '', i18n.language) || t('queryReport.subtitle')}
       showBack
     >
       <div className="stack-md">
@@ -282,24 +286,24 @@ export default function QueryReportPage() {
             {isUserReport ? (
               <div className="grid-2" style={{ marginBottom: 12 }}>
                 <div>
-                  <label className="form-label">User</label>
+                  <label className="form-label">{t('queryReport.user')}</label>
                   <input
                     type="text"
                     className="form-input"
                     value={userFilter}
                     onChange={(e) => setUserFilter(e.target.value)}
-                    placeholder="User email or Administrator"
+                    placeholder={t('queryReport.userPlaceholder')}
                   />
                 </div>
                 {reportName === 'Permitted Documents For User' && (
                   <div>
-                    <label className="form-label">DocType</label>
+                    <label className="form-label">{t('queryReport.doctype')}</label>
                     <input
                       type="text"
                       className="form-input"
                       value={doctypeFilter}
                       onChange={(e) => setDoctypeFilter(e.target.value)}
-                      placeholder="Item, Warehouse, Company..."
+                      placeholder={t('queryReport.doctypePlaceholder')}
                     />
                   </div>
                 )}
@@ -307,13 +311,13 @@ export default function QueryReportPage() {
             ) : isPreparedAnalytics ? (
               <div className="grid-3" style={{ marginBottom: 12, alignItems: 'end' }}>
                 <div>
-                  <label className="form-label">Report</label>
+                  <label className="form-label">{t('queryReport.report')}</label>
                   <input
                     type="text"
                     className="form-input"
                     value={analyticsReportFilter}
                     onChange={(e) => setAnalyticsReportFilter(e.target.value)}
-                    placeholder="Filter by report name..."
+                    placeholder={t('queryReport.reportPlaceholder')}
                   />
                 </div>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
@@ -322,7 +326,7 @@ export default function QueryReportPage() {
                     checked={top10Only}
                     onChange={(e) => setTop10Only(e.target.checked)}
                   />
-                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>Top 10</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>{t('queryReport.top10')}</span>
                 </label>
                 <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
                   <input
@@ -330,23 +334,23 @@ export default function QueryReportPage() {
                     checked={inMinutes}
                     onChange={(e) => setInMinutes(e.target.checked)}
                   />
-                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>In Minutes</span>
+                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>{t('queryReport.inMinutes')}</span>
                 </label>
               </div>
             ) : (
               <div className="grid-3" style={{ marginBottom: 12 }}>
                 <div>
-                  <label className="form-label">Company</label>
+                  <label className="form-label">{t('queryReport.company')}</label>
                   <input
                     type="text"
                     className="form-input"
                     value={companyFilter}
                     onChange={(e) => setCompanyFilter(e.target.value)}
-                    placeholder="Company"
+                    placeholder={t('queryReport.companyPlaceholder')}
                   />
                 </div>
                 <div>
-                  <label className="form-label">From Date</label>
+                  <label className="form-label">{t('queryReport.fromDate')}</label>
                   <input
                     type="date"
                     className="form-input"
@@ -355,7 +359,7 @@ export default function QueryReportPage() {
                   />
                 </div>
                 <div>
-                  <label className="form-label">To Date</label>
+                  <label className="form-label">{t('queryReport.toDate')}</label>
                   <input
                     type="date"
                     className="form-input"
@@ -369,12 +373,12 @@ export default function QueryReportPage() {
             <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
               <button type="button" className="btn btn-primary btn-sm" onClick={execute} disabled={loading}>
                 <Play size={15} />
-                <span>Run Report</span>
+                <span>{t('queryReport.runReport')}</span>
               </button>
               {filteredRows.length > 0 && (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
                   <Download size={15} />
-                  <span>Export CSV</span>
+                  <span>{t('queryReport.exportCsv')}</span>
                 </button>
               )}
             </div>
@@ -389,7 +393,7 @@ export default function QueryReportPage() {
                 <div className="kpi-value" style={{ fontSize: 18 }}>
                   {String(s.value ?? '—')}
                 </div>
-                <div className="kpi-label">{s.label}</div>
+                <div className="kpi-label">{translateErpLabel(s.label, i18n.language)}</div>
               </div>
             ))}
           </div>
@@ -400,22 +404,22 @@ export default function QueryReportPage() {
         {/* Exact Frappe DataTable Card matching Image 1 */}
         <div className="fdt-card">
           <div className="fdt-topbar">
-            <h2 className="fdt-title">{reportName}</h2>
+            <h2 className="fdt-title">{translatedReportName}</h2>
             <div className="fdt-actions">
               <button
                 type="button"
                 className="icon-btn"
                 onClick={execute}
                 disabled={loading}
-                title="Refresh"
-                aria-label="Refresh"
+                title={t('common.refresh')}
+                aria-label={t('common.refresh')}
               >
                 <RefreshCw size={15} className={loading ? 'spin' : undefined} />
               </button>
               {filteredRows.length > 0 && (
                 <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
                   <Download size={14} />
-                  <span>Export CSV</span>
+                  <span>{t('queryReport.exportCsv')}</span>
                 </button>
               )}
             </div>
@@ -423,10 +427,10 @@ export default function QueryReportPage() {
 
           {loading ? (
             <div style={{ padding: 24 }}>
-              <AkurenLoader size="md" label={`Running ${reportName}...`} />
+              <AkurenLoader size="md" label={t('queryReport.running', { name: translatedReportName })} />
             </div>
           ) : parsedColumns.length === 0 ? (
-            <div className="center-state">No columns returned for this report.</div>
+            <div className="center-state">{t('queryReport.noColumns')}</div>
           ) : (
             <>
               <div className="fdt-body-pad">
@@ -434,7 +438,7 @@ export default function QueryReportPage() {
                   <table className="fdt-table">
                     <thead>
                       <tr className="fdt-head-row">
-                        <th className="fdt-idx-col" aria-label="Row" />
+                        <th className="fdt-idx-col" aria-label={t('systemHealth.noCol')} />
                         {parsedColumns.map((c, idx) => (
                           <th
                             key={c.key + idx}
@@ -442,7 +446,7 @@ export default function QueryReportPage() {
                               textAlign: isNumericFieldtype(c.fieldtype) ? 'right' : 'left',
                             }}
                           >
-                            {c.label}
+                            {translateErpLabel(c.label, i18n.language)}
                           </th>
                         ))}
                       </tr>
@@ -459,7 +463,7 @@ export default function QueryReportPage() {
                               onChange={(e) =>
                                 setColFilters((prev) => ({ ...prev, [c.key]: e.target.value }))
                               }
-                              aria-label={`Filter ${c.label}`}
+                              aria-label={`${t('desk.filter')} ${translateErpLabel(c.label, i18n.language)}`}
                             />
                           </th>
                         ))}
@@ -470,7 +474,7 @@ export default function QueryReportPage() {
                       {filteredRows.length === 0 ? (
                         <tr>
                           <td colSpan={parsedColumns.length + 1} className="fdt-empty-cell">
-                            No matching rows found.
+                            {t('queryReport.noMatchingRows')}
                           </td>
                         </tr>
                       ) : (
@@ -539,13 +543,11 @@ export default function QueryReportPage() {
               </div>
 
               <div className="fdt-footer-meta">
+                <span>{t('queryReport.comparisonHint')}</span>
                 <span>
-                  For comparison, use &gt;5, &lt;10 or =324. For ranges, use 5:10 (for values between 5 &amp; 10).
-                </span>
-                <span>
-                  {filteredRows.length} rows
+                  {filteredRows.length} {t('queryReport.rows')}
                   {executionTime !== null && executionTime !== undefined
-                    ? ` · Execution Time: ${Number(executionTime).toFixed(6)} sec`
+                    ? ` · ${t('queryReport.executionTime')}: ${Number(executionTime).toFixed(6)} ${t('queryReport.sec')}`
                     : ''}
                 </span>
               </div>

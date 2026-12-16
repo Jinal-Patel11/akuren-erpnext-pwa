@@ -657,7 +657,7 @@ export default function UserFormPage() {
     return items.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
   }, [docinfo]);
 
-  const displayTitle = isNew ? 'New User' : doc.full_name || doc.name || userName;
+  const displayTitle = isNew ? translateErpLabel('New User', i18n.language) : doc.full_name || doc.name || userName;
   const userInitials = getUserAbbr(
     { full_name: doc.full_name || displayTitle, name: doc.name },
     null
@@ -665,14 +665,14 @@ export default function UserFormPage() {
 
   return (
     <AppShell
-      title={`User / ${displayTitle}`}
-      subtitle={doc.email || 'Setup > Users'}
+      title={`${translateErpLabel('User', i18n.language)} / ${displayTitle}`}
+      subtitle={doc.email || translateErpLabel('Setup > Users', i18n.language)}
       showBack
       activeModule="setup"
     >
       <div className="stack-md">
         {loading ? (
-          <AkurenLoader size="lg" label="Loading User profile..." />
+          <AkurenLoader size="lg" label={translateErpLabel('Loading User profile...', i18n.language)} />
         ) : (
           <>
             {/* Top ERPNext Form Action Bar */}
@@ -680,7 +680,7 @@ export default function UserFormPage() {
               <div className="row-between" style={{ gap: 10, flexWrap: 'wrap' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   <strong style={{ fontSize: 16 }}>
-                    User / {displayTitle}
+                    {translateErpLabel('User', i18n.language)} / {displayTitle}
                   </strong>
                   {!isNew ? (
                     Number(doc.enabled) ? (
@@ -689,9 +689,11 @@ export default function UserFormPage() {
                       <span className="badge badge-danger">{translateErpLabel('Disabled', i18n.language)}</span>
                     )
                   ) : (
-                    <span className="badge badge-warning">Not Saved</span>
+                    <span className="badge badge-warning">{translateErpLabel('Not Saved', i18n.language)}</span>
                   )}
-                  {dirty && !isNew && <span className="badge badge-warning">Unsaved Changes</span>}
+                  {dirty && !isNew && (
+                    <span className="badge badge-warning">{translateErpLabel('Unsaved Changes', i18n.language)}</span>
+                  )}
                 </div>
 
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -721,7 +723,7 @@ export default function UserFormPage() {
                               navigate(`/doctype/User%20Permission?user=${encodeURIComponent(doc.name)}`);
                             }}
                           >
-                            Set User Permissions
+                            {translateErpLabel('Set User Permissions', i18n.language)}
                           </button>
                           <button
                             type="button"
@@ -735,7 +737,7 @@ export default function UserFormPage() {
                               );
                             }}
                           >
-                            View Permitted Documents
+                            {translateErpLabel('View Permitted Documents', i18n.language)}
                           </button>
                           <button
                             type="button"
@@ -747,7 +749,7 @@ export default function UserFormPage() {
                               );
                             }}
                           >
-                            View Doctype Permissions
+                            {translateErpLabel('View Doctype Permissions', i18n.language)}
                           </button>
                         </div>
                       )}
@@ -781,7 +783,7 @@ export default function UserFormPage() {
                                 setPwModalOpen(true);
                               }}
                             >
-                              Change Password
+                              {translateErpLabel('Change Password', i18n.language)}
                             </button>
                           )}
                           <button
@@ -792,7 +794,7 @@ export default function UserFormPage() {
                               handleResetPassword();
                             }}
                           >
-                            Reset Password
+                            {translateErpLabel('Reset Password', i18n.language)}
                           </button>
                         </div>
                       )}
@@ -806,7 +808,7 @@ export default function UserFormPage() {
                       onClick={handleCreateUserEmail}
                     >
                       <Mail size={14} />
-                      <span className="desktop-only">Create User Email</span>
+                      <span className="desktop-only">{translateErpLabel('Create User Email', i18n.language)}</span>
                     </button>
                   )}
 
@@ -823,7 +825,7 @@ export default function UserFormPage() {
                       }}
                     >
                       <UserCheck size={14} />
-                      <span>Impersonate</span>
+                      <span>{translateErpLabel('Impersonate', i18n.language)}</span>
                     </button>
                   )}
 
@@ -837,7 +839,7 @@ export default function UserFormPage() {
                           setPermMenuOpen(false);
                           setPwMenuOpen(false);
                         }}
-                        title="More options"
+                        title={translateErpLabel('More options', i18n.language)}
                       >
                         <MoreHorizontal size={15} />
                       </button>
@@ -852,7 +854,7 @@ export default function UserFormPage() {
                             }}
                           >
                             <RefreshCw size={14} />
-                            <span>Reload</span>
+                            <span>{translateErpLabel('Reload', i18n.language)}</span>
                           </button>
                           <button
                             type="button"
@@ -862,7 +864,7 @@ export default function UserFormPage() {
                               navigate('/doctype/User');
                             }}
                           >
-                            <span>Users List</span>
+                            <span>{translateErpLabel('Users List', i18n.language)}</span>
                           </button>
                           {doc.name !== 'Administrator' && (
                             <button
@@ -931,14 +933,14 @@ export default function UserFormPage() {
                         disabled={doc.name === 'Administrator'}
                         style={{ width: 17, height: 17 }}
                       />
-                      <span>Enabled</span>
+                      <span>{translateErpLabel('Enabled', i18n.language)}</span>
                     </label>
 
                     <div>
-                      <div className="user-section-heading">Basic Info</div>
+                      <div className="user-section-heading">{translateErpLabel('Basic Info', i18n.language)}</div>
                       <div className="grid-3">
                         <div>
-                          <label className="form-label">Email *</label>
+                          <label className="form-label">{translateErpLabel('Email *', i18n.language)}</label>
                           <input
                             type="email"
                             className="form-input"
@@ -949,7 +951,7 @@ export default function UserFormPage() {
                           />
                         </div>
                         <div>
-                          <label className="form-label">Full Name</label>
+                          <label className="form-label">{translateErpLabel('Full Name', i18n.language)}</label>
                           <input
                             type="text"
                             className="form-input"
@@ -959,7 +961,7 @@ export default function UserFormPage() {
                           />
                         </div>
                         <div>
-                          <label className="form-label">Language</label>
+                          <label className="form-label">{translateErpLabel('Language', i18n.language)}</label>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <input
                               type="text"
@@ -976,7 +978,7 @@ export default function UserFormPage() {
                                   doctype: 'Language',
                                   field: 'language',
                                   multi: false,
-                                  label: 'Select Language',
+                                  label: translateErpLabel('Select Language', i18n.language),
                                 })
                               }
                             >
@@ -986,7 +988,7 @@ export default function UserFormPage() {
                         </div>
 
                         <div>
-                          <label className="form-label">First Name *</label>
+                          <label className="form-label">{t('mySettings.firstName')}</label>
                           <input
                             type="text"
                             className="form-input"
@@ -995,7 +997,7 @@ export default function UserFormPage() {
                           />
                         </div>
                         <div>
-                          <label className="form-label">Username</label>
+                          <label className="form-label">{translateErpLabel('Username', i18n.language)}</label>
                           <input
                             type="text"
                             className="form-input"
@@ -1004,13 +1006,13 @@ export default function UserFormPage() {
                           />
                         </div>
                         <div>
-                          <label className="form-label">Time Zone</label>
+                          <label className="form-label">{t('mySettings.timezone')}</label>
                           <select
                             className="form-select"
                             value={doc.time_zone || ''}
                             onChange={(e) => updateField('time_zone', e.target.value)}
                           >
-                            <option value="">Select Time Zone...</option>
+                            <option value="">{translateErpLabel('Select Time Zone...', i18n.language)}</option>
                             {timezones.map((tz) => (
                               <option key={tz} value={tz}>
                                 {tz}
@@ -1020,7 +1022,7 @@ export default function UserFormPage() {
                         </div>
 
                         <div>
-                          <label className="form-label">Middle Name</label>
+                          <label className="form-label">{translateErpLabel('Middle Name', i18n.language)}</label>
                           <input
                             type="text"
                             className="form-input"
@@ -1029,7 +1031,7 @@ export default function UserFormPage() {
                           />
                         </div>
                         <div>
-                          <label className="form-label">Last Name</label>
+                          <label className="form-label">{translateErpLabel('Last Name', i18n.language)}</label>
                           <input
                             type="text"
                             className="form-input"
@@ -1039,13 +1041,13 @@ export default function UserFormPage() {
                         </div>
                         {isNew && (
                           <div>
-                            <label className="form-label">Initial Password (Optional)</label>
+                            <label className="form-label">{translateErpLabel('Initial Password (Optional)', i18n.language)}</label>
                             <input
                               type="password"
                               className="form-input"
                               value={doc.new_password || ''}
                               onChange={(e) => updateField('new_password', e.target.value)}
-                              placeholder="Leave blank to send welcome email"
+                              placeholder={translateErpLabel('Leave blank to send welcome email', i18n.language)}
                             />
                           </div>
                         )}
@@ -1060,7 +1062,7 @@ export default function UserFormPage() {
                               onChange={(e) => updateField('send_welcome_email', e.target.checked ? 1 : 0)}
                               style={{ width: 16, height: 16 }}
                             />
-                            <span style={{ fontSize: 13 }}>Send Welcome Email</span>
+                            <span style={{ fontSize: 13 }}>{translateErpLabel('Send Welcome Email', i18n.language)}</span>
                           </label>
                         )}
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
@@ -1070,7 +1072,7 @@ export default function UserFormPage() {
                             onChange={(e) => updateField('unsubscribed', e.target.checked ? 1 : 0)}
                             style={{ width: 16, height: 16 }}
                           />
-                          <span style={{ fontSize: 13 }}>Unsubscribed</span>
+                          <span style={{ fontSize: 13 }}>{translateErpLabel('Unsubscribed', i18n.language)}</span>
                         </label>
                       </div>
                     </div>
@@ -1082,10 +1084,10 @@ export default function UserFormPage() {
                   <div className="erp-card stack-lg">
                     {/* Roles Section */}
                     <div className="stack-sm">
-                      <div className="user-section-heading">Roles</div>
+                      <div className="user-section-heading">{translateErpLabel('Roles', i18n.language)}</div>
 
                       <div>
-                        <label className="form-label">Role Profiles</label>
+                        <label className="form-label">{translateErpLabel('Role Profiles', i18n.language)}</label>
                         <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
                           {activeRoleProfiles.map((rp) => (
                             <span key={rp} className="badge badge-info" style={{ gap: 6, padding: '4px 10px' }}>
@@ -1094,7 +1096,7 @@ export default function UserFormPage() {
                                 type="button"
                                 onClick={() => removeRoleProfile(rp)}
                                 style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
-                                title="Remove Role Profile"
+                                title={translateErpLabel('Remove Role Profile', i18n.language)}
                               >
                                 <X size={12} />
                               </button>
@@ -1109,11 +1111,11 @@ export default function UserFormPage() {
                                 doctype: 'Role Profile',
                                 field: 'role_profiles',
                                 multi: true,
-                                label: 'Add Role Profile',
+                                label: translateErpLabel('Add Role Profile', i18n.language),
                               })
                             }
                           >
-                            <Plus size={14} /> Add Role Profile
+                            <Plus size={14} /> {translateErpLabel('Add Role Profile', i18n.language)}
                           </button>
                         </div>
                         {rolesLockedByProfile && (
@@ -1131,7 +1133,7 @@ export default function UserFormPage() {
                             disabled={rolesLockedByProfile}
                             onClick={() => setRolesFromArray(allRoles)}
                           >
-                            Select All
+                            {translateErpLabel('Select All', i18n.language)}
                           </button>
                           <button
                             type="button"
@@ -1139,10 +1141,10 @@ export default function UserFormPage() {
                             disabled={rolesLockedByProfile}
                             onClick={() => setRolesFromArray([])}
                           >
-                            Unselect All
+                            {translateErpLabel('Unselect All', i18n.language)}
                           </button>
                           <span style={{ fontSize: 12, color: 'var(--text-muted)', alignSelf: 'center' }}>
-                            {checkedRolesSet.size} / {allRoles.length} selected
+                            {checkedRolesSet.size} / {allRoles.length} {translateErpLabel('selected', i18n.language)}
                           </span>
                         </div>
                         <input
@@ -1150,7 +1152,7 @@ export default function UserFormPage() {
                           className="form-input"
                           value={roleSearch}
                           onChange={(e) => setRoleSearch(e.target.value)}
-                          placeholder="Filter roles..."
+                          placeholder={translateErpLabel('Filter roles...', i18n.language)}
                           style={{ maxWidth: 220, minHeight: 34 }}
                         />
                       </div>
@@ -1169,7 +1171,7 @@ export default function UserFormPage() {
                                   style={{ width: 15, height: 15, accentColor: 'var(--akuren-maroon)', flexShrink: 0 }}
                                 />
                                 <span style={{ fontSize: 13, fontWeight: checked ? 600 : 400, overflowWrap: 'anywhere' }}>
-                                  {role}
+                                  {translateErpLabel(role, i18n.language)}
                                 </span>
                               </label>
                               <button
@@ -1191,17 +1193,17 @@ export default function UserFormPage() {
 
                     {/* Allow Modules Section */}
                     <div className="stack-sm">
-                      <div className="user-section-heading">Allow Modules</div>
+                      <div className="user-section-heading">{translateErpLabel('Allow Modules', i18n.language)}</div>
 
                       <div>
-                        <label className="form-label">Module Profile</label>
+                        <label className="form-label">{translateErpLabel('Module Profile', i18n.language)}</label>
                         <div style={{ display: 'flex', gap: 6, maxWidth: 380 }}>
                           <input
                             type="text"
                             className="form-input"
                             value={doc.module_profile || ''}
                             readOnly
-                            placeholder="Optional Module Profile..."
+                            placeholder={translateErpLabel('Optional Module Profile...', i18n.language)}
                           />
                           <button
                             type="button"
@@ -1212,7 +1214,7 @@ export default function UserFormPage() {
                                 doctype: 'Module Profile',
                                 field: 'module_profile',
                                 multi: false,
-                                label: 'Select Module Profile',
+                                label: translateErpLabel('Select Module Profile', i18n.language),
                               })
                             }
                           >
@@ -1244,7 +1246,7 @@ export default function UserFormPage() {
                             disabled={modulesLockedByProfile}
                             onClick={allowAllModules}
                           >
-                            Select All
+                            {translateErpLabel('Select All', i18n.language)}
                           </button>
                           <button
                             type="button"
@@ -1252,10 +1254,10 @@ export default function UserFormPage() {
                             disabled={modulesLockedByProfile}
                             onClick={unselectAllModules}
                           >
-                            Unselect All
+                            {translateErpLabel('Unselect All', i18n.language)}
                           </button>
                           <span style={{ fontSize: 12, color: 'var(--text-muted)', alignSelf: 'center' }}>
-                            {Math.max(0, allModules.length - blockedModulesSet.size)} / {allModules.length} allowed
+                            {Math.max(0, allModules.length - blockedModulesSet.size)} / {allModules.length} {translateErpLabel('allowed', i18n.language)}
                           </span>
                         </div>
                         <input
@@ -1263,7 +1265,7 @@ export default function UserFormPage() {
                           className="form-input"
                           value={moduleSearch}
                           onChange={(e) => setModuleSearch(e.target.value)}
-                          placeholder="Filter modules..."
+                          placeholder={translateErpLabel('Filter modules...', i18n.language)}
                           style={{ maxWidth: 220, minHeight: 34 }}
                         />
                       </div>
@@ -1285,7 +1287,7 @@ export default function UserFormPage() {
                                 style={{ width: 15, height: 15, accentColor: 'var(--akuren-maroon)', flexShrink: 0 }}
                               />
                               <span style={{ fontSize: 13, fontWeight: allowed ? 600 : 400, overflowWrap: 'anywhere' }}>
-                                {modName}
+                                {translateErpLabel(modName, i18n.language)}
                               </span>
                             </label>
                           );
@@ -1300,7 +1302,7 @@ export default function UserFormPage() {
                   <div className="erp-card">
                     <div className="grid-3">
                       <div>
-                        <label className="form-label">Gender</label>
+                        <label className="form-label">{translateErpLabel('Gender', i18n.language)}</label>
                         <div style={{ display: 'flex', gap: 6 }}>
                           <input
                             type="text"
@@ -1317,7 +1319,7 @@ export default function UserFormPage() {
                                 doctype: 'Gender',
                                 field: 'gender',
                                 multi: false,
-                                label: 'Select Gender',
+                                label: translateErpLabel('Select Gender', i18n.language),
                               })
                             }
                           >
@@ -1326,7 +1328,7 @@ export default function UserFormPage() {
                         </div>
                       </div>
                       <div>
-                        <label className="form-label">Phone</label>
+                        <label className="form-label">{translateErpLabel('Phone', i18n.language)}</label>
                         <input
                           type="text"
                           className="form-input"
@@ -1335,7 +1337,7 @@ export default function UserFormPage() {
                         />
                       </div>
                       <div>
-                        <label className="form-label">Mobile No</label>
+                        <label className="form-label">{translateErpLabel('Mobile No', i18n.language)}</label>
                         <input
                           type="text"
                           className="form-input"
@@ -1345,7 +1347,7 @@ export default function UserFormPage() {
                       </div>
 
                       <div>
-                        <label className="form-label">Birth Date</label>
+                        <label className="form-label">{translateErpLabel('Birth Date', i18n.language)}</label>
                         <input
                           type="date"
                           className="form-input"
@@ -1354,7 +1356,7 @@ export default function UserFormPage() {
                         />
                       </div>
                       <div>
-                        <label className="form-label">Location</label>
+                        <label className="form-label">{translateErpLabel('Location', i18n.language)}</label>
                         <input
                           type="text"
                           className="form-input"
@@ -1365,7 +1367,7 @@ export default function UserFormPage() {
                       <div />
 
                       <div style={{ gridColumn: 'span 1' }}>
-                        <label className="form-label">Interests</label>
+                        <label className="form-label">{translateErpLabel('Interests', i18n.language)}</label>
                         <textarea
                           className="form-input"
                           rows={4}
@@ -1374,7 +1376,7 @@ export default function UserFormPage() {
                         />
                       </div>
                       <div style={{ gridColumn: 'span 1' }}>
-                        <label className="form-label">Bio</label>
+                        <label className="form-label">{translateErpLabel('Bio', i18n.language)}</label>
                         <textarea
                           className="form-input"
                           rows={4}
@@ -1391,7 +1393,7 @@ export default function UserFormPage() {
                   <div className="erp-card stack-md">
                     {/* Desk Settings */}
                     <div>
-                      <div className="user-section-heading">Desk Settings</div>
+                      <div className="user-section-heading">{translateErpLabel('Desk Settings', i18n.language)}</div>
                       <div className="grid-2">
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1399,22 +1401,22 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.mute_sounds))}
                             onChange={(e) => updateField('mute_sounds', e.target.checked ? 1 : 0)}
                           />
-                          <span>Mute Sounds</span>
+                          <span>{translateErpLabel('Mute Sounds', i18n.language)}</span>
                         </label>
                         <div>
-                          <label className="form-label">Desk Theme</label>
+                          <label className="form-label">{translateErpLabel('Desk Theme', i18n.language)}</label>
                           <select
                             className="form-select"
                             value={doc.desk_theme || 'Light'}
                             onChange={(e) => updateField('desk_theme', e.target.value)}
                           >
-                            <option value="Light">Light</option>
-                            <option value="Dark">Dark</option>
-                            <option value="Automatic">Automatic</option>
+                            <option value="Light">{translateErpLabel('Light', i18n.language)}</option>
+                            <option value="Dark">{translateErpLabel('Dark', i18n.language)}</option>
+                            <option value="Automatic">{translateErpLabel('Automatic', i18n.language)}</option>
                           </select>
                         </div>
                         <div>
-                          <label className="form-label">Code Editor Type</label>
+                          <label className="form-label">{translateErpLabel('Code Editor Type', i18n.language)}</label>
                           <select
                             className="form-select"
                             value={doc.code_editor_type || 'vscode'}
@@ -1426,7 +1428,7 @@ export default function UserFormPage() {
                           </select>
                         </div>
                         <div>
-                          <label className="form-label">Banner Image</label>
+                          <label className="form-label">{translateErpLabel('Banner Image', i18n.language)}</label>
                           <input
                             type="text"
                             className="form-input"
@@ -1440,7 +1442,7 @@ export default function UserFormPage() {
 
                     {/* Navigation / List / Form / Report */}
                     <div>
-                      <div className="user-section-heading">Navigation Settings</div>
+                      <div className="user-section-heading">{translateErpLabel('Navigation Settings', i18n.language)}</div>
                       <div className="grid-2">
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1448,7 +1450,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.search_bar))}
                             onChange={(e) => updateField('search_bar', e.target.checked ? 1 : 0)}
                           />
-                          <span>Search Bar</span>
+                          <span>{translateErpLabel('Search Bar', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1456,7 +1458,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.notifications))}
                             onChange={(e) => updateField('notifications', e.target.checked ? 1 : 0)}
                           />
-                          <span>Notifications</span>
+                          <span>{translateErpLabel('Notifications', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1464,24 +1466,24 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.show_my_space))}
                             onChange={(e) => updateField('show_my_space', e.target.checked ? 1 : 0)}
                           />
-                          <span>Show My Space</span>
+                          <span>{translateErpLabel('Show My Space', i18n.language)}</span>
                         </label>
                         <div>
-                          <label className="form-label">Dock</label>
+                          <label className="form-label">{translateErpLabel('Dock', i18n.language)}</label>
                           <select
                             className="form-select"
                             value={doc.dock_mode || 'Pinned'}
                             onChange={(e) => updateField('dock_mode', e.target.value)}
                           >
-                            <option value="Pinned">Pinned</option>
-                            <option value="Floating">Floating</option>
+                            <option value="Pinned">{translateErpLabel('Pinned', i18n.language)}</option>
+                            <option value="Floating">{translateErpLabel('Floating', i18n.language)}</option>
                           </select>
                         </div>
                       </div>
                     </div>
 
                     <div>
-                      <div className="user-section-heading">List, Form & Report Settings</div>
+                      <div className="user-section-heading">{translateErpLabel('List, Form & Report Settings', i18n.language)}</div>
                       <div className="grid-3">
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1489,7 +1491,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.bulk_actions))}
                             onChange={(e) => updateField('bulk_actions', e.target.checked ? 1 : 0)}
                           />
-                          <span>Bulk Actions</span>
+                          <span>{translateErpLabel('Bulk Actions', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1497,7 +1499,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.view_switcher))}
                             onChange={(e) => updateField('view_switcher', e.target.checked ? 1 : 0)}
                           />
-                          <span>View Switcher</span>
+                          <span>{translateErpLabel('View Switcher', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1505,7 +1507,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.form_sidebar))}
                             onChange={(e) => updateField('form_sidebar', e.target.checked ? 1 : 0)}
                           />
-                          <span>Form Sidebar</span>
+                          <span>{translateErpLabel('Form Sidebar', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1513,7 +1515,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.form_navigation_buttons))}
                             onChange={(e) => updateField('form_navigation_buttons', e.target.checked ? 1 : 0)}
                           />
-                          <span>Show navigation buttons</span>
+                          <span>{translateErpLabel('Show navigation buttons', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1521,7 +1523,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.timeline))}
                             onChange={(e) => updateField('timeline', e.target.checked ? 1 : 0)}
                           />
-                          <span>Timeline</span>
+                          <span>{translateErpLabel('Timeline', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1529,7 +1531,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.dashboard))}
                             onChange={(e) => updateField('dashboard', e.target.checked ? 1 : 0)}
                           />
-                          <span>Dashboard</span>
+                          <span>{translateErpLabel('Dashboard', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1537,7 +1539,7 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.show_absolute_datetime_in_timeline))}
                             onChange={(e) => updateField('show_absolute_datetime_in_timeline', e.target.checked ? 1 : 0)}
                           />
-                          <span>Show Absolute Datetime</span>
+                          <span>{translateErpLabel('Show Absolute Datetime', i18n.language)}</span>
                         </label>
                         <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                           <input
@@ -1545,28 +1547,28 @@ export default function UserFormPage() {
                             checked={Boolean(Number(doc.report_split_view))}
                             onChange={(e) => updateField('report_split_view', e.target.checked ? 1 : 0)}
                           />
-                          <span>Split view in reports</span>
+                          <span>{translateErpLabel('Split view in reports', i18n.language)}</span>
                         </label>
                       </div>
                     </div>
 
                     {/* Change Password inline fields */}
                     <div>
-                      <div className="user-section-heading">Change Password</div>
+                      <div className="user-section-heading">{translateErpLabel('Change Password', i18n.language)}</div>
                       <div className="grid-2">
                         <div>
-                          <label className="form-label">Set New Password</label>
+                          <label className="form-label">{translateErpLabel('Set New Password', i18n.language)}</label>
                           <input
                             type="password"
                             autoComplete="new-password"
                             className="form-input"
                             value={doc.new_password || ''}
                             onChange={(e) => updateField('new_password', e.target.value)}
-                            placeholder="Enter new password and Save"
+                            placeholder={translateErpLabel('Enter new password and Save', i18n.language)}
                           />
                         </div>
                         <div>
-                          <label className="form-label">Redirect URL</label>
+                          <label className="form-label">{translateErpLabel('Redirect URL', i18n.language)}</label>
                           <input
                             type="text"
                             className="form-input"
@@ -1581,24 +1583,24 @@ export default function UserFormPage() {
                           checked={Boolean(Number(doc.logout_all_sessions))}
                           onChange={(e) => updateField('logout_all_sessions', e.target.checked ? 1 : 0)}
                         />
-                        <span style={{ fontSize: 13 }}>Logout From All Devices After Changing Password</span>
+                        <span style={{ fontSize: 13 }}>{translateErpLabel('Logout From All Devices After Changing Password', i18n.language)}</span>
                       </label>
                     </div>
 
                     {/* Document Follow & Email */}
                     <div>
-                      <div className="user-section-heading">Document Follow & Email</div>
+                      <div className="user-section-heading">{translateErpLabel('Document Follow & Email', i18n.language)}</div>
                       <div className="grid-2">
                         <div>
-                          <label className="form-label">Frequency</label>
+                          <label className="form-label">{translateErpLabel('Frequency', i18n.language)}</label>
                           <select
                             className="form-select"
                             value={doc.document_follow_frequency || 'Daily'}
                             onChange={(e) => updateField('document_follow_frequency', e.target.value)}
                           >
-                            <option value="Hourly">Hourly</option>
-                            <option value="Daily">Daily</option>
-                            <option value="Weekly">Weekly</option>
+                            <option value="Hourly">{translateErpLabel('Hourly', i18n.language)}</option>
+                            <option value="Daily">{translateErpLabel('Daily', i18n.language)}</option>
+                            <option value="Weekly">{translateErpLabel('Weekly', i18n.language)}</option>
                           </select>
                         </div>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
@@ -1608,7 +1610,7 @@ export default function UserFormPage() {
                               checked={Boolean(Number(doc.document_follow_notify))}
                               onChange={(e) => updateField('document_follow_notify', e.target.checked ? 1 : 0)}
                             />
-                            <span style={{ fontSize: 13 }}>Notify Followed Documents</span>
+                            <span style={{ fontSize: 13 }}>{translateErpLabel('Notify Followed Documents', i18n.language)}</span>
                           </label>
                           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                             <input
@@ -1616,7 +1618,7 @@ export default function UserFormPage() {
                               checked={Boolean(Number(doc.thread_notify))}
                               onChange={(e) => updateField('thread_notify', e.target.checked ? 1 : 0)}
                             />
-                            <span style={{ fontSize: 13 }}>Send Notifications For Email Threads</span>
+                            <span style={{ fontSize: 13 }}>{translateErpLabel('Send Notifications For Email Threads', i18n.language)}</span>
                           </label>
                           <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                             <input
@@ -1624,12 +1626,12 @@ export default function UserFormPage() {
                               checked={Boolean(Number(doc.allowed_in_mentions))}
                               onChange={(e) => updateField('allowed_in_mentions', e.target.checked ? 1 : 0)}
                             />
-                            <span style={{ fontSize: 13 }}>Allowed In Mentions</span>
+                            <span style={{ fontSize: 13 }}>{translateErpLabel('Allowed In Mentions', i18n.language)}</span>
                           </label>
                         </div>
                       </div>
                       <div style={{ marginTop: 8 }}>
-                        <label className="form-label">Email Signature</label>
+                        <label className="form-label">{translateErpLabel('Email Signature', i18n.language)}</label>
                         <textarea
                           className="form-input"
                           rows={3}
@@ -1641,10 +1643,10 @@ export default function UserFormPage() {
 
                     {/* Workspace & App */}
                     <div>
-                      <div className="user-section-heading">Workspace & App</div>
+                      <div className="user-section-heading">{translateErpLabel('Workspace & App', i18n.language)}</div>
                       <div className="grid-2">
                         <div>
-                          <label className="form-label">Default Workspace</label>
+                          <label className="form-label">{translateErpLabel('Default Workspace', i18n.language)}</label>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <input
                               type="text"
@@ -1661,7 +1663,7 @@ export default function UserFormPage() {
                                   doctype: 'Workspace',
                                   field: 'default_workspace',
                                   multi: false,
-                                  label: 'Select Default Workspace',
+                                  label: translateErpLabel('Select Default Workspace', i18n.language),
                                 })
                               }
                             >
@@ -1670,13 +1672,13 @@ export default function UserFormPage() {
                           </div>
                         </div>
                         <div>
-                          <label className="form-label">Default App</label>
+                          <label className="form-label">{translateErpLabel('Default App', i18n.language)}</label>
                           <select
                             className="form-select"
                             value={doc.default_app || ''}
                             onChange={(e) => updateField('default_app', e.target.value)}
                           >
-                            <option value="">Default</option>
+                            <option value="">{translateErpLabel('Default', i18n.language)}</option>
                             {installedApps.map((appName) => (
                               <option key={appName} value={appName}>
                                 {appName}
@@ -1689,10 +1691,10 @@ export default function UserFormPage() {
 
                     {/* Security Settings */}
                     <div>
-                      <div className="user-section-heading">Security Settings</div>
+                      <div className="user-section-heading">{translateErpLabel('Security Settings', i18n.language)}</div>
                       <div className="grid-3">
                         <div>
-                          <label className="form-label">User Type</label>
+                          <label className="form-label">{translateErpLabel('User Type', i18n.language)}</label>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <input
                               type="text"
@@ -1709,7 +1711,7 @@ export default function UserFormPage() {
                                   doctype: 'User Type',
                                   field: 'user_type',
                                   multi: false,
-                                  label: 'Select User Type',
+                                  label: translateErpLabel('Select User Type', i18n.language),
                                 })
                               }
                             >
@@ -1718,7 +1720,7 @@ export default function UserFormPage() {
                           </div>
                         </div>
                         <div>
-                          <label className="form-label">Simultaneous Sessions</label>
+                          <label className="form-label">{translateErpLabel('Simultaneous Sessions', i18n.language)}</label>
                           <input
                             type="number"
                             className="form-input"
@@ -1727,7 +1729,7 @@ export default function UserFormPage() {
                           />
                         </div>
                         <div>
-                          <label className="form-label">Login After / Before (Hour)</label>
+                          <label className="form-label">{translateErpLabel('Login After / Before (Hour)', i18n.language)}</label>
                           <div style={{ display: 'flex', gap: 6 }}>
                             <input
                               type="number"
@@ -1747,26 +1749,26 @@ export default function UserFormPage() {
                         </div>
 
                         <div>
-                          <label className="form-label">Last Login</label>
+                          <label className="form-label">{translateErpLabel('Last Login', i18n.language)}</label>
                           <input type="text" className="form-input" value={doc.last_login || '—'} readOnly />
                         </div>
                         <div>
-                          <label className="form-label">Last Active</label>
+                          <label className="form-label">{translateErpLabel('Last Active', i18n.language)}</label>
                           <input type="text" className="form-input" value={doc.last_active || '—'} readOnly />
                         </div>
                         <div>
-                          <label className="form-label">Last IP</label>
+                          <label className="form-label">{translateErpLabel('Last IP', i18n.language)}</label>
                           <input type="text" className="form-input" value={doc.last_ip || '—'} readOnly />
                         </div>
                       </div>
                       <div style={{ marginTop: 8 }}>
-                        <label className="form-label">Restrict IP</label>
+                        <label className="form-label">{translateErpLabel('Restrict IP', i18n.language)}</label>
                         <textarea
                           className="form-input"
                           rows={2}
                           value={doc.restrict_ip || ''}
                           onChange={(e) => updateField('restrict_ip', e.target.value)}
-                          placeholder="Comma-separated IP addresses or subnets"
+                          placeholder={translateErpLabel('Comma-separated IP addresses or subnets', i18n.language)}
                         />
                       </div>
                     </div>
@@ -1774,14 +1776,14 @@ export default function UserFormPage() {
                     {/* API Access */}
                     {!isNew && canManageUsers && (
                       <div>
-                        <div className="user-section-heading">API Access</div>
+                        <div className="user-section-heading">{translateErpLabel('API Access', i18n.language)}</div>
                         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
                           <div style={{ minWidth: 220 }}>
-                            <label className="form-label">API Key</label>
+                            <label className="form-label">{translateErpLabel('API Key', i18n.language)}</label>
                             <input
                               type="text"
                               className="form-input"
-                              value={doc.api_key || 'Not generated'}
+                              value={doc.api_key || translateErpLabel('Not generated', i18n.language)}
                               readOnly
                             />
                           </div>
@@ -1793,7 +1795,7 @@ export default function UserFormPage() {
                             onClick={handleGenerateKeys}
                           >
                             <KeyRound size={14} />
-                            <span>Generate Keys</span>
+                            <span>{translateErpLabel('Generate Keys', i18n.language)}</span>
                           </button>
                         </div>
                       </div>
@@ -1808,7 +1810,7 @@ export default function UserFormPage() {
                       {CONNECTION_GROUPS.map((grp) => (
                         <div key={grp.group} className="stack-sm">
                           <div className="user-section-heading" style={{ marginBottom: 4 }}>
-                            {grp.group}
+                            {translateErpLabel(grp.group, i18n.language)}
                           </div>
                           {grp.items.map((item) => {
                             const info = connectionsCount[item.doctype] || { count: 0 };
@@ -1826,7 +1828,7 @@ export default function UserFormPage() {
                                     )
                                   }
                                 >
-                                  <span>{item.doctype}</span>
+                                  <span>{translateErpLabel(item.doctype, i18n.language)}</span>
                                   {info.count > 0 && (
                                     <span className="badge badge-neutral" style={{ fontSize: 11 }}>
                                       {info.count}
@@ -1865,7 +1867,7 @@ export default function UserFormPage() {
                     <div className="section-header">
                       <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                         <MessageSquare size={15} color="var(--akuren-maroon)" />
-                        <span>Comments & Activity ({timelineItems.length})</span>
+                        <span>{translateErpLabel('Comments & Activity', i18n.language)} ({timelineItems.length})</span>
                       </h2>
                     </div>
                     <form onSubmit={handleAddComment} style={{ display: 'flex', gap: 8 }}>
@@ -1874,7 +1876,7 @@ export default function UserFormPage() {
                         className="form-input"
                         value={commentText}
                         onChange={(e) => setCommentText(e.target.value)}
-                        placeholder="Type a reply / comment..."
+                        placeholder={t('desk.writeComment')}
                       />
                       <button type="submit" className="btn btn-primary btn-sm" disabled={!commentText.trim()}>
                         <Send size={14} />
@@ -1979,7 +1981,7 @@ export default function UserFormPage() {
                         {doc.email || '—'}
                       </div>
                       <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 4 }}>
-                        {doc.user_type || 'System User'}
+                        {translateErpLabel(doc.user_type || 'System User', i18n.language)}
                       </div>
                     </div>
                   </div>
@@ -1989,7 +1991,7 @@ export default function UserFormPage() {
                       <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: '4px 0' }} />
                       <div className="row-between">
                         <span style={{ fontSize: 12.5, fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <Paperclip size={13} /> Attachments ({attachments.length})
+                          <Paperclip size={13} /> {translateErpLabel('Attachments', i18n.language)} ({attachments.length})
                         </span>
                         <div style={{ display: 'flex', gap: 4 }}>
                           <button
@@ -1997,7 +1999,7 @@ export default function UserFormPage() {
                             className="icon-btn"
                             style={{ width: 28, height: 28 }}
                             onClick={() => cameraRef.current?.click()}
-                            title="Camera"
+                            title={translateErpLabel('Camera', i18n.language)}
                           >
                             <Camera size={13} />
                           </button>
@@ -2006,7 +2008,7 @@ export default function UserFormPage() {
                             className="icon-btn"
                             style={{ width: 28, height: 28 }}
                             onClick={() => fileRef.current?.click()}
-                            title="Upload"
+                            title={translateErpLabel('Upload', i18n.language)}
                           >
                             <Plus size={14} />
                           </button>
@@ -2116,8 +2118,8 @@ export default function UserFormPage() {
                       )}
 
                       <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 6 }}>
-                        <div>Modified by: {doc.modified_by || '—'}</div>
-                        <div>Created by: {doc.owner || '—'}</div>
+                        <div>{translateErpLabel('Modified by', i18n.language)}: {doc.modified_by || '—'}</div>
+                        <div>{translateErpLabel('Created by', i18n.language)}: {doc.owner || '—'}</div>
                       </div>
                     </>
                   )}
@@ -2146,13 +2148,15 @@ export default function UserFormPage() {
             onSubmit={handleChangePasswordSubmit}
           >
             <div className="row-between">
-              <strong style={{ fontSize: 16 }}>Change Password — {displayTitle}</strong>
+              <strong style={{ fontSize: 16 }}>
+                {translateErpLabel('Change Password', i18n.language)} — {displayTitle}
+              </strong>
               <button type="button" className="icon-btn" onClick={() => setPwModalOpen(false)}>
                 <X size={16} />
               </button>
             </div>
             <div>
-              <label className="form-label">Set New Password *</label>
+              <label className="form-label">{translateErpLabel('Set New Password *', i18n.language)}</label>
               <div className="input-with-icon">
                 <input
                   type={pwVisible ? 'text' : 'password'}
@@ -2178,14 +2182,16 @@ export default function UserFormPage() {
                 checked={pwLogoutAll}
                 onChange={(e) => setPwLogoutAll(e.target.checked)}
               />
-              <span style={{ fontSize: 13 }}>Logout From All Devices After Changing Password</span>
+              <span style={{ fontSize: 13 }}>
+                {translateErpLabel('Logout From All Devices After Changing Password', i18n.language)}
+              </span>
             </label>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setPwModalOpen(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
               <button type="submit" className="btn btn-primary btn-sm" disabled={saving}>
-                Change Password
+                {translateErpLabel('Change Password', i18n.language)}
               </button>
             </div>
           </form>
@@ -2201,28 +2207,28 @@ export default function UserFormPage() {
             onSubmit={handleImpersonate}
           >
             <div className="row-between">
-              <strong style={{ fontSize: 16 }}>Impersonate {displayTitle}</strong>
+              <strong style={{ fontSize: 16 }}>{translateErpLabel('Impersonate', i18n.language)} {displayTitle}</strong>
               <button type="button" className="icon-btn" onClick={() => setImpersonateModalOpen(false)}>
                 <X size={16} />
               </button>
             </div>
             <div>
-              <label className="form-label">Reason for impersonating *</label>
+              <label className="form-label">{translateErpLabel('Reason for impersonating *', i18n.language)}</label>
               <textarea
                 className="form-input"
                 rows={3}
                 value={impersonateReason}
                 onChange={(e) => setImpersonateReason(e.target.value)}
                 required
-                placeholder="Note: This will be shared with user."
+                placeholder={translateErpLabel('Note: This will be shared with user.', i18n.language)}
               />
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
               <button type="button" className="btn btn-secondary btn-sm" onClick={() => setImpersonateModalOpen(false)}>
-                Cancel
+                {t('common.cancel')}
               </button>
               <button type="submit" className="btn btn-primary btn-sm" disabled={saving || !impersonateReason.trim()}>
-                Confirm Impersonate
+                {translateErpLabel('Confirm Impersonate', i18n.language)}
               </button>
             </div>
           </form>
@@ -2239,7 +2245,9 @@ export default function UserFormPage() {
         >
           <div className="modal-sheet stack-sm" onClick={(e) => e.stopPropagation()}>
             <div className="row-between">
-              <strong style={{ fontSize: 15 }}>Permissions for Role: {roleInfoModal.role}</strong>
+              <strong style={{ fontSize: 15 }}>
+                {translateErpLabel('Permissions for Role', i18n.language)}: {translateErpLabel(roleInfoModal.role, i18n.language)}
+              </strong>
               <button
                 type="button"
                 className="icon-btn"
@@ -2251,25 +2259,27 @@ export default function UserFormPage() {
             {roleInfoModal.loading ? (
               <AkurenLoader size="sm" />
             ) : roleInfoModal.perms.length === 0 ? (
-              <div className="center-state">No explicit DocType permissions found for this role.</div>
+              <div className="center-state">
+                {translateErpLabel('No explicit DocType permissions found for this role.', i18n.language)}
+              </div>
             ) : (
               <div style={{ overflowX: 'auto', maxHeight: '60vh' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5 }}>
                   <thead>
                     <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-color)' }}>
-                      <th style={{ textAlign: 'left', padding: '7px 8px' }}>DocType</th>
-                      <th style={{ padding: '7px 6px' }}>Read</th>
-                      <th style={{ padding: '7px 6px' }}>Write</th>
-                      <th style={{ padding: '7px 6px' }}>Create</th>
-                      <th style={{ padding: '7px 6px' }}>Delete</th>
-                      <th style={{ padding: '7px 6px' }}>Submit</th>
-                      <th style={{ padding: '7px 6px' }}>Report</th>
+                      <th style={{ textAlign: 'left', padding: '7px 8px' }}>{t('permManager.doctype')}</th>
+                      <th style={{ padding: '7px 6px' }}>{t('permManager.read')}</th>
+                      <th style={{ padding: '7px 6px' }}>{t('permManager.write')}</th>
+                      <th style={{ padding: '7px 6px' }}>{t('permManager.create')}</th>
+                      <th style={{ padding: '7px 6px' }}>{t('permManager.delete')}</th>
+                      <th style={{ padding: '7px 6px' }}>{t('permManager.submit')}</th>
+                      <th style={{ padding: '7px 6px' }}>{t('permManager.report')}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {roleInfoModal.perms.map((p, idx) => (
                       <tr key={idx} style={{ borderBottom: '1px solid var(--border-color)' }}>
-                        <td style={{ padding: '6px 8px', fontWeight: 600 }}>{p.parent}</td>
+                        <td style={{ padding: '6px 8px', fontWeight: 600 }}>{translateErpLabel(p.parent, i18n.language)}</td>
                         <td style={{ textAlign: 'center' }}>{p.read ? '✓' : '—'}</td>
                         <td style={{ textAlign: 'center' }}>{p.write ? '✓' : '—'}</td>
                         <td style={{ textAlign: 'center' }}>{p.create ? '✓' : '—'}</td>
@@ -2298,7 +2308,7 @@ export default function UserFormPage() {
             <div className="row-between">
               <strong style={{ fontSize: 16 }}>
                 <Lock size={15} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                Generated API Keys
+                {translateErpLabel('Generated API Keys', i18n.language)}
               </strong>
               <button
                 type="button"
@@ -2309,10 +2319,10 @@ export default function UserFormPage() {
               </button>
             </div>
             <div className="banner banner-warning" style={{ fontSize: 12.5 }}>
-              Copy your API Secret now. For security, it will not be shown again once this dialog closes.
+              {translateErpLabel('Copy your API Secret now. For security, it will not be shown again once this dialog closes.', i18n.language)}
             </div>
             <div>
-              <label className="form-label">API Key</label>
+              <label className="form-label">{translateErpLabel('API Key', i18n.language)}</label>
               <div style={{ display: 'flex', gap: 6 }}>
                 <input type="text" className="form-input" value={apiKeysModal.apiKey} readOnly />
                 <button
@@ -2325,7 +2335,7 @@ export default function UserFormPage() {
               </div>
             </div>
             <div>
-              <label className="form-label">API Secret</label>
+              <label className="form-label">{translateErpLabel('API Secret', i18n.language)}</label>
               <div style={{ display: 'flex', gap: 6 }}>
                 <input type="text" className="form-input" value={apiKeysModal.apiSecret} readOnly />
                 <button

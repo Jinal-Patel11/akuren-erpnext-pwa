@@ -1,8 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff, Pencil, RotateCcw, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useUserPreferences } from '../hooks/useUserPreferences';
+import { translateErpLabel } from '../utils/erpLabels';
 
 export default function ManageSidebarModal({ isOpen, moduleObj, onClose }) {
+  const { t, i18n } = useTranslation();
   const { prefs, setAllPrefs, resetSidebarForModule } = useUserPreferences();
   const [hiddenRoutes, setHiddenRoutes] = useState([]);
   const [renamedLabels, setRenamedLabels] = useState({});
@@ -55,9 +58,11 @@ export default function ManageSidebarModal({ isOpen, moduleObj, onClose }) {
       <div className="modal-sheet" style={{ maxWidth: 740 }} onClick={(e) => e.stopPropagation()}>
         <div className="section-header">
           <div>
-            <strong style={{ fontSize: 16 }}>Manage {moduleObj.label} Sidebar</strong>
+            <strong style={{ fontSize: 16 }}>
+              {t('desk.manageSidebarTitle', { name: translateErpLabel(moduleObj.label, i18n.language) })}
+            </strong>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-              The eye takes an entry off the sidebar; the pencil renames it.
+              {t('desk.manageSidebarHint')}
             </div>
           </div>
           <button type="button" className="icon-btn" onClick={onClose}>
@@ -91,14 +96,16 @@ export default function ManageSidebarModal({ isOpen, moduleObj, onClose }) {
                     />
                   ) : (
                     <span style={{ fontSize: 13, fontWeight: entry.kind === 'Section' ? 700 : 500 }}>
-                      {entry.kind === 'Child' ? `↳ ${label}` : label}
+                      {entry.kind === 'Child'
+                        ? `↳ ${translateErpLabel(label, i18n.language)}`
+                        : translateErpLabel(label, i18n.language)}
                     </span>
                   )}
 
                   <div style={{ display: 'flex', gap: 4 }}>
                     {entry.kind === 'Section' && (
                       <span className="badge badge-neutral" style={{ fontSize: 10 }}>
-                        Section
+                        {t('desk.section')}
                       </span>
                     )}
                     <button
@@ -106,7 +113,7 @@ export default function ManageSidebarModal({ isOpen, moduleObj, onClose }) {
                       className="icon-btn"
                       style={{ width: 28, height: 28 }}
                       onClick={() => setEditingRoute(entry.route)}
-                      title="Rename"
+                      title={t('desk.rename')}
                     >
                       <Pencil size={13} />
                     </button>
@@ -115,7 +122,7 @@ export default function ManageSidebarModal({ isOpen, moduleObj, onClose }) {
                       className="icon-btn"
                       style={{ width: 28, height: 28 }}
                       onClick={() => toggleHide(entry.route)}
-                      title={hidden ? 'Show' : 'Hide'}
+                      title={hidden ? t('desk.show') : t('desk.hide')}
                     >
                       {hidden ? <EyeOff size={13} /> : <Eye size={13} />}
                     </button>
@@ -127,12 +134,12 @@ export default function ManageSidebarModal({ isOpen, moduleObj, onClose }) {
 
           {/* Live Preview */}
           <div className="erp-card" style={{ background: 'var(--bg-subtle)', maxHeight: 360, overflowY: 'auto' }}>
-            <div className="section-title" style={{ marginBottom: 8 }}>Preview</div>
+            <div className="section-title" style={{ marginBottom: 8 }}>{t('desk.preview')}</div>
             <div className="stack-sm">
               {allEntries
                 .filter((e) => !hiddenRoutes.includes(e.route))
                 .map((e) => {
-                  const lbl = renamedLabels[e.route] || e.label;
+                  const lbl = translateErpLabel(renamedLabels[e.route] || e.label, i18n.language);
                   return (
                     <div
                       key={`prev-${e.route}-${e.label}`}
@@ -153,10 +160,10 @@ export default function ManageSidebarModal({ isOpen, moduleObj, onClose }) {
 
         <div className="row-between" style={{ marginTop: 16 }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={handleReset}>
-            <RotateCcw size={14} /> Reset to Standard
+            <RotateCcw size={14} /> {t('desk.reset')}
           </button>
           <button type="button" className="btn btn-primary btn-sm" onClick={handleSave}>
-            Save
+            {t('common.save')}
           </button>
         </div>
       </div>

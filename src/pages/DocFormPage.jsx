@@ -225,14 +225,14 @@ export default function DocFormPage({ isSingleMode = false }) {
     try {
       const saved = await saveDoc(doctype, doc, { isNew, isSingle });
       setDoc(saved);
-      setSuccess(isSingle ? `${doctype} settings saved.` : `Saved ${saved.name}`);
+      setSuccess(isSingle ? `${translateErpLabel(doctype, i18n.language)} — ${t('mySettings.savedMsg')}` : `${t('common.save')}: ${saved.name}`);
       if (isNew && saved?.name) {
         navigate(`/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(saved.name)}`, {
           replace: true,
         });
       }
     } catch (err) {
-      setError(err?.message || 'Save failed');
+      setError(err?.message || t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -246,38 +246,38 @@ export default function DocFormPage({ isSingleMode = false }) {
       const saved = isNew || !doc.name ? await saveDoc(doctype, doc, { isNew: true }) : await saveDoc(doctype, doc, { isNew: false });
       const submitted = await submitDoc(saved);
       setDoc(submitted);
-      setSuccess(`Submitted ${submitted.name}`);
+      setSuccess(`${t('common.submit')}: ${submitted.name}`);
     } catch (err) {
-      setError(err?.message || 'Submit failed');
+      setError(err?.message || t('common.saveError'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleCancel = async () => {
-    if (!window.confirm(`Cancel ${doctype} ${doc.name}?`)) return;
+    if (!window.confirm(`${t('common.cancel')} ${translateErpLabel(doctype, i18n.language)} ${doc.name}?`)) return;
     setError('');
     setSaving(true);
     try {
       await cancelDoc(doctype, doc.name);
       await loadForm();
-      setSuccess(`Cancelled ${doc.name}`);
+      setSuccess(`${t('common.cancel')}: ${doc.name}`);
     } catch (err) {
-      setError(err?.message || 'Cancel failed');
+      setError(err?.message || t('common.saveError'));
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async () => {
-    if (!window.confirm(`Delete ${doctype} ${doc.name}?`)) return;
+    if (!window.confirm(`${t('common.delete')} ${translateErpLabel(doctype, i18n.language)} ${doc.name}?`)) return;
     setError('');
     setSaving(true);
     try {
       await deleteDoc(doctype, doc.name);
       navigate(`/doctype/${encodeURIComponent(doctype)}`, { replace: true });
     } catch (err) {
-      setError(err?.message || 'Delete failed');
+      setError(err?.message || t('common.saveError'));
     } finally {
       setSaving(false);
     }
@@ -354,7 +354,7 @@ export default function DocFormPage({ isSingleMode = false }) {
             onChange={(e) => onChange(e.target.checked ? 1 : 0)}
             style={{ width: 18, height: 18 }}
           />
-          <span style={{ fontSize: 13.5, fontWeight: 500 }}>{field.label || field.fieldname}</span>
+          <span style={{ fontSize: 13.5, fontWeight: 500 }}>{translateErpLabel(field.label || field.fieldname, i18n.language)}</span>
         </label>
       );
     }
@@ -371,10 +371,10 @@ export default function DocFormPage({ isSingleMode = false }) {
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
         >
-          <option value="">Select...</option>
+          <option value="">{t('common.select')}</option>
           {opts.map((o) => (
             <option key={o} value={o}>
-              {o}
+              {translateErpLabel(o, i18n.language)}
             </option>
           ))}
         </select>
@@ -390,7 +390,7 @@ export default function DocFormPage({ isSingleMode = false }) {
             value={value ?? ''}
             disabled={disabled}
             onChange={(e) => onChange(e.target.value)}
-            placeholder={`Select ${field.options}...`}
+            placeholder={t('desk.selectItemTitle', { name: translateErpLabel(field.options, i18n.language) })}
           />
           {!disabled && (
             <button
@@ -401,11 +401,11 @@ export default function DocFormPage({ isSingleMode = false }) {
                 setLinkModal({
                   open: true,
                   targetDoctype: field.options,
-                  label: field.label || field.fieldname,
+                  label: translateErpLabel(field.label || field.fieldname, i18n.language),
                   onPick: (picked) => onChange(picked),
                 })
               }
-              title={`Search ${field.options}`}
+              title={t('desk.searchItemTitle', { name: translateErpLabel(field.options, i18n.language) })}
             >
               <Search size={16} />
             </button>
@@ -490,7 +490,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                   : doc.name}
               </strong>
               {badge && <span className={`badge ${badge.className}`}>{t(badge.labelKey)}</span>}
-              {!isSingle && isNew && <span className="badge badge-warning">Not Saved</span>}
+              {!isSingle && isNew && <span className="badge badge-warning">{t('desk.notSaved')}</span>}
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -578,7 +578,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                   className={`chip ${activeTab === idx ? 'active' : ''}`}
                   onClick={() => setActiveTab(idx)}
                 >
-                  {tb.label}
+                  {translateErpLabel(tb.label, i18n.language)}
                 </button>
               ))}
             </div>
@@ -590,7 +590,7 @@ export default function DocFormPage({ isSingleMode = false }) {
               <div key={`${section.label}-${sIdx}`} className="erp-card">
                 {section.label && (
                   <div className="section-header">
-                    <h3 className="section-title">{section.label}</h3>
+                    <h3 className="section-title">{translateErpLabel(section.label, i18n.language)}</h3>
                   </div>
                 )}
                 {section.fields.map((field) => {
@@ -619,26 +619,26 @@ export default function DocFormPage({ isSingleMode = false }) {
                         }}
                       >
                         <div className="section-header">
-                          <strong className="form-label">{field.label || field.fieldname}</strong>
+                          <strong className="form-label">{translateErpLabel(field.label || field.fieldname, i18n.language)}</strong>
                           {!disabled && (
                             <button
                               type="button"
                               className="btn btn-amber btn-sm"
                               onClick={() => addChildRow(field)}
                             >
-                              <Plus size={14} /> Add Row
+                              <Plus size={14} /> {t('desk.addRow')}
                             </button>
                           )}
                         </div>
 
                         {rows.length === 0 ? (
-                          <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>No rows</div>
+                          <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('desk.noRows')}</div>
                         ) : (
                           <div className="stack-sm">
                             {rows.map((r, rIdx) => (
                               <div key={r.name || rIdx} className="child-row-card">
                                 <div className="row-between" style={{ marginBottom: 8 }}>
-                                  <span style={{ fontSize: 12, fontWeight: 700 }}>Row #{rIdx + 1}</span>
+                                  <span style={{ fontSize: 12, fontWeight: 700 }}>{t('desk.rowNumber')}{rIdx + 1}</span>
                                   {!disabled && (
                                     <button
                                       type="button"
@@ -655,7 +655,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                                     <div key={cf.fieldname}>
                                       {cf.fieldtype !== 'Check' && (
                                         <label className="form-label" style={{ fontSize: 11.5 }}>
-                                          {cf.label || cf.fieldname}
+                                          {translateErpLabel(cf.label || cf.fieldname, i18n.language)}
                                         </label>
                                       )}
                                       {renderFieldInput(
@@ -679,7 +679,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <div key={field.fieldname} className="form-group">
                       {field.fieldtype !== 'Check' && (
                         <label className="form-label">
-                          {field.label || field.fieldname}
+                          {translateErpLabel(field.label || field.fieldname, i18n.language)}
                           {field.reqd ? ' *' : ''}
                         </label>
                       )}
@@ -742,7 +742,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </div>
               </div>
               {attachments.length === 0 ? (
-                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No attachments yet.</div>
+                <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>{t('desk.noAttachments')}</div>
               ) : (
                 <div className="stack-sm">
                   {attachments.map((f) => (

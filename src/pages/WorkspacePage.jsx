@@ -23,10 +23,10 @@ import { translateErpLabel } from '../utils/erpLabels';
 import { useLiveSync } from '../hooks/useLiveSync';
 
 const STATS_CAPTION = {
-  Daily: 'since yesterday',
-  Weekly: 'since last week',
-  Monthly: 'since last month',
-  Yearly: 'since last year',
+  Daily: 'desk.sinceYesterday',
+  Weekly: 'desk.sinceLastWeek',
+  Monthly: 'desk.sinceLastMonth',
+  Yearly: 'desk.sinceLastYear',
 };
 
 function formatCardValue(info) {
@@ -50,7 +50,7 @@ function formatCardValue(info) {
   return num < 0 ? `${sym} -${formatted}` : `${sym} ${formatted}`;
 }
 
-function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navigate, lang }) {
+function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navigate, lang, t }) {
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -104,7 +104,7 @@ function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navi
   const title = translateErpLabel(label || info?.label || cardName, lang);
   const diff = info?.percentageDiff;
   const hasDiff = diff !== null && diff !== undefined && !Number.isNaN(diff);
-  const caption = STATS_CAPTION[info?.statsInterval] || 'since last month';
+  const captionKey = STATS_CAPTION[info?.statsInterval] || 'desk.sinceLastMonth';
   const roundedDiff = hasDiff ? Number(Math.abs(diff).toFixed(1)) : 0;
 
   return (
@@ -125,7 +125,7 @@ function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navi
           {diff > 0 && <ArrowUpRight size={13} />}
           {diff < 0 && <ArrowDownRight size={13} />}
           <span>
-            {diff === 0 ? `0% ${caption}` : `${roundedDiff}% ${caption}`}
+            {diff === 0 ? `0% ${t(captionKey)}` : `${roundedDiff}% ${t(captionKey)}`}
           </span>
         </div>
       )}
@@ -196,7 +196,7 @@ function QuickListTile({ ql, refreshSignal, silentSignal = 0, navigate, lang, t 
             type="button"
             className="ws-icon-pill"
             onClick={() => setShowFilter((v) => !v)}
-            title="Filter"
+            title={t('desk.filter')}
           >
             <Filter size={13} />
           </button>
@@ -224,7 +224,7 @@ function QuickListTile({ ql, refreshSignal, silentSignal = 0, navigate, lang, t 
         {loading ? (
           <div className="ws-quicklist-empty">{t('common.loading')}</div>
         ) : rows.length === 0 ? (
-          <div className="ws-quicklist-empty">No Data...</div>
+          <div className="ws-quicklist-empty">{t('desk.noData')}</div>
         ) : (
           <div className="ws-quicklist-rows">
             {rows.map((r) => (
@@ -591,6 +591,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
                       silentSignal={silentSignal}
                       navigate={navigate}
                       lang={i18n.language}
+                      t={t}
                     />
                   </div>
                 );
@@ -623,7 +624,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
             />
           </div>
         ) : (
-          <div className="erp-card center-state">Workspace not found</div>
+          <div className="erp-card center-state">{t('desk.workspaceNotFound')}</div>
         )}
       </div>
     </AppShell>

@@ -49,7 +49,7 @@ function ToggleRow({ title, desc, checked, onChange }) {
 export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile' }) {
   const { user, company, refreshSession } = useAuth();
   const { prefs, updateSection } = useUserPreferences();
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const [activeTab, setActiveTab] = useState(initialTab);
@@ -164,7 +164,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                 <div style={{ minWidth: 0, flex: '1 1 200px' }}>
                   <h2 style={{ margin: 0, fontSize: 17 }}>{translateErpLabel('Profile', i18n.language)}</h2>
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                    Manage your profile information and display picture.
+                    {t('mySettings.profileDesc')}
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', flexShrink: 0 }}>
@@ -221,7 +221,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
               <div className="grid-2">
                 <div className="form-group">
-                  <label className="form-label">First Name *</label>
+                  <label className="form-label">{t('mySettings.firstName')}</label>
                   <input
                     type="text"
                     className="form-input"
@@ -230,7 +230,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Middle Name</label>
+                  <label className="form-label">{t('mySettings.middleName')}</label>
                   <input
                     type="text"
                     className="form-input"
@@ -239,7 +239,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Last Name</label>
+                  <label className="form-label">{t('mySettings.lastName')}</label>
                   <input
                     type="text"
                     className="form-input"
@@ -248,7 +248,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                   />
                 </div>
                 <div className="form-group">
-                  <label className="form-label">Username</label>
+                  <label className="form-label">{t('mySettings.username')}</label>
                   <input
                     type="text"
                     className="form-input"
@@ -266,7 +266,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                 <div>
                   <h2 style={{ margin: 0, fontSize: 17 }}>{translateErpLabel('Email', i18n.language)}</h2>
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                    Configure your email settings.
+                    {t('mySettings.emailDesc')}
                   </div>
                 </div>
                 <button
@@ -279,29 +279,29 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                 </button>
               </div>
               <ToggleRow
-                title="Send notifications for email threads"
-                desc="Get notified when there's a new reply in an email thread you're part of."
+                title={t('mySettings.notifyThreads')}
+                desc={t('mySettings.notifyThreadsDesc')}
                 checked={prefs.email.notifyThreads}
                 onChange={(v) => updateSection('email', { notifyThreads: v })}
               />
               <ToggleRow
-                title="Send me a copy of outgoing emails"
-                desc="Receive a copy of every email you send in your inbox."
+                title={t('mySettings.copyOutgoing')}
+                desc={t('mySettings.copyOutgoingDesc')}
                 checked={prefs.email.copyOutgoing}
                 onChange={(v) => updateSection('email', { copyOutgoing: v })}
               />
               <ToggleRow
-                title="Request read receipts for outgoing emails"
-                desc="Get notified when a recipient opens an email you send."
+                title={t('mySettings.readReceipts')}
+                desc={t('mySettings.readReceiptsDesc')}
                 checked={prefs.email.readReceipts}
                 onChange={(v) => updateSection('email', { readReceipts: v })}
               />
               <div className="form-group" style={{ marginTop: 14 }}>
-                <label className="form-label">Email Signature</label>
+                <label className="form-label">{t('mySettings.emailSignature')}</label>
                 <textarea
                   rows={4}
                   className="form-textarea"
-                  placeholder="Type something..."
+                  placeholder={t('mySettings.typeSomething')}
                   value={prefs.email.signature}
                   onChange={(e) => updateSection('email', { signature: e.target.value })}
                 />
@@ -312,14 +312,14 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
           {activeTab === 'appearance' && (
             <div className="stack-md">
               <div>
-                <h2 style={{ margin: 0, fontSize: 17 }}>Appearance</h2>
+                <h2 style={{ margin: 0, fontSize: 17 }}>{translateErpLabel('Appearance', i18n.language)}</h2>
                 <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                  Theme and layout preferences.
+                  {t('mySettings.appearanceDesc')}
                 </div>
               </div>
 
               <div>
-                <div className="form-label" style={{ marginBottom: 8 }}>Theme</div>
+                <div className="form-label" style={{ marginBottom: 8 }}>{t('mySettings.theme')}</div>
                 <div className="grid-3">
                   {[
                     { id: 'automatic', label: 'Automatic' },
@@ -337,7 +337,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                         style={{ height: 54, borderRadius: 6, marginBottom: 8 }}
                       />
                       <div className="row-between">
-                        <span style={{ fontSize: 13, fontWeight: 600 }}>{opt.label}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>{translateErpLabel(opt.label, i18n.language)}</span>
                         <span className="appearance-radio" />
                       </div>
                     </button>
@@ -346,7 +346,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
               </div>
 
               <div>
-                <div className="form-label" style={{ marginBottom: 8 }}>Layout</div>
+                <div className="form-label" style={{ marginBottom: 8 }}>{t('mySettings.layout')}</div>
                 <div className="grid-2">
                   {[
                     { id: 'compact', label: 'Compact' },
@@ -359,7 +359,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                       onClick={() => updateSection('appearance', { layout: opt.id })}
                     >
                       <div className="row-between">
-                        <span style={{ fontSize: 13, fontWeight: 600 }}>{opt.label}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>{translateErpLabel(opt.label, i18n.language)}</span>
                         <span className="appearance-radio" />
                       </div>
                     </button>
@@ -368,7 +368,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
               </div>
 
               <div>
-                <div className="form-label" style={{ marginBottom: 8 }}>Dock</div>
+                <div className="form-label" style={{ marginBottom: 8 }}>{t('mySettings.dock')}</div>
                 <div className="grid-2">
                   {[
                     { id: 'pinned', label: 'Pinned' },
@@ -381,7 +381,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                       onClick={() => updateSection('appearance', { dock: opt.id })}
                     >
                       <div className="row-between">
-                        <span style={{ fontSize: 13, fontWeight: 600 }}>{opt.label}</span>
+                        <span style={{ fontSize: 13, fontWeight: 600 }}>{translateErpLabel(opt.label, i18n.language)}</span>
                         <span className="appearance-radio" />
                       </div>
                     </button>
@@ -393,40 +393,40 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'preferences' && (
             <div>
-              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Preferences</h2>
+              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>{translateErpLabel('Preferences', i18n.language)}</h2>
               <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
-                Language, timezone and notification preferences.
+                {t('mySettings.preferencesDesc')}
               </div>
               <ToggleRow
-                title="Allow notifications"
-                desc="Show desktop and in-app notifications for activity on your account."
+                title={t('mySettings.allowNotifications')}
+                desc={t('mySettings.allowNotificationsDesc')}
                 checked={prefs.preferences.allowNotifications}
                 onChange={(v) => updateSection('preferences', { allowNotifications: v })}
               />
               <ToggleRow
-                title="Show search bar"
-                desc="Display the search bar in the navigation area for quick access."
+                title={t('mySettings.showSearchBar')}
+                desc={t('mySettings.showSearchBarDesc')}
                 checked={prefs.preferences.showSearchBar}
                 onChange={(v) => updateSection('preferences', { showSearchBar: v })}
               />
               <ToggleRow
-                title="Show My Space"
-                desc="Add a link to your own private workspaces in the user menu."
+                title={t('mySettings.showMySpace')}
+                desc={t('mySettings.showMySpaceDesc')}
                 checked={prefs.preferences.showMySpace}
                 onChange={(v) => updateSection('preferences', { showMySpace: v })}
               />
               <ToggleRow
-                title="Mute sounds"
-                desc="Disable all notification and alert sounds across the application."
+                title={t('mySettings.muteSounds')}
+                desc={t('mySettings.muteSoundsDesc')}
                 checked={prefs.preferences.muteSounds}
                 onChange={(v) => updateSection('preferences', { muteSounds: v })}
               />
 
               <div style={{ marginTop: 16, paddingTop: 12, borderTop: '1px solid var(--border-color)' }}>
-                <strong style={{ fontSize: 14 }}>Locale</strong>
+                <strong style={{ fontSize: 14 }}>{t('mySettings.locale')}</strong>
                 <div className="grid-2" style={{ marginTop: 10 }}>
                   <div className="form-group">
-                    <label className="form-label">Language</label>
+                    <label className="form-label">{t('settings.language')}</label>
                     <select
                       className="form-select"
                       value={i18n.language}
@@ -441,7 +441,7 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                     </select>
                   </div>
                   <div className="form-group">
-                    <label className="form-label">Time Zone</label>
+                    <label className="form-label">{t('mySettings.timezone')}</label>
                     <select
                       className="form-select"
                       value={prefs.preferences.timezone}
@@ -458,19 +458,19 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'lists' && (
             <div>
-              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Lists</h2>
+              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>{translateErpLabel('Lists', i18n.language)}</h2>
               <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
-                Configure list view behaviour.
+                {t('mySettings.listsDesc')}
               </div>
               <ToggleRow
-                title="Allow bulk actions"
-                desc="Enable checkboxes to select multiple records and perform bulk operations."
+                title={t('mySettings.allowBulkActions')}
+                desc={t('mySettings.allowBulkActionsDesc')}
                 checked={prefs.lists.allowBulkActions}
                 onChange={(v) => updateSection('lists', { allowBulkActions: v })}
               />
               <ToggleRow
-                title="Show view switcher"
-                desc="Allow switching between list, kanban, report, and other views from the toolbar."
+                title={t('mySettings.showViewSwitcher')}
+                desc={t('mySettings.showViewSwitcherDesc')}
                 checked={prefs.lists.showViewSwitcher}
                 onChange={(v) => updateSection('lists', { showViewSwitcher: v })}
               />
@@ -479,37 +479,37 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'forms' && (
             <div>
-              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Forms</h2>
+              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>{translateErpLabel('Forms', i18n.language)}</h2>
               <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
-                Configure form view behaviour.
+                {t('mySettings.formsDesc')}
               </div>
               <ToggleRow
-                title="Show sidebar"
-                desc="Display attachments, preview image, and details on forms."
+                title={t('mySettings.showSidebar')}
+                desc={t('mySettings.showSidebarDesc')}
                 checked={prefs.forms.showSidebar}
                 onChange={(v) => updateSection('forms', { showSidebar: v })}
               />
               <ToggleRow
-                title="Show timeline"
-                desc="Show the activity timeline with comments and updates."
+                title={t('mySettings.showTimeline')}
+                desc={t('mySettings.showTimelineDesc')}
                 checked={prefs.forms.showTimeline}
                 onChange={(v) => updateSection('forms', { showTimeline: v })}
               />
               <ToggleRow
-                title="Show dashboard"
-                desc="Show summary statistics where available on forms."
+                title={t('mySettings.showDashboard')}
+                desc={t('mySettings.showDashboardDesc')}
                 checked={prefs.forms.showDashboard}
                 onChange={(v) => updateSection('forms', { showDashboard: v })}
               />
               <ToggleRow
-                title="Show absolute datetime in timeline"
-                desc="Display exact timestamps instead of relative time in the activity timeline."
+                title={t('mySettings.showAbsoluteDatetime')}
+                desc={t('mySettings.showAbsoluteDatetimeDesc')}
                 checked={prefs.forms.showAbsoluteDatetime}
                 onChange={(v) => updateSection('forms', { showAbsoluteDatetime: v })}
               />
               <ToggleRow
-                title="Show navigation buttons"
-                desc="Show navigation buttons in the form toolbar."
+                title={t('mySettings.showNavigationButtons')}
+                desc={t('mySettings.showNavigationButtonsDesc')}
                 checked={prefs.forms.showNavigationButtons}
                 onChange={(v) => updateSection('forms', { showNavigationButtons: v })}
               />
@@ -518,13 +518,13 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'reports' && (
             <div>
-              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Reports</h2>
+              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>{translateErpLabel('Reports', i18n.language)}</h2>
               <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 12 }}>
-                Configure report view behaviour.
+                {t('mySettings.reportsDesc')}
               </div>
               <ToggleRow
-                title="Split view"
-                desc="Open linked documents quickly without losing report state."
+                title={t('mySettings.splitView')}
+                desc={t('mySettings.splitViewDesc')}
                 checked={prefs.reports.splitView}
                 onChange={(v) => updateSection('reports', { splitView: v })}
               />
@@ -533,12 +533,12 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'session' && (
             <div>
-              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>Session Defaults</h2>
+              <h2 style={{ margin: '0 0 4px', fontSize: 17 }}>{translateErpLabel('Session Defaults', i18n.language)}</h2>
               <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginBottom: 14 }}>
-                Default Company and Warehouse pre-filled across forms and reports.
+                {t('mySettings.sessionDesc')}
               </div>
               <div className="form-group">
-                <label className="form-label">Default Company</label>
+                <label className="form-label">{t('mySettings.defaultCompany')}</label>
                 <input
                   type="text"
                   className="form-input"
@@ -548,13 +548,13 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
                 />
               </div>
               <div className="form-group">
-                <label className="form-label">Default Warehouse</label>
+                <label className="form-label">{t('mySettings.defaultWarehouse')}</label>
                 <select
                   className="form-select"
                   value={prefs.sessionDefaults.warehouse}
                   onChange={(e) => updateSection('sessionDefaults', { warehouse: e.target.value })}
                 >
-                  <option value="">None</option>
+                  <option value="">{t('mySettings.none')}</option>
                   {warehouses.map((w) => (
                     <option key={w.name} value={w.name}>
                       {w.name}
@@ -567,11 +567,11 @@ export default function MySettingsModal({ isOpen, onClose, initialTab = 'profile
 
           {activeTab === 'shortcuts' && (
             <div className="stack-sm">
-              <h2 style={{ margin: '0 0 8px', fontSize: 17 }}>Keyboard Shortcuts</h2>
+              <h2 style={{ margin: '0 0 8px', fontSize: 17 }}>{translateErpLabel('Keyboard Shortcuts', i18n.language)}</h2>
               {[
-                ['Ctrl + K', 'Open Awesomebar Global Search'],
-                ['Esc', 'Close active modal or drawer'],
-                ['Alt + S', 'Open Barcode / QR Scanner'],
+                ['Ctrl + K', t('mySettings.shortcutSearch')],
+                ['Esc', t('mySettings.shortcutClose')],
+                ['Alt + S', t('mySettings.shortcutScan')],
               ].map(([key, label]) => (
                 <div key={key} className="row-between child-row-card">
                   <span style={{ fontSize: 13 }}>{label}</span>

@@ -22,6 +22,7 @@ import { fetchLowStockItems } from '../api/stock';
 import { listDocs } from '../api/doctype';
 import { buildApiUrl } from '../api/client';
 import { canEditUsers, getUserAbbr } from '../api/permissions';
+import { translateErpLabel } from '../utils/erpLabels';
 
 const PROVIDERS = [
   { id: 'claude', name: 'Claude', by: 'by Anthropic', mark: 'A\\', flowIds: ['anthropic', 'claude'] },
@@ -32,8 +33,18 @@ const PROVIDERS = [
 
 const AI_CONFIG_KEY = 'akuren_erp_ai_provider_v1';
 
-function getGreeting() {
+function getGreeting(lang) {
   const hr = new Date().getHours();
+  if (lang === 'gu') {
+    if (hr < 12) return 'શુભ સવાર';
+    if (hr < 17) return 'શુભ બપોર';
+    return 'શુભ સાંજ';
+  }
+  if (lang === 'hi') {
+    if (hr < 12) return 'सुप्रभात';
+    if (hr < 17) return 'शुभ दोपहर';
+    return 'शुभ संध्या';
+  }
   if (hr < 12) return 'Good morning';
   if (hr < 17) return 'Good afternoon';
   return 'Good evening';
@@ -42,7 +53,7 @@ function getGreeting() {
 export default function AssistantPanel({ isOpen, onClose }) {
   const { user, permissions } = useAuth();
   const navigate = useNavigate();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
 
   const [selectedProvider, setSelectedProvider] = useState(() => {
     try {
@@ -213,7 +224,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
       />
       <aside
         className={`assistant-panel ${isOpen ? 'open' : ''} ${expanded ? 'expanded' : ''}`}
-        aria-label="AI Assistant"
+        aria-label={t('assistant.title')}
         aria-hidden={!isOpen}
       >
         <div className="assistant-header">
@@ -224,8 +235,8 @@ export default function AssistantPanel({ isOpen, onClose }) {
                 className="icon-btn"
                 style={{ width: 30, height: 30, border: 'none', background: 'transparent', flexShrink: 0 }}
                 onClick={handleHeaderBack}
-                title="Back"
-                aria-label="Back"
+                title={t('assistant.back')}
+                aria-label={t('assistant.back')}
               >
                 <ArrowLeft size={16} />
               </button>
@@ -233,12 +244,12 @@ export default function AssistantPanel({ isOpen, onClose }) {
             <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
               {configuring ? (
                 <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-primary)' }}>
-                  Connect {configuring.name}
+                  {t('assistant.connect')} {translateErpLabel(configuring.name, i18n.language)}
                 </span>
               ) : selectedProvider ? (
                 <>
                   <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    Assistant · {selectedProvider.name}
+                    {t('assistant.title')} · {translateErpLabel(selectedProvider.name, i18n.language)}
                   </span>
                   <button
                     type="button"
@@ -254,7 +265,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                       flexShrink: 0,
                     }}
                   >
-                    Switch
+                    {t('assistant.switch')}
                   </button>
                 </>
               ) : (
@@ -269,7 +280,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
               className="icon-btn"
               style={{ width: 30, height: 30, border: 'none', background: 'transparent' }}
               onClick={() => setHistoryOpen((v) => !v)}
-              title="History"
+              title={t('assistant.history')}
             >
               <History size={15} />
             </button>
@@ -278,7 +289,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
               className="icon-btn"
               style={{ width: 30, height: 30, border: 'none', background: 'transparent' }}
               onClick={() => setExpanded((v) => !v)}
-              title="Expand"
+              title={t('assistant.expand')}
             >
               <ExternalLink size={15} />
             </button>
@@ -287,7 +298,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
               className="icon-btn"
               style={{ width: 30, height: 30, border: 'none', background: 'transparent' }}
               onClick={onClose}
-              title="Close"
+              title={t('assistant.close')}
             >
               <X size={16} />
             </button>
@@ -299,17 +310,17 @@ export default function AssistantPanel({ isOpen, onClose }) {
             <div key={configuring.id} className="stack-md assistant-animate-in">
               <div>
                 <strong style={{ fontSize: 15, display: 'block' }}>
-                  Verified Accounts & Providers
+                  {t('assistant.verifiedAccounts')}
                 </strong>
                 <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                  Real authentication via signed-in Akuren ERP session or server OAuth / Flow setup.
+                  {t('assistant.verifiedDesc')}
                 </div>
               </div>
 
               {/* Active Signed-in ERP User Account */}
               <div className="stack-sm">
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  Signed-in Account
+                  {t('assistant.signedInAccount')}
                 </div>
                 <button
                   type="button"
@@ -329,18 +340,18 @@ export default function AssistantPanel({ isOpen, onClose }) {
                       {userEmail}
                     </span>
                   </span>
-                  <span className="badge badge-success">Verified</span>
+                  <span className="badge badge-success">{t('assistant.verified')}</span>
                 </button>
               </div>
 
               {/* Real Server Social Login (Google / Microsoft / GitHub OAuth) */}
               <div className="stack-sm">
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  Google & OAuth Accounts
+                  {t('assistant.oauthTitle')}
                 </div>
                 {loadingAuthStatus ? (
                   <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>
-                    Checking server OAuth providers...
+                    {t('assistant.checkingOauth')}
                   </div>
                 ) : socialLogins.length > 0 ? (
                   socialLogins.map((sl) => (
@@ -358,7 +369,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                       <span style={{ flex: 1, textAlign: 'left', fontSize: 13 }}>
                         <strong>Continue with {sl.provider_name || sl.name}</strong>
                         <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-muted)' }}>
-                          Real OAuth enabled on ERP server
+                          {t('assistant.oauthConfiguredSub')}
                         </span>
                       </span>
                       <ExternalLink size={14} color="var(--text-muted)" />
@@ -368,10 +379,10 @@ export default function AssistantPanel({ isOpen, onClose }) {
                   <div className="erp-card" style={{ padding: 12, background: 'var(--bg-subtle)' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <ShieldCheck size={16} color="var(--text-muted)" />
-                      <strong style={{ fontSize: 13 }}>OAuth Not Configured on Server</strong>
+                      <strong style={{ fontSize: 13 }}>{t('assistant.oauthNotConfigured')}</strong>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                      Google / Microsoft / GitHub real OAuth requires Client ID & Secret in Social Login Key on the server.
+                      {t('assistant.oauthNotConfiguredDesc')}
                     </div>
                     {canConfigureServer && (
                       <button
@@ -384,7 +395,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                         }}
                       >
                         <Settings size={14} />
-                        <span>Setup Social Login Key</span>
+                        <span>{t('assistant.setupSocialLogin')}</span>
                       </button>
                     )}
                   </div>
@@ -394,7 +405,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
               {/* Real Frappe Flow Provider Status */}
               <div className="stack-sm">
                 <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>
-                  Server AI Provider ({configuring.name})
+                  {t('assistant.serverAiProvider')} ({translateErpLabel(configuring.name, i18n.language)})
                 </div>
                 {matchingFlowProvider ? (
                   <button
@@ -408,7 +419,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                     <span style={{ flex: 1, textAlign: 'left', fontSize: 13 }}>
                       <strong>{matchingFlowProvider.name}</strong>
                       <span style={{ display: 'block', fontSize: 11.5, color: 'var(--text-muted)' }}>
-                        Enabled on Frappe server
+                        {t('assistant.enabledOnServer')}
                       </span>
                     </span>
                     <CheckCircle2 size={16} color="var(--status-success-text)" />
@@ -416,10 +427,10 @@ export default function AssistantPanel({ isOpen, onClose }) {
                 ) : (
                   <div className="erp-card" style={{ padding: 12, background: 'var(--bg-subtle)' }}>
                     <div style={{ fontSize: 12.5, fontWeight: 600 }}>
-                      {configuring.name} not active in server Flow Provider
+                      {translateErpLabel(configuring.name, i18n.language)} — {t('assistant.oauthNotConfigured')}
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-                      Use your signed-in Akuren ERP account above for live inventory & order queries.
+                      {t('assistant.verifiedDesc')}
                     </div>
                     {canConfigureServer && (
                       <button
@@ -432,7 +443,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                         }}
                       >
                         <Settings size={14} />
-                        <span>Open Flow Provider</span>
+                        <span>{t('assistant.openFlowProvider')}</span>
                       </button>
                     )}
                   </div>
@@ -446,11 +457,11 @@ export default function AssistantPanel({ isOpen, onClose }) {
                   <Bot size={24} />
                 </div>
                 <h2 style={{ margin: '0 0 6px', fontSize: 17, fontWeight: 700 }}>
-                  {getGreeting()}, {displayName}
+                  {getGreeting(i18n.language)}, {displayName}
                 </h2>
                 <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
                   {selectedProvider
-                    ? `Authenticated via ${selectedProvider.accountType} (${selectedProvider.accountEmail}).`
+                    ? `${t('assistant.verified')}: ${selectedProvider.accountType} (${selectedProvider.accountEmail})`
                     : t('desk.connectProvider')}
                 </div>
               </div>
@@ -473,7 +484,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                           {p.id === 'more' ? <MoreHorizontal size={15} /> : p.mark}
                         </span>
                         <span style={{ flex: 1, textAlign: 'left', fontSize: 13.5 }}>
-                          <strong>{p.name}</strong>{' '}
+                          <strong>{translateErpLabel(p.name, i18n.language)}</strong>{' '}
                           {p.id !== 'more' && (
                             <span style={{ color: 'var(--text-muted)' }}>{p.by}</span>
                           )}
@@ -492,16 +503,20 @@ export default function AssistantPanel({ isOpen, onClose }) {
                   {t('desk.quickErpQueries')}
                 </div>
                 <div className="stack-sm">
-                  {['Show low stock items', 'Latest sales orders', 'Active work orders'].map((q, idx) => (
+                  {[
+                    { query: 'Show low stock items', labelKey: 'assistant.quickLowStock' },
+                    { query: 'Latest sales orders', labelKey: 'assistant.quickSalesOrders' },
+                    { query: 'Active work orders', labelKey: 'assistant.quickWorkOrders' },
+                  ].map((q, idx) => (
                     <button
-                      key={q}
+                      key={q.query}
                       type="button"
                       className="sidebar-link assistant-quick-btn assistant-animate-in"
                       style={{ animationDelay: `${(idx + 4) * 40}ms` }}
-                      onClick={() => runBuiltInErpAssistant(q)}
+                      onClick={() => runBuiltInErpAssistant(q.query)}
                     >
                       <Sparkles size={14} color="var(--akuren-maroon)" />
-                      <span>{q}</span>
+                      <span>{t(q.labelKey)}</span>
                     </button>
                   ))}
                 </div>
@@ -512,7 +527,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
               {historyOpen && (
                 <div className="row-between" style={{ marginBottom: 6 }}>
                   <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                    {messages.length} messages
+                    {messages.length}
                   </span>
                   <button
                     type="button"
@@ -522,7 +537,7 @@ export default function AssistantPanel({ isOpen, onClose }) {
                       setHistoryOpen(false);
                     }}
                   >
-                    Clear Chat
+                    {t('assistant.clearChat')}
                   </button>
                 </div>
               )}
@@ -544,12 +559,12 @@ export default function AssistantPanel({ isOpen, onClose }) {
                       style={{ marginTop: 8, minHeight: 30 }}
                       onClick={() => navigate(m.action.route)}
                     >
-                      {m.action.label}
+                      {translateErpLabel(m.action.label, i18n.language)}
                     </button>
                   )}
                 </div>
               ))}
-              {running && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Checking...</div>}
+              {running && <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{t('assistant.checking')}</div>}
             </div>
           )}
         </div>

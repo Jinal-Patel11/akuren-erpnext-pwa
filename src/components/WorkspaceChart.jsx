@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   BarChart2,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { fetchChartWidgetData } from '../api/workspace';
 import { formatCurrency } from '../utils/formatters';
+import { translateErpLabel } from '../utils/erpLabels';
 
 const TIMESPAN_OPTIONS = ['Last Year', 'Last Quarter', 'Last Month', 'Last Week'];
 const INTERVAL_OPTIONS = ['Yearly', 'Quarterly', 'Monthly', 'Weekly', 'Daily'];
@@ -42,12 +44,34 @@ const DONUT_PALETTE = [
   '#cbd5e1',
 ];
 
-function formatRelativeTime(isoString) {
+function formatRelativeTime(isoString, lang) {
   if (!isoString) return '';
   const normalized = isoString.includes('T') ? isoString : isoString.replace(' ', 'T');
   const parsed = new Date(normalized);
   if (Number.isNaN(parsed.getTime())) return '';
   const diffSec = Math.max(0, Math.floor((Date.now() - parsed.getTime()) / 1000));
+  if (lang === 'gu') {
+    if (diffSec < 60) return 'છેલ્લે હમણાં જ સિંક થયું';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `છેલ્લે ${diffMin} મિનિટ પહેલાં સિંક થયું`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `છેલ્લે ${diffHr} કલાક પહેલાં સિંક થયું`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay === 1) return 'છેલ્લે ગઈકાલે સિંક થયું';
+    if (diffDay < 30) return `છેલ્લે ${diffDay} દિવસ પહેલાં સિંક થયું`;
+    return `છેલ્લે સિંક: ${parsed.toLocaleDateString()}`;
+  }
+  if (lang === 'hi') {
+    if (diffSec < 60) return 'अभी सिंक हुआ';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin} मिनट पहले सिंक हुआ`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr} घंटे पहले सिंक हुआ`;
+    const diffDay = Math.floor(diffHr / 24);
+    if (diffDay === 1) return 'कल सिंक हुआ';
+    if (diffDay < 30) return `${diffDay} दिन पहले सिंक हुआ`;
+    return `अंतिम सिंक: ${parsed.toLocaleDateString()}`;
+  }
   if (diffSec < 60) return 'Last synced just now';
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return `Last synced ${diffMin} minute${diffMin === 1 ? '' : 's'} ago`;
@@ -123,7 +147,7 @@ function hasChartData(data) {
   );
 }
 
-function DonutSvgChart({ data, chartMeta }) {
+function DonutSvgChart({ data, chartMeta, lang = 'en' }) {
   const [hovered, setHovered] = useState(null);
   const labels = data?.labels || [];
   const rawValues = data?.datasets?.[0]?.values || [];
@@ -183,7 +207,7 @@ function DonutSvgChart({ data, chartMeta }) {
           <strong className="ws-donut-total">
             {Number.isInteger(total) ? total : total.toFixed(2)}
           </strong>
-          <span className="ws-donut-caption">Total</span>
+          <span className="ws-donut-caption">{translateErpLabel('Total', lang)}</span>
         </div>
 
         {hovered && (
@@ -220,7 +244,7 @@ function getSeriesColor(ds, dIdx, chartMeta) {
   return ds?.color || chartMeta?.colors?.[dIdx] || DEFAULT_PALETTE[dIdx % DEFAULT_PALETTE.length];
 }
 
-function CartesianSvgChart({ data, chartMeta, mode = 'Bar' }) {
+function CartesianSvgChart({ data, chartMeta, mode = 'Bar', lang = 'en' }) {
   const [hoverInfo, setHoverInfo] = useState(null);
   const labels = data?.labels || [];
   const datasets = (data?.datasets || []).filter((ds) => Array.isArray(ds?.values));
@@ -445,7 +469,7 @@ function CartesianSvgChart({ data, chartMeta, mode = 'Bar' }) {
                 className="ws-legend-dot"
                 style={{ background: getSeriesColor(ds, dIdx, chartMeta) }}
               />
-              <span>{ds.name || 'Value'}</span>
+              <span>{translateErpLabel(ds.name || 'Value', lang)}</span>
             </span>
           ))}
         </div>
@@ -461,6 +485,7 @@ export default function WorkspaceChart({
   silentSignal = 0,
 }) {
   const navigate = useNavigate();
+  const { t, i18n } = useTranslation();
   const [chartState, setChartState] = useState(null);
   const [loading, setLoading] = useState(true);
   const [timespan, setTimespan] = useState('');
@@ -481,7 +506,7 @@ export default function WorkspaceChart({
         setChartState({
           name: chartName,
           title: label || chartName,
-          warningMessage: err?.message || "This chart couldn't load",
+          warningMessage: err?.message || t('desk.chartError'),
           data: null,
         });
       }
@@ -506,7 +531,7 @@ export default function WorkspaceChart({
   const chartType = chartState?.chartType || 'Bar';
   const dataReady = hasChartData(chartState?.data);
   const isTimeseries = Boolean(doc?.timeseries);
-  const syncedText = formatRelativeTime(chartState?.lastSyncedOn);
+  const syncedText = formatRelativeTime(chartState?.lastSyncedOn, i18n.language);
 
   const handleTimespanChange = (val) => {
     setTimespan(val);
@@ -528,7 +553,7 @@ export default function WorkspaceChart({
     <div className="ws-card ws-chart-card">
       <div className="ws-widget-head">
         <div style={{ minWidth: 0 }}>
-          <h3 className="ws-widget-title">{title}</h3>
+          <h3 className="ws-widget-title">{translateErpLabel(title, i18n.language)}</h3>
           {syncedText && <div className="ws-widget-sub">{syncedText}</div>}
         </div>
 
@@ -537,7 +562,7 @@ export default function WorkspaceChart({
             type="button"
             className="ws-icon-pill"
             onClick={() => setShowFiltersInfo((v) => !v)}
-            title="Filters"
+            title={t('desk.filters')}
           >
             <Filter size={13} />
           </button>
@@ -552,7 +577,7 @@ export default function WorkspaceChart({
               >
                 {TIMESPAN_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
-                    {opt}
+                    {translateErpLabel(opt, i18n.language)}
                   </option>
                 ))}
               </select>
@@ -564,7 +589,7 @@ export default function WorkspaceChart({
               >
                 {INTERVAL_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
-                    {opt}
+                    {translateErpLabel(opt, i18n.language)}
                   </option>
                 ))}
               </select>
@@ -575,7 +600,7 @@ export default function WorkspaceChart({
             type="button"
             className="ws-icon-pill"
             onClick={() => setMenuOpen((v) => !v)}
-            title="Chart Options"
+            title={t('desk.chartOptions')}
           >
             <MoreHorizontal size={14} />
           </button>
@@ -591,7 +616,7 @@ export default function WorkspaceChart({
                 }}
               >
                 <RefreshCw size={13} />
-                <span>Refresh</span>
+                <span>{t('common.refresh')}</span>
               </button>
               {doc?.report_name && (
                 <button
@@ -603,7 +628,7 @@ export default function WorkspaceChart({
                   }}
                 >
                   <BarChart2 size={13} />
-                  <span>Open Report</span>
+                  <span>{t('desk.openReport')}</span>
                 </button>
               )}
             </div>
@@ -615,7 +640,7 @@ export default function WorkspaceChart({
         <div className="ws-filter-strip">
           {Array.isArray(chartState.filters) ? (
             chartState.filters.length === 0 ? (
-              <span>No active filters</span>
+              <span>{t('desk.noActiveFilters')}</span>
             ) : (
               chartState.filters.map((f, i) => (
                 <span key={i} className="ws-filter-tag">
@@ -624,7 +649,7 @@ export default function WorkspaceChart({
               ))
             )
           ) : Object.keys(chartState.filters).length === 0 ? (
-            <span>No active filters</span>
+            <span>{t('desk.noActiveFilters')}</span>
           ) : (
             Object.entries(chartState.filters)
               .filter(([, v]) => v !== '' && v !== null && v !== undefined)
@@ -640,7 +665,7 @@ export default function WorkspaceChart({
       <div className="ws-chart-body">
         {loading ? (
           <div className="ws-chart-empty">
-            <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Loading...</span>
+            <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>{t('common.loading')}</span>
           </div>
         ) : chartState?.warningMessage ? (
           <div className="ws-chart-warning">
@@ -650,15 +675,16 @@ export default function WorkspaceChart({
         ) : !dataReady ? (
           <div className="ws-chart-empty">
             <div className="ws-empty-icon-circle">{renderEmptyIcon()}</div>
-            <div className="ws-empty-desc">{chartState?.emptyStateMessage || 'No data yet'}</div>
+            <div className="ws-empty-desc">{chartState?.emptyStateMessage || t('desk.noDataYet')}</div>
           </div>
         ) : chartType === 'Donut' || chartType === 'Pie' ? (
-          <DonutSvgChart data={chartState.data} chartMeta={chartState} />
+          <DonutSvgChart data={chartState.data} chartMeta={chartState} lang={i18n.language} />
         ) : (
           <CartesianSvgChart
             data={chartState.data}
             chartMeta={chartState}
             mode={chartType === 'Line' ? 'Line' : 'Bar'}
+            lang={i18n.language}
           />
         )}
       </div>

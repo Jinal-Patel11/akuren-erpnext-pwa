@@ -152,7 +152,7 @@ export default function MoreSettingsPage() {
             onClick={toggleTheme}
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            <span>{theme === 'dark' ? 'Switch to Light Desk Theme' : 'Switch to Dark Desk Theme'}</span>
+            <span>{theme === 'dark' ? t('settings.switchToLight') : t('settings.switchToDark')}</span>
           </button>
 
           {canNativeInstall && (

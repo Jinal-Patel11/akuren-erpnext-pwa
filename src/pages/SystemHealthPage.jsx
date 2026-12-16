@@ -6,6 +6,7 @@ import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import { apiRequest } from '../api/client';
 import { useLiveSync } from '../hooks/useLiveSync';
+import { translateErpLabel } from '../utils/erpLabels';
 
 function fmtFloat3(val) {
   if (val === null || val === undefined || val === '') return '0.000';
@@ -46,7 +47,7 @@ function HealthMetric({ label, value, isFailed = false, onClick }) {
   );
 }
 
-function HealthTable({ title, columns, rows, emptyText = 'No Data' }) {
+function HealthTable({ title, columns, rows, noColLabel = 'No.', emptyText = 'No Data' }) {
   return (
     <div className="shr-table-block">
       {title && <div className="shr-field-label" style={{ marginBottom: 6 }}>{title}</div>}
@@ -54,7 +55,7 @@ function HealthTable({ title, columns, rows, emptyText = 'No Data' }) {
         <table className="shr-table">
           <thead>
             <tr>
-              <th style={{ width: 34 }}>No.</th>
+              <th style={{ width: 34 }}>{noColLabel}</th>
               {columns.map((col) => (
                 <th key={col.key} style={col.align === 'right' ? { textAlign: 'right' } : undefined}>
                   {col.label}
@@ -98,7 +99,7 @@ function HealthTable({ title, columns, rows, emptyText = 'No Data' }) {
 }
 
 export default function SystemHealthPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const [doc, setDoc] = useState(null);
@@ -296,12 +297,12 @@ export default function SystemHealthPage() {
   };
 
   return (
-    <AppShell title="System Health Report" activeModule="system">
+    <AppShell title={t('systemHealth.title')} activeModule="system">
       <div className="shr-page">
         <div className="shr-toolbar">
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <h2 className="shr-page-title">System Health Report</h2>
-            <span className="badge badge-neutral">Diagnostic</span>
+            <h2 className="shr-page-title">{t('systemHealth.title')}</h2>
+            <span className="badge badge-neutral">{t('systemHealth.diagnostic')}</span>
           </div>
           <button
             type="button"
@@ -315,42 +316,44 @@ export default function SystemHealthPage() {
         </div>
 
         {loading ? (
-          <AkurenLoader size="md" label="System Health Report" />
+          <AkurenLoader size="md" label={t('systemHealth.title')} />
         ) : error ? (
           <div className="erp-card stack-sm" style={{ padding: 24, textAlign: 'center' }}>
             <div style={{ display: 'flex', justifyContent: 'center', color: 'var(--akuren-maroon)' }}>
               <ShieldAlert size={32} />
             </div>
-            <strong>Unable to Load System Health Report</strong>
+            <strong>{t('systemHealth.unableToLoad')}</strong>
             <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>{error}</div>
           </div>
         ) : doc ? (
           <div className="shr-sheet">
             {/* Background Jobs */}
             <section className="shr-section shr-section-first">
-              <h3 className="shr-section-title">Background Jobs</h3>
+              <h3 className="shr-section-title">{t('systemHealth.backgroundJobs')}</h3>
               <div className="shr-2col">
                 <HealthMetric
-                  label="Total Background Workers"
+                  label={t('systemHealth.totalWorkers')}
                   value={fmtInt(doc.total_background_workers)}
                   isFailed={evalFailed('total_background_workers')}
                   onClick={() => navigate('/doctype/RQ%20Worker')}
                 />
                 <HealthMetric
-                  label="Background Jobs Check"
-                  value={doc.background_jobs_check || '—'}
+                  label={t('systemHealth.bgJobsCheck')}
+                  value={translateErpLabel(doc.background_jobs_check || '—', i18n.language)}
                   isFailed={evalFailed('background_jobs_check')}
                 />
               </div>
 
               <div className="shr-2col" style={{ marginTop: 14 }}>
                 <HealthTable
-                  title="Queue Status"
+                  title={t('systemHealth.queueStatus')}
+                  noColLabel={t('systemHealth.noCol')}
+                  emptyText={t('systemHealth.noData')}
                   columns={[
-                    { key: 'queue', label: 'Queue' },
+                    { key: 'queue', label: t('systemHealth.queue') },
                     {
                       key: 'pending_jobs',
-                      label: 'Pending Jobs',
+                      label: t('systemHealth.pendingJobs'),
                       align: 'right',
                       format: (v) => fmtInt(v),
                       isFailed: (v) => Number(v || 0) > 50,
@@ -359,20 +362,22 @@ export default function SystemHealthPage() {
                   rows={doc.queue_status}
                 />
                 <HealthTable
-                  title="Background Workers"
+                  title={t('systemHealth.bgWorkers')}
+                  noColLabel={t('systemHealth.noCol')}
+                  emptyText={t('systemHealth.noData')}
                   columns={[
-                    { key: 'queues', label: 'Queues' },
-                    { key: 'count', label: 'Count', align: 'right', format: (v) => fmtInt(v) },
+                    { key: 'queues', label: t('systemHealth.queues') },
+                    { key: 'count', label: t('systemHealth.count'), align: 'right', format: (v) => fmtInt(v) },
                     {
                       key: 'utilization',
-                      label: 'Utilization',
+                      label: t('systemHealth.utilization'),
                       align: 'right',
                       format: (v) => fmtPercent(v),
                       isFailed: (v) => Number(v || 0) > 70,
                     },
                     {
                       key: 'failed_jobs',
-                      label: 'Failed Jobs',
+                      label: t('systemHealth.failedJobs'),
                       align: 'right',
                       format: (v) => fmtInt(v),
                       isFailed: (v) => Number(v || 0) > 50,
@@ -385,16 +390,16 @@ export default function SystemHealthPage() {
 
             {/* Scheduler */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Scheduler</h3>
+              <h3 className="shr-section-title">{t('systemHealth.scheduler')}</h3>
               <div className="shr-2col">
                 <HealthMetric
-                  label="Scheduler Status"
-                  value={doc.scheduler_status || '—'}
+                  label={t('systemHealth.schedulerStatus')}
+                  value={translateErpLabel(doc.scheduler_status || '—', i18n.language)}
                   isFailed={evalFailed('scheduler_status')}
                 />
                 {doc.oldest_unscheduled_job && (
                   <HealthMetric
-                    label="Oldest Unscheduled Job"
+                    label={t('systemHealth.oldestUnscheduledJob')}
                     value={doc.oldest_unscheduled_job}
                     isFailed={evalFailed('oldest_unscheduled_job')}
                     onClick={() =>
@@ -407,12 +412,14 @@ export default function SystemHealthPage() {
               {Array.isArray(doc.failing_scheduled_jobs) && doc.failing_scheduled_jobs.length > 0 && (
                 <div style={{ marginTop: 14 }}>
                   <HealthTable
-                    title="Failing Scheduled Jobs (last 7 days)"
+                    title={t('systemHealth.failingScheduledJobs')}
+                    noColLabel={t('systemHealth.noCol')}
+                    emptyText={t('systemHealth.noData')}
                     columns={[
-                      { key: 'scheduled_job_type', label: 'Scheduled Job Type' },
+                      { key: 'scheduled_job_type', label: t('systemHealth.scheduledJobType') },
                       {
                         key: 'failure_rate',
-                        label: 'Failure Rate',
+                        label: t('systemHealth.failureRate'),
                         align: 'right',
                         format: (v) => fmtPercent(v),
                         isFailed: (v) => Number(v || 0) > 10,
@@ -426,20 +433,22 @@ export default function SystemHealthPage() {
 
             {/* Database */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Database</h3>
+              <h3 className="shr-section-title">{t('systemHealth.database')}</h3>
               <div className="shr-2col">
                 <div className="shr-col-stack">
-                  <HealthMetric label="Database" value={doc.database} />
-                  <HealthMetric label="Database Version" value={doc.database_version} />
-                  <HealthMetric label="Storage Usage (MB)" value={fmtFloat3(doc.db_storage_usage)} />
+                  <HealthMetric label={t('systemHealth.databaseLabel')} value={doc.database} />
+                  <HealthMetric label={t('systemHealth.dbVersion')} value={doc.database_version} />
+                  <HealthMetric label={t('systemHealth.storageUsageMb')} value={fmtFloat3(doc.db_storage_usage)} />
                 </div>
                 <HealthTable
-                  title="Storage Usage By Table"
+                  title={t('systemHealth.storageUsageByTable')}
+                  noColLabel={t('systemHealth.noCol')}
+                  emptyText={t('systemHealth.noData')}
                   columns={[
-                    { key: 'table', label: 'Table' },
+                    { key: 'table', label: t('systemHealth.table') },
                     {
                       key: 'size',
-                      label: 'Size (MB)',
+                      label: t('systemHealth.sizeMb'),
                       align: 'right',
                       format: (v) => fmtFloat3(v),
                     },
@@ -451,11 +460,11 @@ export default function SystemHealthPage() {
 
             {/* MariaDB Variables */}
             <section className="shr-section">
-              <h3 className="shr-section-title">MariaDB Variables</h3>
+              <h3 className="shr-section-title">{t('systemHealth.mariadbVariables')}</h3>
               <div className="shr-2col">
-                <HealthMetric label="Bufferpool Size" value={doc.bufferpool_size} />
+                <HealthMetric label={t('systemHealth.bufferpoolSize')} value={doc.bufferpool_size} />
                 <HealthMetric
-                  label="Binary Logging"
+                  label={t('systemHealth.binaryLogging')}
                   value={doc.binary_logging}
                   isFailed={evalFailed('binary_logging')}
                 />
@@ -464,24 +473,24 @@ export default function SystemHealthPage() {
 
             {/* Cache */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Cache</h3>
+              <h3 className="shr-section-title">{t('systemHealth.cache')}</h3>
               <div className="shr-2col">
-                <HealthMetric label="Number of keys" value={fmtInt(doc.cache_keys)} />
-                <HealthMetric label="Memory Usage" value={doc.cache_memory_usage} />
+                <HealthMetric label={t('systemHealth.numberOfKeys')} value={fmtInt(doc.cache_keys)} />
+                <HealthMetric label={t('systemHealth.memoryUsage')} value={doc.cache_memory_usage} />
               </div>
             </section>
 
             {/* Realtime (SocketIO) */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Realtime (SocketIO)</h3>
+              <h3 className="shr-section-title">{t('systemHealth.realtimeSocket')}</h3>
               <div className="shr-2col">
                 <HealthMetric
-                  label="SocketIO Ping Check"
-                  value={doc.socketio_ping_check || 'Fail'}
+                  label={t('systemHealth.socketPingCheck')}
+                  value={translateErpLabel(doc.socketio_ping_check || 'Fail', i18n.language)}
                   isFailed={evalFailed('socketio_ping_check')}
                 />
                 <HealthMetric
-                  label="SocketIO Transport Mode"
+                  label={t('systemHealth.socketTransportMode')}
                   value={doc.socketio_transport_mode || '—'}
                   isFailed={evalFailed('socketio_transport_mode')}
                 />
@@ -490,54 +499,54 @@ export default function SystemHealthPage() {
 
             {/* File Storage */}
             <section className="shr-section">
-              <h3 className="shr-section-title">File Storage</h3>
+              <h3 className="shr-section-title">{t('systemHealth.fileStorage')}</h3>
               <div className="shr-2col">
-                <HealthMetric label="Public Files (MB)" value={fmtFloat3(doc.public_files_size)} />
-                <HealthMetric label="Private Files (MB)" value={fmtFloat3(doc.private_files_size)} />
+                <HealthMetric label={t('systemHealth.publicFilesMb')} value={fmtFloat3(doc.public_files_size)} />
+                <HealthMetric label={t('systemHealth.privateFilesMb')} value={fmtFloat3(doc.private_files_size)} />
               </div>
             </section>
 
             {/* Backups */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Backups</h3>
+              <h3 className="shr-section-title">{t('systemHealth.backups')}</h3>
               <div className="shr-2col">
                 <HealthMetric
-                  label="Number of onsite backups"
+                  label={t('systemHealth.onsiteBackups')}
                   value={fmtInt(doc.onsite_backups)}
                   isFailed={evalFailed('onsite_backups')}
                 />
-                <HealthMetric label="Backups (MB)" value={fmtFloat3(doc.backups_size)} />
+                <HealthMetric label={t('systemHealth.backupsMb')} value={fmtFloat3(doc.backups_size)} />
               </div>
             </section>
 
             {/* Users */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Users</h3>
+              <h3 className="shr-section-title">{t('systemHealth.users')}</h3>
               <div className="shr-2col">
                 <div className="shr-col-stack">
                   <HealthMetric
-                    label="Total Users"
+                    label={t('systemHealth.totalUsers')}
                     value={fmtInt(doc.total_users)}
                     onClick={() => navigate('/doctype/User')}
                   />
-                  <HealthMetric label="New Users (Last 30 days)" value={fmtInt(doc.new_users)} />
+                  <HealthMetric label={t('systemHealth.newUsers30')} value={fmtInt(doc.new_users)} />
                   <HealthMetric
-                    label="Failed Logins (Last 30 days)"
+                    label={t('systemHealth.failedLogins30')}
                     value={fmtInt(doc.failed_logins)}
                     isFailed={evalFailed('failed_logins')}
                     onClick={() => navigate('/doctype/Activity%20Log')}
                   />
-                  <HealthMetric label="Active Sessions" value={fmtInt(doc.active_sessions)} />
+                  <HealthMetric label={t('systemHealth.activeSessions')} value={fmtInt(doc.active_sessions)} />
                 </div>
 
                 <div className="shr-field">
-                  <div className="shr-field-label">Last 10 active users</div>
+                  <div className="shr-field-label">{t('systemHealth.last10ActiveUsers')}</div>
                   <div className="shr-code-box">
                     <button
                       type="button"
                       className="shr-copy-btn"
                       onClick={handleCopyActiveUsers}
-                      title="Copy active users"
+                      title={t('systemHealth.copyUsers')}
                     >
                       {copiedUsers ? <Check size={13} color="#16a34a" /> : <Copy size={13} />}
                     </button>
@@ -549,32 +558,32 @@ export default function SystemHealthPage() {
 
             {/* Emails */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Emails</h3>
+              <h3 className="shr-section-title">{t('systemHealth.emails')}</h3>
               <div className="shr-2col">
                 <div className="shr-col-stack">
-                  <div className="shr-subsection-title">Outgoing Emails (Last 7 days)</div>
+                  <div className="shr-subsection-title">{t('systemHealth.outgoingEmails')}</div>
                   <HealthMetric
-                    label="Total Outgoing Emails"
+                    label={t('systemHealth.totalOutgoingEmails')}
                     value={fmtInt(doc.total_outgoing_emails)}
                     onClick={() => navigate('/doctype/Email%20Queue')}
                   />
                   <HealthMetric
-                    label="Pending Emails"
+                    label={t('systemHealth.pendingEmails')}
                     value={fmtInt(doc.pending_emails)}
                     isFailed={evalFailed('pending_emails')}
                   />
                   <HealthMetric
-                    label="Failed Emails"
+                    label={t('systemHealth.failedEmails')}
                     value={fmtInt(doc.failed_emails)}
                     isFailed={evalFailed('failed_emails')}
                   />
                 </div>
 
                 <div className="shr-col-stack">
-                  <div className="shr-subsection-title">Incoming Emails (Last 7 days)</div>
-                  <HealthMetric label="Handled Emails" value={fmtInt(doc.handled_emails)} />
+                  <div className="shr-subsection-title">{t('systemHealth.incomingEmails')}</div>
+                  <HealthMetric label={t('systemHealth.handledEmails')} value={fmtInt(doc.handled_emails)} />
                   <HealthMetric
-                    label="Unhandled Emails"
+                    label={t('systemHealth.unhandledEmails')}
                     value={fmtInt(doc.unhandled_emails)}
                     isFailed={evalFailed('unhandled_emails')}
                   />
@@ -584,10 +593,10 @@ export default function SystemHealthPage() {
 
             {/* Errors */}
             <section className="shr-section">
-              <h3 className="shr-section-title">Errors</h3>
+              <h3 className="shr-section-title">{t('systemHealth.errors')}</h3>
               <div className="shr-2col">
                 <HealthMetric
-                  label="Total Errors (last 1 day)"
+                  label={t('systemHealth.totalErrors1d')}
                   value={fmtInt(doc.total_errors)}
                   isFailed={evalFailed('total_errors')}
                   onClick={() => navigate('/doctype/Error%20Log')}
@@ -597,12 +606,14 @@ export default function SystemHealthPage() {
               {Array.isArray(doc.top_errors) && doc.top_errors.length > 0 && (
                 <div style={{ marginTop: 14 }}>
                   <HealthTable
-                    title="Top Errors"
+                    title={t('systemHealth.topErrors')}
+                    noColLabel={t('systemHealth.noCol')}
+                    emptyText={t('systemHealth.noData')}
                     columns={[
-                      { key: 'title', label: 'Title' },
+                      { key: 'title', label: translateErpLabel('Title', i18n.language) },
                       {
                         key: 'occurrences',
-                        label: 'Occurrences',
+                        label: t('systemHealth.occurrences'),
                         align: 'right',
                         format: (v) => fmtInt(v),
                         isFailed: (v) => Number(v || 0) > 10,

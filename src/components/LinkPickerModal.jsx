@@ -1,9 +1,13 @@
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { translateErpLabel } from '../utils/erpLabels';
 import { Search, X } from 'lucide-react';
 import { searchLinkOptions } from '../api/doctype';
 import AkurenLoader from './AkurenLoader';
 
 export default function LinkPickerModal({ isOpen, targetDoctype, label, onClose, onSelect }) {
+  const { t, i18n } = useTranslation();
+  const localizedTarget = translateErpLabel(targetDoctype, i18n.language);
   const [txt, setTxt] = useState('');
   const [options, setOptions] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -35,8 +39,10 @@ export default function LinkPickerModal({ isOpen, targetDoctype, label, onClose,
       <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
         <div className="section-header">
           <div>
-            <strong>{label || targetDoctype}</strong>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Select {targetDoctype}</div>
+            <strong>{translateErpLabel(label || targetDoctype, i18n.language)}</strong>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {t('desk.selectItemTitle', { name: localizedTarget })}
+            </div>
           </div>
           <button
             type="button"
@@ -54,7 +60,7 @@ export default function LinkPickerModal({ isOpen, targetDoctype, label, onClose,
             className="form-input"
             value={txt}
             onChange={(e) => setTxt(e.target.value)}
-            placeholder={`Search ${targetDoctype}...`}
+            placeholder={t('desk.searchItemTitle', { name: localizedTarget })}
             autoFocus
             style={{ paddingRight: 40 }}
           />
@@ -66,7 +72,7 @@ export default function LinkPickerModal({ isOpen, targetDoctype, label, onClose,
         {loading ? (
           <AkurenLoader size="sm" />
         ) : options.length === 0 ? (
-          <div className="center-state">No {targetDoctype} found</div>
+          <div className="center-state">{t('desk.noItemFound', { name: localizedTarget })}</div>
         ) : (
           <div className="stack-sm">
             {options.map((opt) => (
