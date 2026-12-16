@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Download, Play, Search } from 'lucide-react';
+import { Download, Play, RefreshCw } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import { getReportMeta, runQueryReport } from '../api/reports';
@@ -33,6 +33,53 @@ function isNumericFieldtype(ft) {
   return ['Int', 'Float', 'Currency', 'Percent'].includes(ft);
 }
 
+function formatCellDisplay(val, fieldtype) {
+  if (val === null || val === undefined || val === '') return '';
+  if (fieldtype === 'Float') {
+    const n = Number(val);
+    if (!Number.isNaN(n)) return n.toFixed(3);
+  }
+  if (fieldtype === 'Currency') {
+    const n = Number(val);
+    if (!Number.isNaN(n)) return n.toFixed(2);
+  }
+  return String(val);
+}
+
+function matchesColumnFilter(cellValue, filterText, fieldtype) {
+  const rawFilter = String(filterText || '').trim();
+  if (!rawFilter) return true;
+
+  const isNumeric = isNumericFieldtype(fieldtype);
+  const numVal = isNumeric ? Number(cellValue) : NaN;
+
+  if (isNumeric && !Number.isNaN(numVal)) {
+    const rangeMatch = rawFilter.match(/^(-?\d+(?:\.\d+)?)\s*:\s*(-?\d+(?:\.\d+)?)$/);
+    if (rangeMatch) {
+      const a = Number(rangeMatch[1]);
+      const b = Number(rangeMatch[2]);
+      return numVal >= Math.min(a, b) && numVal <= Math.max(a, b);
+    }
+
+    const cmpMatch = rawFilter.match(/^(>=|<=|!=|>|<|=)\s*(-?\d+(?:\.\d+)?)$/);
+    if (cmpMatch) {
+      const op = cmpMatch[1];
+      const target = Number(cmpMatch[2]);
+      if (op === '>') return numVal > target;
+      if (op === '<') return numVal < target;
+      if (op === '>=') return numVal >= target;
+      if (op === '<=') return numVal <= target;
+      if (op === '=') return numVal === target;
+      if (op === '!=') return numVal !== target;
+    }
+  }
+
+  const displayStr = formatCellDisplay(cellValue, fieldtype).toLowerCase();
+  const rawStr = String(cellValue ?? '').toLowerCase();
+  const q = rawFilter.toLowerCase();
+  return displayStr.includes(q) || rawStr.includes(q);
+}
+
 export default function QueryReportPage() {
   const { reportName: rawName } = useParams();
   const reportName = decodeURIComponent(rawName || '');
@@ -62,27 +109,36 @@ export default function QueryReportPage() {
   const [analyticsReportFilter, setAnalyticsReportFilter] = useState('');
   const [top10Only, setTop10Only] = useState(false);
   const [inMinutes, setInMinutes] = useState(false);
-  const [tableSearch, setTableSearch] = useState('');
+  const [colFilters, setColFilters] = useState({});
 
   const [columns, setColumns] = useState([]);
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState([]);
   const [addTotalRow, setAddTotalRow] = useState(false);
+  const [executionTime, setExecutionTime] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const noDateCompanyFilters =
+  const noTopFilters =
     NO_FILTER_REPORTS.has(reportName) ||
-    Boolean(meta && !isUserReport && !isPreparedAnalytics && Array.isArray(meta.filters) && meta.filters.length === 0 && meta.module === 'Core');
+    Boolean(
+      meta &&
+        !isUserReport &&
+        !isPreparedAnalytics &&
+        Array.isArray(meta.filters) &&
+        meta.filters.length === 0 &&
+        meta.module === 'Core'
+    );
 
   useEffect(() => {
     setMeta(null);
     setAddTotalRow(false);
+    setExecutionTime(null);
+    setColFilters({});
     setUserFilter(searchParams.get('user') || '');
     setDoctypeFilter(
       searchParams.get('doctype') || (reportName === 'Permitted Documents For User' ? 'Item' : '')
     );
-    setTableSearch('');
   }, [reportName, searchParams]);
 
   useEffect(() => {
@@ -116,6 +172,7 @@ export default function QueryReportPage() {
       setRows(Array.isArray(data.result) ? data.result : []);
       setSummary(Array.isArray(data.report_summary) ? data.report_summary : []);
       setAddTotalRow(Boolean(data.addTotalRow || rMeta?.add_total_row));
+      setExecutionTime(data.executionTime ?? null);
     } catch (err) {
       setError(err?.message || `Failed to run report: ${reportName}`);
     } finally {
@@ -144,26 +201,32 @@ export default function QueryReportPage() {
     [columns]
   );
 
+  const dataRowsWithoutServerTotal = useMemo(() => {
+    return rows.filter((r) => {
+      if (!r || (typeof r !== 'object' && !Array.isArray(r))) return false;
+      const firstKey = parsedColumns[0]?.key;
+      const firstVal = Array.isArray(r) ? r[0] : r[firstKey];
+      return String(firstVal || '').trim().toLowerCase() !== 'total';
+    });
+  }, [rows, parsedColumns]);
+
   const filteredRows = useMemo(() => {
-    const q = tableSearch.trim().toLowerCase();
-    const valid = rows.filter((r) => r && (typeof r === 'object' || Array.isArray(r)));
-    if (!q) return valid;
-    return valid.filter((r) =>
-      parsedColumns.some((col, idx) => {
+    const activeEntries = Object.entries(colFilters).filter(([, v]) => String(v || '').trim() !== '');
+    if (activeEntries.length === 0) return dataRowsWithoutServerTotal;
+
+    return dataRowsWithoutServerTotal.filter((r) =>
+      parsedColumns.every((col, idx) => {
+        const filterText = colFilters[col.key];
+        if (!filterText || !String(filterText).trim()) return true;
         const val = Array.isArray(r) ? r[idx] : r[col.key];
-        return val !== null && val !== undefined && String(val).toLowerCase().includes(q);
+        return matchesColumnFilter(val, filterText, col.fieldtype);
       })
     );
-  }, [rows, tableSearch, parsedColumns]);
+  }, [dataRowsWithoutServerTotal, colFilters, parsedColumns]);
 
   const totalRow = useMemo(() => {
-    if (!addTotalRow || filteredRows.length === 0 || parsedColumns.length === 0) return null;
-    const last = filteredRows[filteredRows.length - 1];
-    const firstKey = parsedColumns[0]?.key;
-    const firstVal = Array.isArray(last) ? last[0] : last?.[firstKey];
-    if (String(firstVal || '').trim().toLowerCase() === 'total') return null;
-
-    const totals = parsedColumns.map((col, cIdx) => {
+    if (!addTotalRow || parsedColumns.length === 0 || filteredRows.length === 0) return null;
+    return parsedColumns.map((col, cIdx) => {
       if (cIdx === 0) return 'Total';
       if (!isNumericFieldtype(col.fieldtype)) return '';
       let sum = 0;
@@ -177,9 +240,10 @@ export default function QueryReportPage() {
         }
       }
       if (!hasNum) return '';
-      return col.fieldtype === 'Int' ? Math.round(sum) : sum.toFixed(3);
+      if (col.fieldtype === 'Int') return Math.round(sum);
+      if (col.fieldtype === 'Currency') return sum.toFixed(2);
+      return sum.toFixed(3);
     });
-    return totals;
   }, [addTotalRow, filteredRows, parsedColumns]);
 
   const exportCsv = () => {
@@ -189,7 +253,8 @@ export default function QueryReportPage() {
       .map((r) =>
         parsedColumns
           .map((c, idx) => {
-            const val = Array.isArray(r) ? r[idx] : r[c.key];
+            const raw = Array.isArray(r) ? r[idx] : r[c.key];
+            const val = formatCellDisplay(raw, c.fieldtype);
             return `"${String(val ?? '').replace(/"/g, '""')}"`;
           })
           .join(',')
@@ -211,126 +276,110 @@ export default function QueryReportPage() {
       showBack
     >
       <div className="stack-md">
-        {/* Filters */}
-        <div className="erp-card erp-card-amber">
-          {isUserReport ? (
-            <div className="grid-2" style={{ marginBottom: 12 }}>
-              <div>
-                <label className="form-label">User</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={userFilter}
-                  onChange={(e) => setUserFilter(e.target.value)}
-                  placeholder="User email or Administrator"
-                />
-              </div>
-              {reportName === 'Permitted Documents For User' && (
+        {/* Top filters ONLY for reports that define report-level filters */}
+        {!noTopFilters && (
+          <div className="erp-card erp-card-amber">
+            {isUserReport ? (
+              <div className="grid-2" style={{ marginBottom: 12 }}>
                 <div>
-                  <label className="form-label">DocType</label>
+                  <label className="form-label">User</label>
                   <input
                     type="text"
                     className="form-input"
-                    value={doctypeFilter}
-                    onChange={(e) => setDoctypeFilter(e.target.value)}
-                    placeholder="Item, Warehouse, Company..."
+                    value={userFilter}
+                    onChange={(e) => setUserFilter(e.target.value)}
+                    placeholder="User email or Administrator"
                   />
                 </div>
+                {reportName === 'Permitted Documents For User' && (
+                  <div>
+                    <label className="form-label">DocType</label>
+                    <input
+                      type="text"
+                      className="form-input"
+                      value={doctypeFilter}
+                      onChange={(e) => setDoctypeFilter(e.target.value)}
+                      placeholder="Item, Warehouse, Company..."
+                    />
+                  </div>
+                )}
+              </div>
+            ) : isPreparedAnalytics ? (
+              <div className="grid-3" style={{ marginBottom: 12, alignItems: 'end' }}>
+                <div>
+                  <label className="form-label">Report</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={analyticsReportFilter}
+                    onChange={(e) => setAnalyticsReportFilter(e.target.value)}
+                    placeholder="Filter by report name..."
+                  />
+                </div>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={top10Only}
+                    onChange={(e) => setTop10Only(e.target.checked)}
+                  />
+                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>Top 10</span>
+                </label>
+                <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={inMinutes}
+                    onChange={(e) => setInMinutes(e.target.checked)}
+                  />
+                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>In Minutes</span>
+                </label>
+              </div>
+            ) : (
+              <div className="grid-3" style={{ marginBottom: 12 }}>
+                <div>
+                  <label className="form-label">Company</label>
+                  <input
+                    type="text"
+                    className="form-input"
+                    value={companyFilter}
+                    onChange={(e) => setCompanyFilter(e.target.value)}
+                    placeholder="Company"
+                  />
+                </div>
+                <div>
+                  <label className="form-label">From Date</label>
+                  <input
+                    type="date"
+                    className="form-input"
+                    value={fromDate}
+                    onChange={(e) => setFromDate(e.target.value)}
+                  />
+                </div>
+                <div>
+                  <label className="form-label">To Date</label>
+                  <input
+                    type="date"
+                    className="form-input"
+                    value={toDate}
+                    onChange={(e) => setToDate(e.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <button type="button" className="btn btn-primary btn-sm" onClick={execute} disabled={loading}>
+                <Play size={15} />
+                <span>Run Report</span>
+              </button>
+              {filteredRows.length > 0 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
+                  <Download size={15} />
+                  <span>Export CSV</span>
+                </button>
               )}
             </div>
-          ) : isPreparedAnalytics ? (
-            <div className="grid-3" style={{ marginBottom: 12, alignItems: 'end' }}>
-              <div>
-                <label className="form-label">Report</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={analyticsReportFilter}
-                  onChange={(e) => setAnalyticsReportFilter(e.target.value)}
-                  placeholder="Filter by report name..."
-                />
-              </div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={top10Only}
-                  onChange={(e) => setTop10Only(e.target.checked)}
-                />
-                <span style={{ fontSize: 13.5, fontWeight: 500 }}>Top 10</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={inMinutes}
-                  onChange={(e) => setInMinutes(e.target.checked)}
-                />
-                <span style={{ fontSize: 13.5, fontWeight: 500 }}>In Minutes</span>
-              </label>
-            </div>
-          ) : noDateCompanyFilters ? null : (
-            <div className="grid-3" style={{ marginBottom: 12 }}>
-              <div>
-                <label className="form-label">Company</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={companyFilter}
-                  onChange={(e) => setCompanyFilter(e.target.value)}
-                  placeholder="Company"
-                />
-              </div>
-              <div>
-                <label className="form-label">From Date</label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={fromDate}
-                  onChange={(e) => setFromDate(e.target.value)}
-                />
-              </div>
-              <div>
-                <label className="form-label">To Date</label>
-                <input
-                  type="date"
-                  className="form-input"
-                  value={toDate}
-                  onChange={(e) => setToDate(e.target.value)}
-                />
-              </div>
-            </div>
-          )}
-
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-            <div className="input-with-icon" style={{ flex: '1 1 200px' }}>
-              <input
-                type="text"
-                className="form-input"
-                placeholder={`Filter ${reportName}...`}
-                value={tableSearch}
-                onChange={(e) => setTableSearch(e.target.value)}
-                style={{ paddingRight: 36, minHeight: 36 }}
-              />
-              <span className="input-icon-btn">
-                <Search size={15} />
-              </span>
-            </div>
-            <button type="button" className="btn btn-primary btn-sm" onClick={execute} disabled={loading}>
-              <Play size={15} />
-              <span>Run Report</span>
-            </button>
-            {filteredRows.length > 0 && (
-              <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
-                <Download size={15} />
-                <span>Export CSV</span>
-              </button>
-            )}
-            {!loading && (
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                {filteredRows.length} rows
-              </span>
-            )}
           </div>
-        </div>
+        )}
 
         {/* Summary Cards */}
         {summary.length > 0 && (
@@ -348,116 +397,161 @@ export default function QueryReportPage() {
 
         {error && <div className="banner banner-danger">{error}</div>}
 
-        {loading ? (
-          <AkurenLoader size="md" label={`Running ${reportName}...`} />
-        ) : filteredRows.length === 0 ? (
-          <div className="erp-card center-state">No data returned for selected filters.</div>
-        ) : (
-          <div className="erp-card frappe-table-scroll" style={{ padding: 0 }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
-              <thead>
-                <tr style={{ background: 'var(--bg-subtle)', borderBottom: '1px solid var(--border-color)' }}>
-                  <th style={{ textAlign: 'center', padding: '10px 8px', width: 44, fontWeight: 700, color: 'var(--text-muted)' }}>
-                    #
-                  </th>
-                  {parsedColumns.map((c, idx) => (
-                    <th
-                      key={idx}
-                      style={{
-                        textAlign: isNumericFieldtype(c.fieldtype) ? 'right' : 'left',
-                        padding: '10px 12px',
-                        whiteSpace: 'nowrap',
-                        fontWeight: 700,
-                      }}
-                    >
-                      {c.label}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {filteredRows.map((r, rIdx) => {
-                  const isRowTotal =
-                    parsedColumns[0] &&
-                    String(
-                      (Array.isArray(r) ? r[0] : r[parsedColumns[0].key]) || ''
-                    )
-                      .trim()
-                      .toLowerCase() === 'total';
-                  return (
-                    <tr
-                      key={rIdx}
-                      style={{
-                        borderBottom: '1px solid var(--border-color)',
-                        background: isRowTotal ? 'var(--bg-subtle)' : undefined,
-                        fontWeight: isRowTotal ? 700 : undefined,
-                      }}
-                    >
-                      <td style={{ textAlign: 'center', padding: '9px 8px', color: 'var(--text-muted)', fontSize: 12 }}>
-                        {isRowTotal ? '' : rIdx + 1}
-                      </td>
-                      {parsedColumns.map((c, cIdx) => {
-                        const val = Array.isArray(r) ? r[cIdx] : r[c.key];
-                        const isLink = c.fieldtype === 'Link' && c.options && val && !isRowTotal;
-                        const isNum = isNumericFieldtype(c.fieldtype);
-                        return (
-                          <td
-                            key={cIdx}
+        {/* Exact Frappe DataTable Card matching Image 1 */}
+        <div className="fdt-card">
+          <div className="fdt-topbar">
+            <h2 className="fdt-title">{reportName}</h2>
+            <div className="fdt-actions">
+              <button
+                type="button"
+                className="icon-btn"
+                onClick={execute}
+                disabled={loading}
+                title="Refresh"
+                aria-label="Refresh"
+              >
+                <RefreshCw size={15} className={loading ? 'spin' : undefined} />
+              </button>
+              {filteredRows.length > 0 && (
+                <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
+                  <Download size={14} />
+                  <span>Export CSV</span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {loading ? (
+            <div style={{ padding: 24 }}>
+              <AkurenLoader size="md" label={`Running ${reportName}...`} />
+            </div>
+          ) : parsedColumns.length === 0 ? (
+            <div className="center-state">No columns returned for this report.</div>
+          ) : (
+            <>
+              <div className="fdt-body-pad">
+                <div className="fdt-scroll-wrap">
+                  <table className="fdt-table">
+                    <thead>
+                      <tr className="fdt-head-row">
+                        <th className="fdt-idx-col" aria-label="Row" />
+                        {parsedColumns.map((c, idx) => (
+                          <th
+                            key={c.key + idx}
                             style={{
-                              padding: '9px 12px',
-                              whiteSpace: 'nowrap',
-                              textAlign: isNum ? 'right' : 'left',
+                              textAlign: isNumericFieldtype(c.fieldtype) ? 'right' : 'left',
                             }}
                           >
-                            {isLink ? (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  navigate(
-                                    `/doctype/${encodeURIComponent(c.options)}/${encodeURIComponent(val)}`
-                                  )
-                                }
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  padding: 0,
-                                  color: 'var(--akuren-maroon)',
-                                  fontWeight: 600,
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                {String(val)}
-                              </button>
-                            ) : (
-                              String(val ?? '')
-                            )}
+                            {c.label}
+                          </th>
+                        ))}
+                      </tr>
+                      <tr className="fdt-filter-row">
+                        <th className="fdt-idx-col">
+                          <span className="fdt-filter-pill" aria-hidden="true" />
+                        </th>
+                        {parsedColumns.map((c, idx) => (
+                          <th key={`f-${c.key}-${idx}`}>
+                            <input
+                              type="text"
+                              className={`fdt-filter-input ${idx === 0 ? 'fdt-filter-wide' : ''}`}
+                              value={colFilters[c.key] || ''}
+                              onChange={(e) =>
+                                setColFilters((prev) => ({ ...prev, [c.key]: e.target.value }))
+                              }
+                              aria-label={`Filter ${c.label}`}
+                            />
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {filteredRows.length === 0 ? (
+                        <tr>
+                          <td colSpan={parsedColumns.length + 1} className="fdt-empty-cell">
+                            No matching rows found.
                           </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-                {totalRow && (
-                  <tr style={{ background: 'var(--bg-subtle)', borderTop: '2px solid var(--border-color)', fontWeight: 700 }}>
-                    <td style={{ padding: '10px 8px' }} />
-                    {parsedColumns.map((c, cIdx) => (
-                      <td
-                        key={cIdx}
-                        style={{
-                          padding: '10px 12px',
-                          whiteSpace: 'nowrap',
-                          textAlign: isNumericFieldtype(c.fieldtype) ? 'right' : 'left',
-                        }}
-                      >
-                        {String(totalRow[cIdx] ?? '')}
-                      </td>
-                    ))}
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
+                        </tr>
+                      ) : (
+                        filteredRows.map((r, rIdx) => (
+                          <tr key={rIdx}>
+                            <td className="fdt-idx-col">{rIdx + 1}</td>
+                            {parsedColumns.map((c, cIdx) => {
+                              const raw = Array.isArray(r) ? r[cIdx] : r[c.key];
+                              const display = formatCellDisplay(raw, c.fieldtype);
+                              const isLink = c.fieldtype === 'Link' && c.options && raw;
+                              const isNum = isNumericFieldtype(c.fieldtype);
+                              return (
+                                <td
+                                  key={cIdx}
+                                  style={{ textAlign: isNum ? 'right' : 'left' }}
+                                >
+                                  {isLink ? (
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        navigate(
+                                          `/doctype/${encodeURIComponent(c.options)}/${encodeURIComponent(raw)}`
+                                        )
+                                      }
+                                      style={{
+                                        background: 'none',
+                                        border: 'none',
+                                        padding: 0,
+                                        color: 'var(--akuren-maroon)',
+                                        fontWeight: 600,
+                                        cursor: 'pointer',
+                                      }}
+                                    >
+                                      {display}
+                                    </button>
+                                  ) : (
+                                    display
+                                  )}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+
+                    {totalRow && (
+                      <tfoot>
+                        <tr>
+                          <td className="fdt-idx-col" />
+                          {parsedColumns.map((c, cIdx) => (
+                            <td
+                              key={cIdx}
+                              style={{
+                                textAlign: isNumericFieldtype(c.fieldtype) ? 'right' : 'left',
+                              }}
+                            >
+                              {String(totalRow[cIdx] ?? '')}
+                            </td>
+                          ))}
+                        </tr>
+                      </tfoot>
+                    )}
+                  </table>
+                </div>
+              </div>
+
+              <div className="fdt-footer-meta">
+                <span>
+                  For comparison, use &gt;5, &lt;10 or =324. For ranges, use 5:10 (for values between 5 &amp; 10).
+                </span>
+                <span>
+                  {filteredRows.length} rows
+                  {executionTime !== null && executionTime !== undefined
+                    ? ` · Execution Time: ${Number(executionTime).toFixed(6)} sec`
+                    : ''}
+                </span>
+              </div>
+            </>
+          )}
+        </div>
       </div>
     </AppShell>
   );
