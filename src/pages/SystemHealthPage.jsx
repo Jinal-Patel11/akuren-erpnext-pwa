@@ -108,6 +108,7 @@ export default function SystemHealthPage() {
   const [copiedUsers, setCopiedUsers] = useState(false);
 
   const pollTimerRef = useRef(null);
+  const mountedRef = useRef(true);
 
   const clearPoll = () => {
     if (pollTimerRef.current) {
@@ -115,6 +116,14 @@ export default function SystemHealthPage() {
       pollTimerRef.current = null;
     }
   };
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      clearPoll();
+    };
+  }, []);
 
   const checkRealtimeSocket = useCallback(async () => {
     try {
@@ -180,6 +189,10 @@ export default function SystemHealthPage() {
         if (loaded.test_job_id) {
           let attempts = 0;
           pollTimerRef.current = window.setInterval(async () => {
+            if (!mountedRef.current) {
+              clearPoll();
+              return;
+            }
             attempts += 1;
             try {
               const stRes = await apiRequest(
@@ -190,16 +203,16 @@ export default function SystemHealthPage() {
                 }
               );
               const status = stRes?.message;
-              if (status) {
+              if (status && mountedRef.current) {
                 setDoc((prev) => (prev ? { ...prev, background_jobs_check: status } : prev));
               }
-              if (['finished', 'failed'].includes(status) || attempts >= 15) {
+              if (['finished', 'failed'].includes(status) || attempts >= 10) {
                 clearPoll();
               }
             } catch {
-              if (attempts >= 15) clearPoll();
+              if (attempts >= 10) clearPoll();
             }
-          }, 1000);
+          }, 1500);
         }
       } catch (err) {
         setError(

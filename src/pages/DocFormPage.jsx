@@ -47,6 +47,8 @@ export default function DocFormPage({ isSingleMode = false }) {
   const isNew = !isSingleMode && docName === 'new';
 
   const { company } = useAuth();
+  const defaultCompanyRef = useRef('');
+  defaultCompanyRef.current = company?.name || '';
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -88,8 +90,8 @@ export default function DocFormPage({ isSingleMode = false }) {
           else if (f.default !== undefined && f.default !== null && f.default !== '') {
             initial[f.fieldname] = f.fieldtype === 'Check' ? Number(f.default) : f.default;
           }
-          if (f.fieldname === 'company' && company?.name && !initial.company) {
-            initial.company = company.name;
+          if (f.fieldname === 'company' && defaultCompanyRef.current && !initial.company) {
+            initial.company = defaultCompanyRef.current;
           }
         });
         searchParams.forEach((val, key) => {
@@ -122,7 +124,7 @@ export default function DocFormPage({ isSingleMode = false }) {
     } finally {
       setLoading(false);
     }
-  }, [doctype, docName, isNew, company]);
+  }, [doctype, docName, isNew]);
 
   useEffect(() => {
     loadForm();

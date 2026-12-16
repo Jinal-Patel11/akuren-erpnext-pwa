@@ -1,21 +1,38 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
+import WorkspacePage from './WorkspacePage';
 import { deleteDoc, getDocCount, getDocTypeMeta, listDocs, pickListFields } from '../api/doctype';
+import { canCreateDocType } from '../api/permissions';
 import { docStatusBadge } from '../utils/formatters';
 import { translateErpLabel } from '../utils/erpLabels';
 import { useTranslation } from 'react-i18next';
+import { useAuth } from '../hooks/useAuth';
 import { useUserPreferences } from '../hooks/useUserPreferences';
 import { useLiveSync } from '../hooks/useLiveSync';
 
 const PAGE_SIZES = [20, 100, 500, 2500];
+const NO_AUTO_INTERVAL_DOCTYPES = new Set([
+  'RQ Job',
+  'RQ Worker',
+  'Background Task',
+  'Error Log',
+  'Activity Log',
+  'Access Log',
+  'API Request Log',
+  'View Log',
+  'Patch Log',
+  'Version',
+  'Scheduled Job Log',
+]);
 
 export default function DocListPage() {
   const { doctype: rawDoctype } = useParams();
   const doctype = decodeURIComponent(rawDoctype || '');
   const { t, i18n } = useTranslation();
+  const { permissions } = useAuth();
   const { prefs, updateSection } = useUserPreferences();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -30,6 +47,17 @@ export default function DocListPage() {
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState('');
+  const [fallbackState, setFallbackState] = useState({ doctype: '', slug: '' });
+  const fallbackWorkspaceSlug = fallbackState.doctype === doctype ? fallbackState.slug : '';
+
+  const docsRef = useRef([]);
+  const errorRef = useRef('');
+  const metaRef = useRef(null);
+  const selectedNamesRef = useRef([]);
+  docsRef.current = docs;
+  errorRef.current = error;
+  metaRef.current = meta;
+  selectedNamesRef.current = selectedNames;
 
   const pageSize = prefs.lists.pageSize || 20;
   const dtLabel = translateErpLabel(doctype, i18n.language);
@@ -52,16 +80,32 @@ export default function DocListPage() {
   );
 
   const loadList = useCallback(async ({ silent = false } = {}) => {
-    if (!silent) setLoading(true);
-    setError('');
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const { meta: dtMeta } = await getDocTypeMeta(doctype);
       setMeta(dtMeta);
+      setFallbackState({ doctype: '', slug: '' });
 
       if (dtMeta?.issingle) {
         navigate(`/settings/${encodeURIComponent(doctype)}`, { replace: true });
         return;
       }
+
+      const isVirtual = Boolean(dtMeta?.is_virtual);
+      const orderBy =
+        dtMeta?.sort_field && dtMeta.sort_field !== 'idx'
+          ? `${dtMeta.sort_field} ${(dtMeta.sort_order || 'desc').toLowerCase()}`
+          : isVirtual
+          ? 'creation desc'
+          : 'modified desc';
+      const baseLimit = isVirtual ? Math.min(pageSize, 100) : pageSize;
+      const effectiveLimit =
+        silent && docsRef.current.length > baseLimit
+          ? Math.min(docsRef.current.length, isVirtual ? 200 : docsRef.current.length)
+          : baseLimit;
 
       const listFields = pickListFields(dtMeta);
       setFields(listFields);
@@ -73,14 +117,22 @@ export default function DocListPage() {
           search,
           filters,
           start: 0,
-          limit: pageSize,
+          limit: effectiveLimit,
+          orderBy,
+          isVirtual,
         }),
-        getDocCount(doctype, filters),
+        getDocCount(doctype, filters, { isVirtual }),
       ]);
       setDocs(rows);
       setTotalCount(count);
+      setError('');
       if (!silent) setSelectedNames([]);
     } catch (err) {
+      if (doctype === 'Background Task') {
+        setFallbackState({ doctype, slug: 'system' });
+        setError('');
+        return;
+      }
       setError(err?.message || `Unable to load ${doctype}`);
     } finally {
       if (!silent) setLoading(false);
@@ -88,12 +140,19 @@ export default function DocListPage() {
   }, [doctype, search, pageSize, buildFilters, navigate]);
 
   useEffect(() => {
-    const timer = setTimeout(loadList, 180);
+    const timer = setTimeout(() => loadList(), 180);
     return () => clearTimeout(timer);
   }, [loadList]);
 
   useLiveSync((detail) => {
-    if (detail?.source === 'interval' && selectedNames.length > 0) return;
+    if (fallbackWorkspaceSlug) return;
+    if (detail?.source === 'interval') {
+      if (selectedNamesRef.current.length > 0) return;
+      if (errorRef.current) return;
+      if (docsRef.current.length > pageSize) return;
+      if (typeof window !== 'undefined' && window.scrollY > 80) return;
+      if (metaRef.current?.is_virtual || NO_AUTO_INTERVAL_DOCTYPES.has(doctype)) return;
+    }
     loadList({ silent: Boolean(detail?.silent) });
   });
 
@@ -101,12 +160,21 @@ export default function DocListPage() {
     setLoadingMore(true);
     try {
       const filters = buildFilters(meta);
+      const isVirtual = Boolean(meta?.is_virtual);
+      const orderBy =
+        meta?.sort_field && meta.sort_field !== 'idx'
+          ? `${meta.sort_field} ${(meta.sort_order || 'desc').toLowerCase()}`
+          : isVirtual
+          ? 'creation desc'
+          : 'modified desc';
       const more = await listDocs(doctype, {
         fields,
         search,
         filters,
         start: docs.length,
-        limit: pageSize,
+        limit: isVirtual ? Math.min(pageSize, 100) : pageSize,
+        orderBy,
+        isVirtual,
       });
       setDocs((prev) => {
         const seen = new Set(prev.map((r) => r.name));
@@ -146,6 +214,16 @@ export default function DocListPage() {
   );
 
   const canLoadMore = !search.trim() && totalCount !== null && docs.length < totalCount;
+  const allowCreate = !meta?.in_create && canCreateDocType(permissions, doctype);
+
+  if (fallbackWorkspaceSlug) {
+    return (
+      <WorkspacePage
+        overrideSlug={fallbackWorkspaceSlug}
+        overrideModuleId={fallbackWorkspaceSlug}
+      />
+    );
+  }
 
   return (
     <AppShell title={dtLabel} subtitle={meta?.module || 'Akuren ERP'}>
@@ -171,24 +249,27 @@ export default function DocListPage() {
               <button
                 type="button"
                 className="icon-btn"
-                onClick={loadList}
+                onClick={() => loadList()}
+                disabled={loading}
                 title={t('common.refresh')}
               >
-                <RefreshCw size={16} />
+                <RefreshCw size={16} className={loading ? 'spin' : undefined} />
               </button>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  const qs = searchParams.toString();
-                  navigate(`/doctype/${encodeURIComponent(doctype)}/new${qs ? `?${qs}` : ''}`);
-                }}
-              >
-                <Plus size={16} />
-                <span>
-                  {t('common.add')} {dtLabel}
-                </span>
-              </button>
+              {allowCreate && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={() => {
+                    const qs = searchParams.toString();
+                    navigate(`/doctype/${encodeURIComponent(doctype)}/new${qs ? `?${qs}` : ''}`);
+                  }}
+                >
+                  <Plus size={16} />
+                  <span>
+                    {t('common.add')} {dtLabel}
+                  </span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -255,16 +336,18 @@ export default function DocListPage() {
         ) : docs.length === 0 ? (
           <div className="erp-card center-state">
             <span>{t('common.noRecords')}</span>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={() => navigate(`/doctype/${encodeURIComponent(doctype)}/new`)}
-            >
-              <Plus size={15} /> {t('common.add')} {dtLabel}
-            </button>
+            {allowCreate && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => navigate(`/doctype/${encodeURIComponent(doctype)}/new`)}
+              >
+                <Plus size={15} /> {t('common.add')} {dtLabel}
+              </button>
+            )}
           </div>
         ) : (
-          <div className="erp-card" style={{ padding: 0, overflowX: 'auto' }}>
+          <div className="erp-card frappe-table-scroll" style={{ padding: 0 }}>
             <table className="frappe-list-table">
               <thead>
                 <tr>

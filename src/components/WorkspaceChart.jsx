@@ -454,7 +454,12 @@ function CartesianSvgChart({ data, chartMeta, mode = 'Bar' }) {
   );
 }
 
-export default function WorkspaceChart({ chartName, label, refreshSignal = 0 }) {
+export default function WorkspaceChart({
+  chartName,
+  label,
+  refreshSignal = 0,
+  silentSignal = 0,
+}) {
   const navigate = useNavigate();
   const [chartState, setChartState] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -464,21 +469,24 @@ export default function WorkspaceChart({ chartName, label, refreshSignal = 0 }) 
   const [showFiltersInfo, setShowFiltersInfo] = useState(false);
 
   const load = async (opts = {}) => {
-    setLoading(true);
+    const isSilent = Boolean(opts.silent);
+    if (!isSilent) setLoading(true);
     try {
       const res = await fetchChartWidgetData(chartName, opts);
       setChartState(res);
       if (!opts.timespan && res.timespan) setTimespan(res.timespan);
       if (!opts.time_interval && res.timeInterval) setTimeInterval(res.timeInterval);
     } catch (err) {
-      setChartState({
-        name: chartName,
-        title: label || chartName,
-        warningMessage: err?.message || "This chart couldn't load",
-        data: null,
-      });
+      if (!isSilent) {
+        setChartState({
+          name: chartName,
+          title: label || chartName,
+          warningMessage: err?.message || "This chart couldn't load",
+          data: null,
+        });
+      }
     } finally {
-      setLoading(false);
+      if (!isSilent) setLoading(false);
     }
   };
 
@@ -486,6 +494,12 @@ export default function WorkspaceChart({ chartName, label, refreshSignal = 0 }) 
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartName, refreshSignal]);
+
+  useEffect(() => {
+    if (!silentSignal) return;
+    load({ silent: true, timespan, time_interval: timeInterval });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [silentSignal]);
 
   const title = label || chartState?.title || chartName;
   const doc = chartState?.doc;

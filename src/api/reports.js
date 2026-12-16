@@ -25,6 +25,7 @@ export async function runQueryReport(reportName, filters = {}) {
     message: msg.message || null,
     chart: msg.chart || null,
     report_summary: msg.report_summary || [],
+    addTotalRow: Boolean(msg.add_total_row && !msg.skip_total_row),
   };
 }
 

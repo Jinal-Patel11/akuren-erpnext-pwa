@@ -14,6 +14,11 @@ import {
 } from './sandboxStore';
 
 const metaCache = new Map();
+const VIRTUAL_DOCTYPES = new Set(['RQ Job', 'RQ Worker']);
+
+function isVirtualDoc(doctype, explicitVirtual = false) {
+  return Boolean(explicitVirtual || VIRTUAL_DOCTYPES.has(doctype) || metaCache.get(doctype)?.meta?.is_virtual);
+}
 
 export async function getDocTypeMeta(doctype) {
   if (metaCache.has(doctype)) return metaCache.get(doctype);
@@ -65,10 +70,46 @@ export function pickListFields(meta) {
   return Array.from(fields);
 }
 
-export async function listDocs(doctype, { fields, search = '', filters = [], start = 0, limit = 30 } = {}) {
+async function listVirtualDocs(doctype, { fields, search = '', filters = [], start = 0, limit = 50, orderBy = 'creation desc' } = {}) {
+  const safeStart = Math.max(0, Number.parseInt(start, 10) || 0);
+  const safeLimit = Math.min(Math.max(1, Number.parseInt(limit, 10) || 20), 200);
+  const body = {
+    doctype,
+    fields: fields || ['name', 'modified'],
+    start: safeStart,
+    page_length: safeLimit,
+    order_by: orderBy || 'creation desc',
+  };
+  if (doctype !== 'RQ Worker' && Array.isArray(filters) && filters.length > 0) {
+    body.filters = filters;
+  }
+
+  const res = await apiRequest('/api/method/frappe.desk.reportview.get_list', {
+    method: 'POST',
+    body,
+  });
+  let rows = Array.isArray(res?.message) ? res.message : Array.isArray(res?.data) ? res.data : [];
+
+  const trimmed = String(search || '').trim().toLowerCase();
+  if (trimmed) {
+    rows = rows.filter((r) =>
+      Object.values(r || {}).some((v) => v !== null && v !== undefined && String(v).toLowerCase().includes(trimmed))
+    );
+  }
+  return rows;
+}
+
+export async function listDocs(
+  doctype,
+  { fields, search = '', filters = [], start = 0, limit = 30, orderBy = 'modified desc', isVirtual = false } = {}
+) {
+  if (isVirtualDoc(doctype, isVirtual)) {
+    return listVirtualDocs(doctype, { fields, search, filters, start, limit, orderBy });
+  }
+
   const params = {
     fields: JSON.stringify(fields || ['name', 'modified']),
-    order_by: 'modified desc',
+    order_by: orderBy || 'modified desc',
     limit_start: start,
     limit_page_length: limit,
   };
@@ -88,7 +129,15 @@ export async function listDocs(doctype, { fields, search = '', filters = [], sta
     params.or_filters = JSON.stringify(orFilters.slice(0, 4));
   }
 
-  const res = await apiRequest(`/api/resource/${encodeURIComponent(doctype)}`, { params });
+  let res;
+  try {
+    res = await apiRequest(`/api/resource/${encodeURIComponent(doctype)}`, { params });
+  } catch (err) {
+    if (String(err?.message || '').includes('slice indices') || err?.status >= 500) {
+      return listVirtualDocs(doctype, { fields, search, filters, start, limit, orderBy });
+    }
+    throw err;
+  }
   const remoteRows = res?.data || [];
   if (!isSandboxMode()) return remoteRows;
 
@@ -100,8 +149,20 @@ export async function listDocs(doctype, { fields, search = '', filters = [], sta
   );
 }
 
-export async function getDocCount(doctype, filters = []) {
+export async function getDocCount(doctype, filters = [], { isVirtual = false } = {}) {
   try {
+    if (isVirtualDoc(doctype, isVirtual)) {
+      const body = { doctype };
+      if (doctype !== 'RQ Worker' && Array.isArray(filters) && filters.length > 0) {
+        body.filters = filters;
+      }
+      const res = await apiRequest('/api/method/frappe.desk.reportview.get_count', {
+        method: 'POST',
+        body,
+      });
+      return Number(res?.message || 0);
+    }
+
     const res = await apiRequest('/api/method/frappe.client.get_count', {
       params: {
         doctype,
@@ -132,10 +193,18 @@ export async function getDoc(doctype, name) {
     }
   }
 
-  const res = await apiRequest(
-    `/api/resource/${encodeURIComponent(doctype)}/${encodeURIComponent(target)}`
-  );
-  return res?.data || null;
+  try {
+    const res = await apiRequest(
+      `/api/resource/${encodeURIComponent(doctype)}/${encodeURIComponent(target)}`
+    );
+    return res?.data || null;
+  } catch (err) {
+    if (err?.status === 401 || err?.status === 403 || err?.status === 404) throw err;
+    const docRes = await apiRequest('/api/method/frappe.desk.form.load.getdoc', {
+      params: { doctype, name: target },
+    });
+    return docRes?.docs?.[0] || null;
+  }
 }
 
 export async function saveDoc(doctype, doc, { isNew = false, isSingle = false } = {}) {

@@ -107,6 +107,10 @@ const LANGUAGES = [
 ];
 
 const ACTIVE_MODULE_KEY = 'akuren_active_module_id';
+let lastNotifCache = [];
+let lastNotifFetchAt = 0;
+let lastPermRefreshAt = 0;
+let lastGlobalSyncAt = Date.now();
 
 function itemMatchesPath(item, pathname, fullUrl) {
   if (!item?.route) return false;
@@ -227,28 +231,54 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     return () => window.removeEventListener('akuren:network', onNet);
   }, []);
 
-  const [notifications, setNotifications] = useState([]);
+  const [notifications, setNotifications] = useState(() => lastNotifCache);
   const [openGroups, setOpenGroups] = useState({});
 
   useEffect(() => {
-    fetchNotifications(12).then(setNotifications).catch(() => {});
+    const nowInit = Date.now();
+    if (nowInit - lastNotifFetchAt > 15000) {
+      lastNotifFetchAt = nowInit;
+      fetchNotifications(12)
+        .then((list) => {
+          lastNotifCache = list;
+          setNotifications(list);
+        })
+        .catch(() => {});
+    }
 
-    let lastSyncAt = 0;
-    const runSync = ({ source = 'focus', withPermissions = true } = {}) => {
+    const runSync = ({ source = 'focus', withPermissions = false, force = false } = {}) => {
       const now = Date.now();
-      if (now - lastSyncAt < 2000) return;
+      if (!force && now - lastGlobalSyncAt < 15000) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-      lastSyncAt = now;
-      fetchNotifications(12).then(setNotifications).catch(() => {});
-      if (withPermissions) refreshPermissions().catch(() => {});
+      lastGlobalSyncAt = now;
+
+      if (now - lastNotifFetchAt > 15000) {
+        lastNotifFetchAt = now;
+        fetchNotifications(12)
+          .then((list) => {
+            lastNotifCache = list;
+            setNotifications(list);
+          })
+          .catch(() => {});
+      }
+
+      if (withPermissions && now - lastPermRefreshAt > 60000) {
+        lastPermRefreshAt = now;
+        refreshPermissions().catch(() => {});
+      }
+
       triggerLiveSync({ silent: true, source });
     };
-    const onFocus = () => runSync({ source: 'focus', withPermissions: true });
-    const onOnline = () => runSync({ source: 'online', withPermissions: true });
-    const onPageShow = () => runSync({ source: 'pageshow', withPermissions: true });
+
+    const onOnline = () => runSync({ source: 'online', withPermissions: true, force: true });
     const onVisibility = () => {
       if (document.visibilityState === 'visible') {
         runSync({ source: 'visibility', withPermissions: true });
+      }
+    };
+    const onPageShow = (e) => {
+      if (e?.persisted) {
+        runSync({ source: 'pageshow', withPermissions: true, force: true });
       }
     };
 
@@ -256,15 +286,13 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
       if (document.visibilityState === 'visible') {
         runSync({ source: 'interval', withPermissions: false });
       }
-    }, 20000);
+    }, 45000);
 
-    window.addEventListener('focus', onFocus);
     window.addEventListener('online', onOnline);
     window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener('focus', onFocus);
       window.removeEventListener('online', onOnline);
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibility);

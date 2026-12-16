@@ -14,6 +14,7 @@ body {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   font-size: 14.5px;
   line-height: 1.45;
+  overscroll-behavior-y: none;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
 }
@@ -36,7 +37,8 @@ textarea {
    Frappe v16 Desk Layout (Rail + Sidebar + Navbar + Main)
    ========================================================= */
 .desk-layout {
-  min-height: 100dvh;
+  min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   background: var(--bg-desk);
 }
@@ -58,6 +60,7 @@ textarea {
   border-right: 1px solid var(--border-color);
   display: flex;
   flex-direction: column;
+  overscroll-behavior: contain;
   transform: translateX(-100%);
   transition: transform 0.2s ease;
 }
@@ -250,6 +253,7 @@ textarea {
 .sidebar-scroll {
   flex: 1;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 10px 8px 24px;
 }
 
@@ -903,8 +907,9 @@ textarea {
 .modal-sheet {
   width: 100%;
   max-width: 580px;
-  max-height: 92dvh;
+  max-height: 92svh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--bg-card);
   border-radius: 16px 16px 0 0;
   padding: 18px 16px 24px;
@@ -2699,9 +2704,16 @@ textarea {
 .shr-table-wrap {
   width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--border-color);
   border-radius: 8px;
   background: var(--bg-card);
+  -webkit-overflow-scrolling: touch;
+}
+
+.frappe-table-scroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
   -webkit-overflow-scrolling: touch;
 }
 

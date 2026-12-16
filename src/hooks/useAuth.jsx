@@ -5,6 +5,35 @@ import { clearAllSandboxStates, isSandboxMode, setSandboxUser } from '../api/san
 
 const AuthContext = createContext(null);
 
+function sameStringArray(a = [], b = []) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function arePermissionsEquivalent(prev, next) {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  return (
+    Boolean(prev.loaded) === Boolean(next.loaded) &&
+    (prev.email || '') === (next.email || '') &&
+    Boolean(prev.isAdmin) === Boolean(next.isAdmin) &&
+    (prev.defaultWorkspace || '') === (next.defaultWorkspace || '') &&
+    (prev.fullName || '') === (next.fullName || '') &&
+    (prev.userImage || '') === (next.userImage || '') &&
+    (prev.canRead?.size || 0) === (next.canRead?.size || 0) &&
+    (prev.canCreate?.size || 0) === (next.canCreate?.size || 0) &&
+    (prev.canWrite?.size || 0) === (next.canWrite?.size || 0) &&
+    (prev.canDelete?.size || 0) === (next.canDelete?.size || 0) &&
+    (prev.canGetReport?.size || 0) === (next.canGetReport?.size || 0) &&
+    sameStringArray(prev.roles, next.roles) &&
+    sameStringArray(prev.allowModules, next.allowModules) &&
+    Object.keys(prev.moduleSidebars || {}).length === Object.keys(next.moduleSidebars || {}).length
+  );
+}
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [company, setCompany] = useState(null);
@@ -36,9 +65,32 @@ export function AuthProvider({ children }) {
           }
         : { name: email, full_name: perms?.fullName || email, email };
 
-      setUser(enrichedProfile);
-      setCompany(defaultCompany);
-      setPermissions(perms || createEmptyPermissions());
+      setUser((prev) =>
+        prev &&
+        prev.name === enrichedProfile.name &&
+        prev.full_name === enrichedProfile.full_name &&
+        prev.email === enrichedProfile.email &&
+        (prev.user_image || '') === (enrichedProfile.user_image || '')
+          ? prev
+          : enrichedProfile
+      );
+      setCompany((prev) => {
+        if (!prev && !defaultCompany) return prev;
+        if (
+          prev &&
+          defaultCompany &&
+          prev.name === defaultCompany.name &&
+          prev.company_name === defaultCompany.company_name &&
+          prev.default_currency === defaultCompany.default_currency
+        ) {
+          return prev;
+        }
+        return defaultCompany;
+      });
+      const nextPerms = perms || createEmptyPermissions();
+      setPermissions((prev) =>
+        silent && arePermissionsEquivalent(prev, nextPerms) ? prev : nextPerms
+      );
       return enrichedProfile;
     } catch {
       if (!silent) {

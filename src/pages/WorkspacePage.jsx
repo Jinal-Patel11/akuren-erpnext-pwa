@@ -50,7 +50,7 @@ function formatCardValue(info) {
   return num < 0 ? `${sym} -${formatted}` : `${sym} ${formatted}`;
 }
 
-function NumberCardTile({ cardName, label, refreshSignal, navigate, lang }) {
+function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navigate, lang }) {
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -71,6 +71,19 @@ function NumberCardTile({ cardName, label, refreshSignal, navigate, lang }) {
       active = false;
     };
   }, [cardName, label, refreshSignal]);
+
+  useEffect(() => {
+    if (!silentSignal) return undefined;
+    let active = true;
+    fetchNumberCardWidgetData(cardName, label)
+      .then((res) => {
+        if (active && res) setInfo(res);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [cardName, label, silentSignal]);
 
   const handleClick = () => {
     const doc = info?.doc;
@@ -120,17 +133,17 @@ function NumberCardTile({ cardName, label, refreshSignal, navigate, lang }) {
   );
 }
 
-function QuickListTile({ ql, refreshSignal, navigate, lang, t }) {
+function QuickListTile({ ql, refreshSignal, silentSignal = 0, navigate, lang, t }) {
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showFilter, setShowFilter] = useState(false);
 
-  const loadRows = useCallback(async () => {
+  const loadRows = useCallback(async ({ silent = false } = {}) => {
     if (!ql?.document_type) {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     let filters = [];
     try {
       if (ql.quick_list_filter) {
@@ -155,15 +168,21 @@ function QuickListTile({ ql, refreshSignal, navigate, lang, t }) {
       });
       setRows(Array.isArray(list) ? list : []);
     } catch {
-      setRows([]);
+      if (!silent) setRows([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [ql]);
 
   useEffect(() => {
     loadRows();
   }, [loadRows, refreshSignal]);
+
+  useEffect(() => {
+    if (silentSignal) {
+      loadRows({ silent: true });
+    }
+  }, [loadRows, silentSignal]);
 
   const title = translateErpLabel(ql.label || ql.document_type, lang);
   const docRoute = `/doctype/${encodeURIComponent(ql.document_type)}`;
@@ -181,7 +200,7 @@ function QuickListTile({ ql, refreshSignal, navigate, lang, t }) {
           >
             <Filter size={13} />
           </button>
-          <button type="button" className="ws-icon-pill" onClick={loadRows} title={t('common.refresh')}>
+          <button type="button" className="ws-icon-pill" onClick={() => loadRows()} title={t('common.refresh')}>
             <RefreshCw size={13} />
           </button>
           <button
@@ -330,18 +349,19 @@ function groupRenderedBlocks(blocks) {
   return grouped;
 }
 
-export default function WorkspacePage() {
+export default function WorkspacePage({ overrideSlug = '', overrideModuleId = '' } = {}) {
   const { slug, sub } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
 
-  const effectiveSlug = resolveWorkspaceTarget(slug, sub);
-  const activeModuleId = resolveActiveModuleId(slug);
+  const effectiveSlug = overrideSlug || resolveWorkspaceTarget(slug, sub);
+  const activeModuleId = overrideModuleId || resolveActiveModuleId(overrideSlug || slug);
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshSignal, setRefreshSignal] = useState(0);
+  const [silentSignal, setSilentSignal] = useState(0);
 
   const loadWorkspace = useCallback(
     async ({ silent = false } = {}) => {
@@ -365,8 +385,13 @@ export default function WorkspacePage() {
   }, [loadWorkspace]);
 
   useLiveSync((detail) => {
-    loadWorkspace({ silent: Boolean(detail?.silent) });
-    setRefreshSignal((n) => n + 1);
+    const isSilent = Boolean(detail?.silent);
+    loadWorkspace({ silent: isSilent });
+    if (isSilent) {
+      setSilentSignal((n) => n + 1);
+    } else {
+      setRefreshSignal((n) => n + 1);
+    }
   });
 
   const fallbackMod =
@@ -546,6 +571,7 @@ export default function WorkspacePage() {
                       chartName={ch.chart_name || ch.label}
                       label={translateErpLabel(ch.label || ch.chart_name, i18n.language)}
                       refreshSignal={refreshSignal}
+                      silentSignal={silentSignal}
                     />
                   </div>
                 );
@@ -562,6 +588,7 @@ export default function WorkspacePage() {
                       cardName={nc.number_card_name || nc.name || nc.label}
                       label={nc.label || nc.number_card_name}
                       refreshSignal={refreshSignal}
+                      silentSignal={silentSignal}
                       navigate={navigate}
                       lang={i18n.language}
                     />
@@ -575,6 +602,7 @@ export default function WorkspacePage() {
                     <QuickListTile
                       ql={blk.item}
                       refreshSignal={refreshSignal}
+                      silentSignal={silentSignal}
                       navigate={navigate}
                       lang={i18n.language}
                       t={t}
