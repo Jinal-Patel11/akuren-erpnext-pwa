@@ -1,0 +1,912 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import {
+  ArrowDownWideNarrow,
+  ArrowUpNarrowWide,
+  ChevronDown,
+  ListFilter,
+  Plus,
+  Search,
+  X,
+} from 'lucide-react';
+import LinkPickerModal from './LinkPickerModal';
+import { searchLinkOptions } from '../api/doctype';
+import { canCreateDocType } from '../api/permissions';
+import { useAuth } from '../hooks/useAuth';
+import { translateErpLabel } from '../utils/erpLabels';
+
+const SKIP_FILTER_FIELDTYPES = new Set([
+  'Section Break',
+  'Column Break',
+  'Tab Break',
+  'HTML',
+  'Table',
+  'Table MultiSelect',
+  'Button',
+  'Attach',
+  'Attach Image',
+  'Image',
+  'Text Editor',
+  'Code',
+  'HTML Editor',
+  'Markdown Editor',
+  'Fold',
+  'Heading',
+]);
+
+const TEXT_LIKE_FIELDTYPES = new Set([
+  'Data',
+  'Small Text',
+  'Text',
+  'Long Text',
+  'Read Only',
+  'Dynamic Link',
+  'Int',
+  'Float',
+  'Currency',
+  'Percent',
+  'Phone',
+]);
+
+const SORTABLE_FIELDTYPES = new Set([
+  'Data',
+  'Link',
+  'Select',
+  'Date',
+  'Datetime',
+  'Currency',
+  'Float',
+  'Int',
+  'Check',
+  'Percent',
+]);
+
+function coerceAdvValue(val, field) {
+  if (field?.fieldtype === 'Check' || field?.fieldname === 'docstatus') {
+    const n = Number(val);
+    return Number.isNaN(n) ? val : n;
+  }
+  if (['Int', 'Float', 'Currency', 'Percent'].includes(field?.fieldtype)) {
+    const n = Number(val);
+    return val !== '' && !Number.isNaN(n) ? n : val;
+  }
+  return val;
+}
+
+export function buildApiFiltersFromBar({ meta, stdValues = {}, advFilters = [] }) {
+  const fieldsByName = new Map();
+  (meta?.fields || []).forEach((f) => {
+    if (f?.fieldname) fieldsByName.set(f.fieldname, f);
+  });
+
+  const filters = [];
+
+  Object.entries(stdValues || {}).forEach(([fieldname, entry]) => {
+    const rawVal = typeof entry === 'object' ? entry?.value : entry;
+    const op = (typeof entry === 'object' ? entry?.op : '=') || '=';
+    const strVal = rawVal === undefined || rawVal === null ? '' : String(rawVal).trim();
+    if (!strVal) return;
+
+    const field = fieldsByName.get(fieldname);
+    if (field?.fieldtype === 'Check') {
+      filters.push([fieldname, '=', Number(strVal) ? 1 : 0]);
+      return;
+    }
+    if (op === 'like') {
+      filters.push([fieldname, 'like', strVal.includes('%') ? strVal : `%${strVal}%`]);
+      return;
+    }
+    filters.push([fieldname, '=', coerceAdvValue(strVal, field)]);
+  });
+
+  (advFilters || []).forEach((row) => {
+    const fn = String(row?.fieldname || '').trim();
+    const op = row?.op || '=';
+    const rawVal = row?.value === undefined || row?.value === null ? '' : String(row.value).trim();
+    const rawValTo = row?.valueTo === undefined || row?.valueTo === null ? '' : String(row.valueTo).trim();
+    if (!fn) return;
+
+    const field = fieldsByName.get(fn);
+    if (op === 'is') {
+      filters.push([fn, 'is', rawVal === 'not set' ? 'not set' : 'set']);
+      return;
+    }
+    if (!rawVal) return;
+
+    if (op === 'Between') {
+      filters.push([fn, 'Between', [rawVal, rawValTo || rawVal]]);
+      return;
+    }
+    if (op === 'in' || op === 'not in') {
+      const arr = rawVal
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (arr.length > 0) filters.push([fn, op, arr]);
+      return;
+    }
+    if (op === 'like' || op === 'not like') {
+      filters.push([fn, op, rawVal.includes('%') ? rawVal : `%${rawVal}%`]);
+      return;
+    }
+    filters.push([fn, op, coerceAdvValue(rawVal, field)]);
+  });
+
+  return filters;
+}
+
+export function applyFiltersAndSortLocally(rows = [], filters = [], orderBy = 'modified desc') {
+  let out = [...rows];
+  (filters || []).forEach((tuple) => {
+    if (!Array.isArray(tuple) || tuple.length < 3) return;
+    const [fn, op, target] = tuple;
+    out = out.filter((r) => {
+      const val = r?.[fn];
+      const strVal = val === undefined || val === null ? '' : String(val);
+      const lowVal = strVal.toLowerCase();
+      if (op === '=') return String(target) === strVal || Number(target) === Number(val);
+      if (op === '!=') return String(target) !== strVal;
+      if (op === 'like') {
+        const needle = String(target || '').replace(/%/g, '').toLowerCase();
+        return lowVal.includes(needle);
+      }
+      if (op === 'not like') {
+        const needle = String(target || '').replace(/%/g, '').toLowerCase();
+        return !lowVal.includes(needle);
+      }
+      if (op === 'in' && Array.isArray(target)) return target.map(String).includes(strVal);
+      if (op === 'not in' && Array.isArray(target)) return !target.map(String).includes(strVal);
+      if (op === 'is') return target === 'not set' ? !strVal : Boolean(strVal);
+      if (op === '>') return Number(val) > Number(target) || strVal > String(target);
+      if (op === '<') return Number(val) < Number(target) || strVal < String(target);
+      if (op === '>=') return Number(val) >= Number(target) || strVal >= String(target);
+      if (op === '<=') return Number(val) <= Number(target) || strVal <= String(target);
+      if (op === 'Between' && Array.isArray(target)) {
+        return strVal >= String(target[0]) && strVal <= String(target[1]);
+      }
+      return true;
+    });
+  });
+
+  if (orderBy) {
+    const [sf, dir = 'desc'] = String(orderBy).trim().split(/\s+/);
+    const mult = dir.toLowerCase() === 'asc' ? 1 : -1;
+    out.sort((a, b) => {
+      const av = a?.[sf] ?? '';
+      const bv = b?.[sf] ?? '';
+      if (typeof av === 'number' && typeof bv === 'number') return (av - bv) * mult;
+      return String(av).localeCompare(String(bv)) * mult;
+    });
+  }
+  return out;
+}
+
+function createEmptyAdvRow() {
+  return {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    fieldname: '',
+    op: '=',
+    value: '',
+    valueTo: '',
+  };
+}
+
+export default function ListFilterBar({
+  doctype,
+  meta,
+  stdValues = {},
+  onStdChange,
+  advFilters = [],
+  onAdvChange,
+  sortField = 'modified',
+  sortOrder = 'desc',
+  onSortChange,
+  onClearAll,
+}) {
+  const { t, i18n } = useTranslation();
+  const { permissions } = useAuth();
+  const navigate = useNavigate();
+
+  const [openOpField, setOpenOpField] = useState('');
+  const [openLinkField, setOpenLinkField] = useState('');
+  const [linkOptions, setLinkOptions] = useState([]);
+  const [linkLoading, setLinkLoading] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [advLinkModal, setAdvLinkModal] = useState({
+    open: false,
+    doctype: '',
+    label: '',
+    onPick: null,
+  });
+
+  const barRef = useRef(null);
+
+  useEffect(() => {
+    setOpenOpField('');
+    setOpenLinkField('');
+    setFilterOpen(false);
+    setSortMenuOpen(false);
+  }, [doctype]);
+
+  useEffect(() => {
+    const handleOutside = (e) => {
+      if (barRef.current && !barRef.current.contains(e.target)) {
+        setOpenOpField('');
+        setOpenLinkField('');
+        setFilterOpen(false);
+        setSortMenuOpen(false);
+      }
+    };
+    const handleEsc = (e) => {
+      if (e.key === 'Escape') {
+        setOpenOpField('');
+        setOpenLinkField('');
+        setFilterOpen(false);
+        setSortMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
+  // Standard Filter fields derived dynamically from DocType metadata
+  const standardFields = useMemo(() => {
+    const list = [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    const metaFields = (meta?.fields || []).filter(
+      (f) =>
+        f?.fieldname &&
+        f.fieldname !== 'name' &&
+        Boolean(f.in_standard_filter) &&
+        !SKIP_FILTER_FIELDTYPES.has(f.fieldtype) &&
+        !f.hidden
+    );
+    metaFields.slice(0, 5).forEach((f) => list.push(f));
+    return list;
+  }, [meta]);
+
+  // All filterable fields for Advanced Filter Popover ("Where [Select field] ...")
+  const filterableFields = useMemo(() => {
+    const seen = new Set(['name', 'creation', 'modified', 'owner', 'modified_by']);
+    const list = [
+      { fieldname: 'name', label: 'ID', fieldtype: 'Data' },
+      { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), fieldtype: 'Datetime', noTranslate: true },
+      { fieldname: 'creation', label: t('listFilter.createdOn'), fieldtype: 'Datetime', noTranslate: true },
+    ];
+    if (meta?.is_submittable) {
+      seen.add('docstatus');
+      list.push({
+        fieldname: 'docstatus',
+        label: t('listFilter.documentStatus'),
+        fieldtype: 'Select',
+        options: '0\n1\n2',
+        noTranslate: true,
+      });
+    }
+    (meta?.fields || []).forEach((f) => {
+      if (!f?.fieldname || seen.has(f.fieldname) || SKIP_FILTER_FIELDTYPES.has(f.fieldtype)) return;
+      seen.add(f.fieldname);
+      list.push(f);
+    });
+    return list;
+  }, [meta, t]);
+
+  // Sortable fields for Sort dropdown (Image 3)
+  const sortOptions = useMemo(() => {
+    const base = [
+      { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+      { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+    ];
+    const seen = new Set(['modified', 'creation']);
+
+    if (meta?.title_field) {
+      const tf = (meta.fields || []).find((f) => f.fieldname === meta.title_field);
+      seen.add(meta.title_field);
+      base.push({
+        fieldname: meta.title_field,
+        label: translateErpLabel(tf?.label || meta.title_field, i18n.language),
+        translated: true,
+      });
+    }
+
+    base.push({ fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true });
+    seen.add('name');
+    base.push({ fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true });
+    seen.add('idx');
+
+    (meta?.fields || []).forEach((f) => {
+      if (!f?.fieldname || seen.has(f.fieldname)) return;
+      if (!SORTABLE_FIELDTYPES.has(f.fieldtype)) return;
+      if (!f.in_standard_filter && !f.in_list_view) return;
+      seen.add(f.fieldname);
+      base.push({
+        fieldname: f.fieldname,
+        label: translateErpLabel(f.label || f.fieldname, i18n.language),
+        translated: true,
+      });
+    });
+    return base;
+  }, [meta, t, i18n.language]);
+
+  const activeSortLabel = useMemo(() => {
+    const hit = sortOptions.find((o) => o.fieldname === sortField);
+    return hit?.label || translateErpLabel(sortField || 'modified', i18n.language);
+  }, [sortOptions, sortField, i18n.language]);
+
+  const loadLinkSuggestions = (targetDoctype, txt = '') => {
+    if (!targetDoctype) return;
+    setLinkLoading(true);
+    searchLinkOptions(targetDoctype, txt)
+      .then((opts) => setLinkOptions(opts || []))
+      .catch(() => setLinkOptions([]))
+      .finally(() => setLinkLoading(false));
+  };
+
+  const activeAdvCount = useMemo(
+    () =>
+      (advFilters || []).filter(
+        (r) => r.fieldname && (r.op === 'is' || String(r.value || '').trim() !== '')
+      ).length,
+    [advFilters]
+  );
+
+  const visibleAdvRows = advFilters.length > 0 ? advFilters : [createEmptyAdvRow()];
+
+  const handleOpenFilterPopover = () => {
+    setSortMenuOpen(false);
+    setOpenOpField('');
+    setOpenLinkField('');
+    if (!filterOpen && advFilters.length === 0) {
+      onAdvChange([createEmptyAdvRow()]);
+    }
+    setFilterOpen((v) => !v);
+  };
+
+  const updateAdvRow = (idx, patch) => {
+    const base = advFilters.length > 0 ? [...advFilters] : [createEmptyAdvRow()];
+    base[idx] = { ...base[idx], ...patch };
+    onAdvChange(base);
+  };
+
+  const removeAdvRow = (idx) => {
+    if (advFilters.length <= 1) {
+      onAdvChange([createEmptyAdvRow()]);
+      return;
+    }
+    onAdvChange(advFilters.filter((_, i) => i !== idx));
+  };
+
+  const operatorChoices = [
+    { val: '=', label: t('listFilter.equals') },
+    { val: '!=', label: t('listFilter.notEquals') },
+    { val: 'like', label: t('listFilter.like') },
+    { val: 'not like', label: t('listFilter.notLike') },
+    { val: 'in', label: t('listFilter.in') },
+    { val: 'not in', label: t('listFilter.notIn') },
+    { val: '>', label: '>' },
+    { val: '<', label: '<' },
+    { val: '>=', label: '>=' },
+    { val: '<=', label: '<=' },
+    { val: 'Between', label: t('listFilter.between') },
+    { val: 'is', label: t('listFilter.is') },
+  ];
+
+  const renderAdvValueControl = (row, idx) => {
+    const field = filterableFields.find((f) => f.fieldname === row.fieldname);
+    if (row.op === 'is') {
+      return (
+        <select
+          className="flb-adv-select flb-adv-val"
+          value={row.value || 'set'}
+          onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
+        >
+          <option value="set">{t('listFilter.set')}</option>
+          <option value="not set">{t('listFilter.notSet')}</option>
+        </select>
+      );
+    }
+    if (row.op === 'Between') {
+      const inputType = field?.fieldtype === 'Date' || field?.fieldtype === 'Datetime' ? 'date' : 'text';
+      return (
+        <div className="flb-adv-val" style={{ display: 'flex', gap: 5 }}>
+          <input
+            type={inputType}
+            className="flb-adv-input"
+            placeholder={t('listFilter.from')}
+            value={row.value || ''}
+            onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
+          />
+          <input
+            type={inputType}
+            className="flb-adv-input"
+            placeholder={t('listFilter.to')}
+            value={row.valueTo || ''}
+            onChange={(e) => updateAdvRow(idx, { valueTo: e.target.value })}
+          />
+        </div>
+      );
+    }
+    if (field?.fieldtype === 'Check') {
+      return (
+        <select
+          className="flb-adv-select flb-adv-val"
+          value={row.value}
+          onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
+        >
+          <option value="">{t('listFilter.value')}</option>
+          <option value="1">{t('common.yes')}</option>
+          <option value="0">{t('common.no')}</option>
+        </select>
+      );
+    }
+    if (field?.fieldtype === 'Select') {
+      const opts = String(field.options || '')
+        .split('\n')
+        .map((o) => o.trim())
+        .filter(Boolean);
+      return (
+        <select
+          className="flb-adv-select flb-adv-val"
+          value={row.value}
+          onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
+        >
+          <option value="">{t('listFilter.value')}</option>
+          {opts.map((o) => (
+            <option key={o} value={o}>
+              {field.fieldname === 'docstatus'
+                ? o === '0'
+                  ? t('status.draft')
+                  : o === '1'
+                  ? t('status.submitted')
+                  : t('status.cancelled')
+                : translateErpLabel(o, i18n.language)}
+            </option>
+          ))}
+        </select>
+      );
+    }
+    if (field?.fieldtype === 'Link' && field.options && row.op === '=') {
+      return (
+        <div className="flb-adv-val" style={{ display: 'flex', gap: 4 }}>
+          <input
+            type="text"
+            className="flb-adv-input"
+            placeholder={t('listFilter.value')}
+            value={row.value || ''}
+            onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
+          />
+          <button
+            type="button"
+            className="flb-filter-btn"
+            style={{ height: 30, padding: '0 8px' }}
+            onClick={() =>
+              setAdvLinkModal({
+                open: true,
+                doctype: field.options,
+                label: translateErpLabel(field.label || field.options, i18n.language),
+                onPick: (picked) => updateAdvRow(idx, { value: picked }),
+              })
+            }
+            title={t('listFilter.advancedSearch')}
+          >
+            <Search size={13} />
+          </button>
+        </div>
+      );
+    }
+    if (field?.fieldtype === 'Date' || field?.fieldtype === 'Datetime') {
+      return (
+        <input
+          type="date"
+          className="flb-adv-input flb-adv-val"
+          value={row.value || ''}
+          onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
+        />
+      );
+    }
+    return (
+      <input
+        type="text"
+        className="flb-adv-input flb-adv-val"
+        placeholder={t('listFilter.value')}
+        value={row.value || ''}
+        onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
+      />
+    );
+  };
+
+  return (
+    <div className="flb-bar" ref={barRef}>
+      <div className="flb-left">
+        {standardFields.map((field) => {
+          const localizedLabel = translateErpLabel(field.label || field.fieldname, i18n.language);
+          const stateVal = stdValues[field.fieldname];
+          const val = typeof stateVal === 'object' ? stateVal?.value || '' : stateVal || '';
+          const op = (typeof stateVal === 'object' ? stateVal?.op : undefined) || (field.isId || TEXT_LIKE_FIELDTYPES.has(field.fieldtype) ? 'like' : '=');
+
+          if (field.fieldtype === 'Select') {
+            const opts = String(field.options || '')
+              .split('\n')
+              .map((o) => o.trim())
+              .filter(Boolean);
+            return (
+              <div key={field.fieldname} className="flb-std-wrap">
+                <select
+                  className={`flb-pill-select ${val ? 'has-value' : ''}`}
+                  value={val}
+                  onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
+                  aria-label={localizedLabel}
+                >
+                  <option value="">{localizedLabel}</option>
+                  {opts.map((o) => (
+                    <option key={o} value={o}>
+                      {translateErpLabel(o, i18n.language)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            );
+          }
+
+          if (field.fieldtype === 'Check') {
+            return (
+              <div key={field.fieldname} className="flb-std-wrap">
+                <select
+                  className={`flb-pill-select ${val !== '' ? 'has-value' : ''}`}
+                  value={val}
+                  onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
+                  aria-label={localizedLabel}
+                >
+                  <option value="">{localizedLabel}</option>
+                  <option value="1">{t('common.yes')}</option>
+                  <option value="0">{t('common.no')}</option>
+                </select>
+              </div>
+            );
+          }
+
+          if (field.fieldtype === 'Link') {
+            const isLinkMenuOpen = openLinkField === field.fieldname;
+            const targetDt = field.options || '';
+            const targetDtLabel = translateErpLabel(targetDt, i18n.language);
+            return (
+              <div key={field.fieldname} className="flb-std-wrap">
+                <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
+                  <input
+                    type="text"
+                    className="flb-pill-input"
+                    placeholder={localizedLabel}
+                    value={val}
+                    onFocus={() => {
+                      setOpenOpField('');
+                      setFilterOpen(false);
+                      setSortMenuOpen(false);
+                      setOpenLinkField(field.fieldname);
+                      loadLinkSuggestions(targetDt, val);
+                    }}
+                    onChange={(e) => {
+                      const next = e.target.value;
+                      onStdChange(field.fieldname, { value: next, op: next ? '=' : '=' });
+                      setOpenLinkField(field.fieldname);
+                      loadLinkSuggestions(targetDt, next);
+                    }}
+                  />
+                  {val && (
+                    <button
+                      type="button"
+                      className="flb-clear-x"
+                      onClick={() => {
+                        onStdChange(field.fieldname, { value: '', op: '=' });
+                        setOpenLinkField('');
+                      }}
+                      title={t('listFilter.clear')}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+
+                {isLinkMenuOpen && targetDt && (
+                  <div className="flb-menu flb-menu-link">
+                    {linkLoading ? (
+                      <div className="flb-menu-item" style={{ color: 'var(--text-muted)' }}>
+                        {t('common.loading')}
+                      </div>
+                    ) : linkOptions.length === 0 ? (
+                      <div className="flb-menu-item" style={{ color: 'var(--text-muted)' }}>
+                        {t('common.noRecords')}
+                      </div>
+                    ) : (
+                      linkOptions.map((opt) => (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          className={`flb-menu-item ${val === opt.value ? 'active' : ''}`}
+                          onClick={() => {
+                            onStdChange(field.fieldname, { value: opt.value, op: '=' });
+                            setOpenLinkField('');
+                          }}
+                        >
+                          <span className="flb-link-title">{opt.value}</span>
+                          {opt.description && (
+                            <span className="flb-link-desc">{opt.description}</span>
+                          )}
+                        </button>
+                      ))
+                    )}
+
+                    <div className="flb-menu-divider" />
+                    {canCreateDocType(permissions, targetDt) && (
+                      <button
+                        type="button"
+                        className="flb-menu-action"
+                        onClick={() => {
+                          setOpenLinkField('');
+                          navigate(`/doctype/${encodeURIComponent(targetDt)}/new`);
+                        }}
+                      >
+                        <Plus size={14} />
+                        <span>{t('listFilter.createNew', { name: targetDtLabel })}</span>
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="flb-menu-action"
+                      onClick={() => {
+                        setOpenLinkField('');
+                        setAdvLinkModal({
+                          open: true,
+                          doctype: targetDt,
+                          label: localizedLabel,
+                          onPick: (picked) => onStdChange(field.fieldname, { value: picked, op: '=' }),
+                        });
+                      }}
+                    >
+                      <Search size={13} />
+                      <span>{t('listFilter.advancedSearch')}</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          }
+
+          if (field.fieldtype === 'Date' || field.fieldtype === 'Datetime') {
+            return (
+              <div key={field.fieldname} className="flb-std-wrap">
+                <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
+                  <input
+                    type="date"
+                    className="flb-pill-input"
+                    title={localizedLabel}
+                    value={val}
+                    onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
+                  />
+                  {val && (
+                    <button
+                      type="button"
+                      className="flb-clear-x"
+                      onClick={() => onStdChange(field.fieldname, { value: '', op: '=' })}
+                      title={t('listFilter.clear')}
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          }
+
+          // Text / ID / Data standard filter with Equals / Like operator toggle (Image 4)
+          const isOpOpen = openOpField === field.fieldname;
+          return (
+            <div key={field.fieldname} className="flb-std-wrap">
+              <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
+                <input
+                  type="text"
+                  className="flb-pill-input"
+                  placeholder={localizedLabel}
+                  value={val}
+                  onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op })}
+                />
+                {val && (
+                  <button
+                    type="button"
+                    className="flb-clear-x"
+                    onClick={() => onStdChange(field.fieldname, { value: '', op })}
+                    title={t('listFilter.clear')}
+                  >
+                    <X size={12} />
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="flb-op-btn"
+                  onClick={() => {
+                    setOpenLinkField('');
+                    setFilterOpen(false);
+                    setSortMenuOpen(false);
+                    setOpenOpField((prev) => (prev === field.fieldname ? '' : field.fieldname));
+                  }}
+                  title={op === 'like' ? t('listFilter.like') : t('listFilter.equals')}
+                >
+                  {op === 'like' ? '≈' : '='}
+                </button>
+              </div>
+
+              {isOpOpen && (
+                <div className="flb-menu" style={{ left: 'auto', right: 0, minWidth: 118 }}>
+                  <button
+                    type="button"
+                    className={`flb-menu-item ${op === '=' ? 'active' : ''}`}
+                    onClick={() => {
+                      onStdChange(field.fieldname, { value: val, op: '=' });
+                      setOpenOpField('');
+                    }}
+                  >
+                    {t('listFilter.equals')}
+                  </button>
+                  <button
+                    type="button"
+                    className={`flb-menu-item ${op === 'like' ? 'active' : ''}`}
+                    onClick={() => {
+                      onStdChange(field.fieldname, { value: val, op: 'like' });
+                      setOpenOpField('');
+                    }}
+                  >
+                    {t('listFilter.like')}
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flb-right">
+        <button
+          type="button"
+          className={`flb-filter-btn ${filterOpen || activeAdvCount > 0 ? 'active' : ''}`}
+          onClick={handleOpenFilterPopover}
+        >
+          <ListFilter size={14} />
+          <span>{t('listFilter.filter')}</span>
+          {activeAdvCount > 0 && <span className="flb-count-badge">{activeAdvCount}</span>}
+        </button>
+
+        <div className="flb-sort-group">
+          <button
+            type="button"
+            className="flb-sort-dir"
+            onClick={() => onSortChange(sortField, sortOrder === 'desc' ? 'asc' : 'desc')}
+            title={t('listFilter.sortDirection')}
+          >
+            {sortOrder === 'desc' ? <ArrowDownWideNarrow size={14} /> : <ArrowUpNarrowWide size={14} />}
+          </button>
+          <button
+            type="button"
+            className="flb-sort-field"
+            onClick={() => {
+              setFilterOpen(false);
+              setOpenOpField('');
+              setOpenLinkField('');
+              setSortMenuOpen((v) => !v);
+            }}
+          >
+            <span>{activeSortLabel}</span>
+            <ChevronDown size={13} />
+          </button>
+
+          {sortMenuOpen && (
+            <div className="flb-menu flb-menu-right">
+              {sortOptions.map((opt) => (
+                <button
+                  key={opt.fieldname}
+                  type="button"
+                  className={`flb-menu-item ${sortField === opt.fieldname ? 'active' : ''}`}
+                  onClick={() => {
+                    onSortChange(opt.fieldname, sortOrder);
+                    setSortMenuOpen(false);
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {filterOpen && (
+        <div className="flb-popover">
+          <div className="flb-adv-rows">
+            {visibleAdvRows.map((row, idx) => (
+              <div key={row.id} className="flb-adv-row">
+                <div className="flb-adv-where">
+                  <span className="flb-adv-label">
+                    {idx === 0 ? t('listFilter.where') : t('listFilter.and')}
+                  </span>
+                </div>
+
+                <select
+                  className="flb-adv-select"
+                  value={row.fieldname}
+                  onChange={(e) => updateAdvRow(idx, { fieldname: e.target.value, value: '', valueTo: '' })}
+                >
+                  <option value="">{t('listFilter.selectField')}</option>
+                  {filterableFields.map((f) => (
+                    <option key={f.fieldname} value={f.fieldname}>
+                      {f.noTranslate ? f.label : translateErpLabel(f.label || f.fieldname, i18n.language)}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  className="flb-adv-select"
+                  value={row.op}
+                  onChange={(e) => updateAdvRow(idx, { op: e.target.value, value: e.target.value === 'is' ? 'set' : row.value })}
+                >
+                  {operatorChoices.map((o) => (
+                    <option key={o.val} value={o.val}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+
+                {renderAdvValueControl(row, idx)}
+
+                <button
+                  type="button"
+                  className="flb-clear-x"
+                  style={{ width: 24, height: 28 }}
+                  onClick={() => removeAdvRow(idx)}
+                  title={t('listFilter.clear')}
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+
+          <div className="flb-popover-footer">
+            <button
+              type="button"
+              className="flb-add-filter-btn"
+              onClick={() => onAdvChange([...visibleAdvRows, createEmptyAdvRow()])}
+            >
+              <Plus size={13} />
+              <span>{t('listFilter.addFilter')}</span>
+            </button>
+            <button
+              type="button"
+              className="flb-clear-all-btn"
+              onClick={() => {
+                onAdvChange([createEmptyAdvRow()]);
+                if (onClearAll) onClearAll();
+              }}
+            >
+              {t('listFilter.clearAll')}
+            </button>
+          </div>
+        </div>
+      )}
+
+      <LinkPickerModal
+        isOpen={advLinkModal.open}
+        targetDoctype={advLinkModal.doctype}
+        label={advLinkModal.label}
+        onClose={() => setAdvLinkModal({ open: false, doctype: '', label: '', onPick: null })}
+        onSelect={(picked) => {
+          if (advLinkModal.onPick) advLinkModal.onPick(picked);
+        }}
+      />
+    </div>
+  );
+}

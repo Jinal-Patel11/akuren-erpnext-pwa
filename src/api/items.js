@@ -56,10 +56,15 @@ export async function fetchItems({
   search = '',
   itemGroup = '',
   itemGroups = null,
+  extraFilters = [],
+  orderBy = 'modified desc',
   limit = 40,
   start = 0,
 } = {}) {
-  const filters = [['disabled', '=', 0]];
+  const hasDisabledFilter = (extraFilters || []).some(
+    (f) => Array.isArray(f) && f[0] === 'disabled'
+  );
+  const filters = hasDisabledFilter ? [] : [['disabled', '=', 0]];
   let targetGroups = null;
   if (itemGroup && itemGroup !== 'ALL') {
     targetGroups = Array.isArray(itemGroups)
@@ -71,12 +76,15 @@ export async function fetchItems({
       filters.push(['item_group', '=', itemGroup]);
     }
   }
+  if (Array.isArray(extraFilters) && extraFilters.length > 0) {
+    filters.push(...extraFilters);
+  }
 
   const trimmed = search.trim();
   const params = {
     fields: JSON.stringify(ITEM_LIST_FIELDS),
     filters: JSON.stringify(filters),
-    order_by: 'modified desc',
+    order_by: orderBy || 'modified desc',
     limit_start: start,
     limit_page_length: limit,
   };

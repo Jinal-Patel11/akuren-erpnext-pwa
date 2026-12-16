@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, RefreshCw, Search, Trash2 } from 'lucide-react';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
+import ListFilterBar, { applyFiltersAndSortLocally, buildApiFiltersFromBar } from '../components/ListFilterBar';
 import WorkspacePage from './WorkspacePage';
 import { deleteDoc, getDocCount, getDocTypeMeta, listDocs, pickListFields } from '../api/doctype';
 import { canCreateDocType } from '../api/permissions';
@@ -41,8 +42,10 @@ export default function DocListPage() {
   const [fields, setFields] = useState(['name', 'modified']);
   const [docs, setDocs] = useState([]);
   const [totalCount, setTotalCount] = useState(null);
-  const [search, setSearch] = useState('');
   const [docstatusFilter, setDocstatusFilter] = useState('ALL');
+  const [stdValues, setStdValues] = useState({});
+  const [advFilters, setAdvFilters] = useState([]);
+  const [sortState, setSortState] = useState({ doctype: '', field: 'modified', order: 'desc', userPicked: false });
   const [selectedNames, setSelectedNames] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -62,21 +65,50 @@ export default function DocListPage() {
   const pageSize = prefs.lists.pageSize || 20;
   const dtLabel = translateErpLabel(doctype, i18n.language);
 
+  useEffect(() => {
+    setStdValues({});
+    setAdvFilters([]);
+    setDocstatusFilter('ALL');
+    setSortState({ doctype, field: 'modified', order: 'desc', userPicked: false });
+  }, [doctype]);
+
   const queryFilters = [];
   searchParams.forEach((val, key) => {
     if (key && val) queryFilters.push([key, '=', val]);
   });
 
+  const barFilters = useMemo(
+    () => buildApiFiltersFromBar({ meta, stdValues, advFilters }),
+    [meta, stdValues, advFilters]
+  );
+
   const buildFilters = useCallback(
     (dtMeta) => {
-      const filters = [...queryFilters];
+      const filters = [...queryFilters, ...barFilters];
       if (dtMeta?.is_submittable && docstatusFilter !== 'ALL') {
         filters.push(['docstatus', '=', Number(docstatusFilter)]);
       }
       return filters;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [docstatusFilter, searchParams.toString()]
+    [docstatusFilter, searchParams.toString(), barFilters]
+  );
+
+  const activeSortField = sortState.doctype === doctype ? sortState.field : 'modified';
+  const activeSortOrder = sortState.doctype === doctype ? sortState.order : 'desc';
+
+  const resolveOrderBy = useCallback(
+    (dtMeta) => {
+      const isVirtual = Boolean(dtMeta?.is_virtual);
+      if (sortState.doctype === doctype && sortState.userPicked) {
+        return `${sortState.field} ${sortState.order}`;
+      }
+      if (dtMeta?.sort_field && dtMeta.sort_field !== 'idx') {
+        return `${dtMeta.sort_field} ${(dtMeta.sort_order || 'desc').toLowerCase()}`;
+      }
+      return isVirtual ? 'creation desc' : 'modified desc';
+    },
+    [doctype, sortState]
   );
 
   const loadList = useCallback(async ({ silent = false } = {}) => {
@@ -95,12 +127,24 @@ export default function DocListPage() {
       }
 
       const isVirtual = Boolean(dtMeta?.is_virtual);
-      const orderBy =
+      const defaultField =
         dtMeta?.sort_field && dtMeta.sort_field !== 'idx'
-          ? `${dtMeta.sort_field} ${(dtMeta.sort_order || 'desc').toLowerCase()}`
+          ? dtMeta.sort_field
           : isVirtual
-          ? 'creation desc'
-          : 'modified desc';
+          ? 'creation'
+          : 'modified';
+      const defaultOrder =
+        dtMeta?.sort_field && dtMeta.sort_field !== 'idx'
+          ? (dtMeta.sort_order || 'desc').toLowerCase()
+          : 'desc';
+
+      setSortState((prev) =>
+        prev.doctype === doctype && prev.userPicked
+          ? prev
+          : { doctype, field: defaultField, order: defaultOrder, userPicked: false }
+      );
+
+      const orderBy = resolveOrderBy(dtMeta);
       const baseLimit = isVirtual ? Math.min(pageSize, 100) : pageSize;
       const effectiveLimit =
         silent && docsRef.current.length > baseLimit
@@ -111,10 +155,9 @@ export default function DocListPage() {
       setFields(listFields);
       const filters = buildFilters(dtMeta);
 
-      const [rows, count] = await Promise.all([
+      const [rawRows, rawCount] = await Promise.all([
         listDocs(doctype, {
           fields: listFields,
-          search,
           filters,
           start: 0,
           limit: effectiveLimit,
@@ -123,6 +166,8 @@ export default function DocListPage() {
         }),
         getDocCount(doctype, filters, { isVirtual }),
       ]);
+      const rows = doctype === 'RQ Worker' ? applyFiltersAndSortLocally(rawRows, filters, orderBy) : rawRows;
+      const count = doctype === 'RQ Worker' && filters.length > 0 ? rows.length : rawCount;
       setDocs(rows);
       setTotalCount(count);
       setError('');
@@ -137,7 +182,7 @@ export default function DocListPage() {
     } finally {
       if (!silent) setLoading(false);
     }
-  }, [doctype, search, pageSize, buildFilters, navigate]);
+  }, [doctype, pageSize, buildFilters, resolveOrderBy, navigate]);
 
   useEffect(() => {
     const timer = setTimeout(() => loadList(), 180);
@@ -161,15 +206,9 @@ export default function DocListPage() {
     try {
       const filters = buildFilters(meta);
       const isVirtual = Boolean(meta?.is_virtual);
-      const orderBy =
-        meta?.sort_field && meta.sort_field !== 'idx'
-          ? `${meta.sort_field} ${(meta.sort_order || 'desc').toLowerCase()}`
-          : isVirtual
-          ? 'creation desc'
-          : 'modified desc';
+      const orderBy = resolveOrderBy(meta);
       const more = await listDocs(doctype, {
         fields,
-        search,
         filters,
         start: docs.length,
         limit: isVirtual ? Math.min(pageSize, 100) : pageSize,
@@ -213,7 +252,7 @@ export default function DocListPage() {
     (f) => !['name', 'modified', 'docstatus', 'status', titleField].includes(f)
   );
 
-  const canLoadMore = !search.trim() && totalCount !== null && docs.length < totalCount;
+  const canLoadMore = totalCount !== null && docs.length < totalCount;
   const allowCreate = !meta?.in_create && canCreateDocType(permissions, doctype);
 
   if (fallbackWorkspaceSlug) {
@@ -292,20 +331,27 @@ export default function DocListPage() {
             </div>
           )}
 
-          <div style={{ display: 'flex', gap: 8, marginBottom: meta?.is_submittable ? 10 : 0 }}>
-            <div className="input-with-icon" style={{ flex: 1 }}>
-              <input
-                type="text"
-                className="form-input"
-                placeholder={`${t('desk.searchPlaceholder')} ${dtLabel}`}
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                style={{ paddingRight: 38, minHeight: 38 }}
-              />
-              <span className="input-icon-btn">
-                <Search size={16} />
-              </span>
-            </div>
+          <div style={{ marginBottom: meta?.is_submittable ? 10 : 0 }}>
+            <ListFilterBar
+              doctype={doctype}
+              meta={meta}
+              stdValues={stdValues}
+              onStdChange={(fieldname, nextVal) =>
+                setStdValues((prev) => ({ ...prev, [fieldname]: nextVal }))
+              }
+              advFilters={advFilters}
+              onAdvChange={setAdvFilters}
+              sortField={activeSortField}
+              sortOrder={activeSortOrder}
+              onSortChange={(nextField, nextOrder) =>
+                setSortState({ doctype, field: nextField, order: nextOrder, userPicked: true })
+              }
+              onClearAll={() => {
+                setStdValues({});
+                setAdvFilters([]);
+                setDocstatusFilter('ALL');
+              }}
+            />
           </div>
 
           {meta?.is_submittable ? (

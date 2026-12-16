@@ -5,6 +5,8 @@ import { Layers, List, Package, Plus, QrCode, Search } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import BarcodeScannerModal from '../components/BarcodeScannerModal';
+import ListFilterBar, { buildApiFiltersFromBar } from '../components/ListFilterBar';
+import { getDocCount, getDocTypeMeta } from '../api/doctype';
 import {
   fetchCategoryBifurcationSummary,
   fetchItemGroups,
@@ -39,7 +41,26 @@ export default function PartsPage() {
   const [error, setError] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [syncTick, setSyncTick] = useState(0);
+  const [itemDocMeta, setItemDocMeta] = useState(null);
+  const [stdValues, setStdValues] = useState({});
+  const [advFilters, setAdvFilters] = useState([]);
+  const [sortField, setSortField] = useState('modified');
+  const [sortOrder, setSortOrder] = useState('desc');
+  const [filteredCount, setFilteredCount] = useState(null);
   const silentSyncRef = React.useRef(false);
+
+  useEffect(() => {
+    getDocTypeMeta('Item')
+      .then((res) => setItemDocMeta(res?.meta || null))
+      .catch(() => {});
+  }, []);
+
+  const barFilters = useMemo(
+    () => buildApiFiltersFromBar({ meta: itemDocMeta, stdValues, advFilters }),
+    [itemDocMeta, stdValues, advFilters]
+  );
+
+  const activeOrderBy = `${sortField} ${sortOrder}`;
 
   const paramGroup = searchParams.get('group') || 'ALL';
   useEffect(() => {
@@ -48,6 +69,12 @@ export default function PartsPage() {
 
   const handleSelectGroup = (grp) => {
     setSelectedGroup(grp);
+    setStdValues((prev) => {
+      if (!prev.item_group) return prev;
+      const next = { ...prev };
+      delete next.item_group;
+      return next;
+    });
     if (!grp || grp === 'ALL') {
       setSearchParams({}, { replace: true });
     } else {
@@ -98,10 +125,26 @@ export default function PartsPage() {
           search,
           itemGroup: selectedGroup,
           itemGroups: groups,
+          extraFilters: barFilters,
+          orderBy: activeOrderBy,
           start: 0,
           limit: pageSize,
         });
         if (active) setItems(list);
+        if (barFilters.length > 0 || search.trim()) {
+          const countFilters = barFilters.some((f) => f[0] === 'disabled')
+            ? [...barFilters]
+            : [['disabled', '=', 0], ...barFilters];
+          if (selectedGroup && selectedGroup !== 'ALL') {
+            const targetGroups = resolveItemGroupDescendants(selectedGroup, groups);
+            if (targetGroups.length > 1) countFilters.push(['item_group', 'in', targetGroups]);
+            else countFilters.push(['item_group', '=', selectedGroup]);
+          }
+          const cnt = search.trim() ? null : await getDocCount('Item', countFilters);
+          if (active) setFilteredCount(cnt);
+        } else if (active) {
+          setFilteredCount(null);
+        }
       } catch (err) {
         if (active) setError(err?.message || t('common.loadError'));
       } finally {
@@ -113,7 +156,7 @@ export default function PartsPage() {
       clearTimeout(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [search, targetGroupKey, pageSize, syncTick, t]);
+  }, [search, targetGroupKey, pageSize, syncTick, barFilters, activeOrderBy, t]);
 
   const handleLoadMore = async () => {
     setLoadingMore(true);
@@ -122,6 +165,8 @@ export default function PartsPage() {
         search,
         itemGroup: selectedGroup,
         itemGroups: groups,
+        extraFilters: barFilters,
+        orderBy: activeOrderBy,
         start: items.length,
         limit: pageSize,
       });
@@ -160,7 +205,9 @@ export default function PartsPage() {
   }, [groups, selectedGroup]);
 
   const activeGroupTotal =
-    selectedGroup === 'ALL'
+    filteredCount !== null
+      ? filteredCount
+      : selectedGroup === 'ALL'
       ? totalCount
       : countsByGroup[selectedGroup] !== undefined
       ? countsByGroup[selectedGroup]
@@ -322,6 +369,34 @@ export default function PartsPage() {
               <Plus size={18} />
               <span>{t('common.new')}</span>
             </button>
+          </div>
+
+          <div style={{ marginBottom: 10 }}>
+            <ListFilterBar
+              doctype="Item"
+              meta={itemDocMeta}
+              stdValues={stdValues}
+              onStdChange={(fieldname, nextVal) => {
+                setStdValues((prev) => ({ ...prev, [fieldname]: nextVal }));
+                if (fieldname === 'item_group' && nextVal?.value) {
+                  setSelectedGroup('ALL');
+                  setSearchParams({}, { replace: true });
+                }
+              }}
+              advFilters={advFilters}
+              onAdvChange={setAdvFilters}
+              sortField={sortField}
+              sortOrder={sortOrder}
+              onSortChange={(nextField, nextOrder) => {
+                setSortField(nextField);
+                setSortOrder(nextOrder);
+              }}
+              onClearAll={() => {
+                setStdValues({});
+                setAdvFilters([]);
+                handleSelectGroup('ALL');
+              }}
+            />
           </div>
 
           <div className="chip-row" style={{ marginBottom: 8 }}>
