@@ -44,24 +44,56 @@ const DEFAULT_PREFS = {
   },
   dockSchemaVersion: 2,
   dockModules: ERP_MODULES.map((m) => m.id),
+  dockOrder: [],
+  dockOrderByGroup: {},
   sidebarOverrides: {}, // { [moduleId]: { hiddenRoutes: [], renamedLabels: {} } }
 };
+
+function loadSharedDock() {
+  try {
+    const sharedRaw = localStorage.getItem('akuren_erp_shared_dock_v1');
+    if (!sharedRaw) return null;
+    const shared = JSON.parse(sharedRaw);
+    return shared && typeof shared === 'object' ? shared : null;
+  } catch {
+    return null;
+  }
+}
 
 function loadInitialPrefs() {
   try {
     const raw = localStorage.getItem(PREFS_KEY);
-    if (!raw) return DEFAULT_PREFS;
+    if (!raw) {
+      const shared = loadSharedDock();
+      if (!shared) return DEFAULT_PREFS;
+      return {
+        ...DEFAULT_PREFS,
+        dockModules: Array.isArray(shared.dockModules) ? shared.dockModules : DEFAULT_PREFS.dockModules,
+        dockOrder: Array.isArray(shared.dockOrder) ? shared.dockOrder : DEFAULT_PREFS.dockOrder,
+        dockOrderByGroup:
+          shared.dockOrderByGroup && typeof shared.dockOrderByGroup === 'object'
+            ? shared.dockOrderByGroup
+            : DEFAULT_PREFS.dockOrderByGroup,
+      };
+    }
     const parsed = JSON.parse(raw);
     const allModuleIds = ERP_MODULES.map((m) => m.id);
     let dockModules = Array.isArray(parsed.dockModules) ? parsed.dockModules : allModuleIds;
     if (parsed.dockSchemaVersion !== DEFAULT_PREFS.dockSchemaVersion) {
       dockModules = Array.from(new Set([...dockModules, ...allModuleIds]));
     }
+    const dockOrder = Array.isArray(parsed.dockOrder) ? parsed.dockOrder : DEFAULT_PREFS.dockOrder;
+    const dockOrderByGroup =
+      parsed.dockOrderByGroup && typeof parsed.dockOrderByGroup === 'object'
+        ? parsed.dockOrderByGroup
+        : DEFAULT_PREFS.dockOrderByGroup;
     return {
       ...DEFAULT_PREFS,
       ...parsed,
       dockSchemaVersion: DEFAULT_PREFS.dockSchemaVersion,
       dockModules,
+      dockOrder,
+      dockOrderByGroup,
       appearance: { ...DEFAULT_PREFS.appearance, ...(parsed.appearance || {}) },
       email: { ...DEFAULT_PREFS.email, ...(parsed.email || {}) },
       preferences: { ...DEFAULT_PREFS.preferences, ...(parsed.preferences || {}) },

@@ -527,5 +527,20 @@
     "from": "From",
     "to": "To",
     "quickFilters": "Module Filters"
+  },
+  "manageDock": {
+    "title": "Manage {{name}} Dock",
+    "forEveryone": "For everyone",
+    "entries": "Entries",
+    "add": "Add",
+    "reset": "Reset",
+    "resetForEveryone": "Reset for everyone",
+    "hint": "Drag to reorder. The eye takes an entry off the dock.",
+    "preview": "Preview",
+    "previewHint": "The dock as this arrangement leaves it.",
+    "appShipsOff": "app ships this off",
+    "noAddable": "All available modules are already listed.",
+    "moveUp": "Move up",
+    "moveDown": "Move down"
   }
 }

@@ -54,7 +54,6 @@ import {
   Printer,
   QrCode,
   Receipt,
-  RefreshCw,
   Repeat,
   Scale,
   Search,
@@ -86,6 +85,7 @@ import { triggerLiveSync } from '../hooks/useLiveSync';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { ERP_MODULES } from '../config/erpModules';
 import {
+  canEditUsers,
   canReadDocType,
   getPermittedModules,
   getUserAbbr,
@@ -96,6 +96,8 @@ import { translateErpLabel } from '../utils/erpLabels';
 import GlobalSearchModal from './GlobalSearchModal';
 import MySettingsModal from './MySettingsModal';
 import ManageSidebarModal from './ManageSidebarModal';
+import ManageDockModal from './ManageDockModal';
+import UserAvatarMenu from './UserAvatarMenu';
 import AssistantPanel from './AssistantPanel';
 import InstallShareModal from './InstallShareModal';
 import { AkurenLogoMark } from './AkurenLoader';
@@ -206,7 +208,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
   const { t, i18n } = useTranslation();
   const { user, company, permissions, signOut, refreshPermissions } = useAuth();
   const isOnline = useOnlineStatus();
-  const { prefs, setAllPrefs } = useUserPreferences();
+  const { prefs } = useUserPreferences();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -216,7 +218,6 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
   const [notifOpen, setNotifOpen] = useState(false);
   const [wsMenuOpen, setWsMenuOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
-  const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [mySettingsOpen, setMySettingsOpen] = useState(false);
   const [editSidebarOpen, setEditSidebarOpen] = useState(false);
   const [manageDockOpen, setManageDockOpen] = useState(false);
@@ -319,7 +320,6 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
       }
       if (e.key === 'Escape') {
         setWsMenuOpen(false);
-        setUserMenuOpen(false);
         setHelpOpen(false);
       }
     };
@@ -456,7 +456,6 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     }
     setDrawerOpen(false);
     setWsMenuOpen(false);
-    setUserMenuOpen(false);
     setHelpOpen(false);
     navigate(route);
   };
@@ -472,7 +471,46 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     () => permittedModules.find((m) => (m.appGroup || 'erpnext') !== activeAppGroup) || null,
     [permittedModules, activeAppGroup]
   );
-  const dockModules = activeGroupModules.filter((m) => (prefs.dockModules || []).includes(m.id));
+  const dockModules = useMemo(() => {
+    const visibleSet = new Set(prefs.dockModules || []);
+    const groupMap = new Map(activeGroupModules.map((m) => [m.id, m]));
+    const permittedMap = new Map(permittedModules.map((m) => [m.id, m]));
+    const groupOrder = prefs.dockOrderByGroup?.[activeAppGroup];
+    const legacyOrder = activeAppGroup === 'erpnext' ? prefs.dockOrder : [];
+    const savedOrder = Array.isArray(groupOrder) && groupOrder.length > 0
+      ? groupOrder
+      : Array.isArray(legacyOrder) && legacyOrder.length > 0
+        ? legacyOrder
+        : [];
+    const ordered = [];
+    const seen = new Set();
+
+    savedOrder.forEach((id) => {
+      if (!seen.has(id) && visibleSet.has(id)) {
+        const mod = groupMap.get(id) || permittedMap.get(id);
+        if (mod) {
+          seen.add(id);
+          ordered.push(mod);
+        }
+      }
+    });
+
+    activeGroupModules.forEach((m) => {
+      if (!seen.has(m.id) && visibleSet.has(m.id)) {
+        seen.add(m.id);
+        ordered.push(m);
+      }
+    });
+
+    return ordered;
+  }, [
+    activeAppGroup,
+    activeGroupModules,
+    permittedModules,
+    prefs.dockModules,
+    prefs.dockOrder,
+    prefs.dockOrderByGroup,
+  ]);
 
   const renderSidebarLink = (item, nested = false) => {
     if (hiddenRoutes.has(item.route)) return null;
@@ -565,76 +603,20 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
         </div>
 
         {/* Bottom User Avatar Button */}
-        <div className="rail-user-wrap">
-          <button
-            type="button"
-            className="avatar-circle"
-            onClick={() => setUserMenuOpen((v) => !v)}
-            title={user?.full_name || user?.name || 'Account'}
-            data-tooltip={user?.full_name || user?.name || 'Account'}
-          >
-            {initialChar}
-          </button>
-
-          {userMenuOpen && (
-            <div className="popover-menu user-popover">
-              <button
-                type="button"
-                className="popover-item"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  setMySettingsOpen(true);
-                }}
-              >
-                <Settings size={15} />
-                <span>{t('desk.mySettings')}</span>
-              </button>
-              <button
-                type="button"
-                className="popover-item"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  setManageDockOpen(true);
-                }}
-              >
-                <Monitor size={15} />
-                <span>{t('desk.manageDock')}</span>
-              </button>
-              <button
-                type="button"
-                className="popover-item"
-                onClick={() => {
-                  setUserMenuOpen(false);
-                  setInstallShareOpen(true);
-                }}
-              >
-                <Share2 size={15} />
-                <span>{t('pwa.shareAndInstall')}</span>
-              </button>
-              <button
-                type="button"
-                className="popover-item"
-                onClick={() => window.location.reload()}
-              >
-                <RefreshCw size={15} />
-                <span>{t('desk.reload')}</span>
-              </button>
-              <div className="popover-divider" />
-              <button
-                type="button"
-                className="popover-item"
-                onClick={async () => {
-                  setUserMenuOpen(false);
-                  await signOut();
-                  navigate('/login', { replace: true });
-                }}
-              >
-                <LogOut size={15} />
-                <span>{t('desk.logout')}</span>
-              </button>
-            </div>
-          )}
-        </div>
+        <UserAvatarMenu
+          initialChar={initialChar}
+          userLabel={user?.full_name || user?.name || 'Account'}
+          wrapperClassName="rail-user-wrap"
+          popoverClassName="user-popover"
+          showTooltip
+          onOpenSettings={() => setMySettingsOpen(true)}
+          onOpenManageDock={() => setManageDockOpen(true)}
+          onOpenShare={() => setInstallShareOpen(true)}
+          onLogout={async () => {
+            await signOut();
+            navigate('/login', { replace: true });
+          }}
+        />
       </aside>
 
       {drawerOpen && <div className="sidebar-backdrop" onClick={() => setDrawerOpen(false)} />}
@@ -927,15 +909,20 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
               <Bot size={16} />
             </button>
 
-            <button
-              type="button"
-              className="avatar-circle mobile-only"
-              style={{ width: 32, height: 32, fontSize: 13 }}
-              onClick={() => setMySettingsOpen(true)}
-              title={t('desk.mySettings')}
-            >
-              {initialChar}
-            </button>
+            <UserAvatarMenu
+              initialChar={initialChar}
+              userLabel={user?.full_name || user?.name || 'Account'}
+              wrapperClassName="mobile-user-wrap mobile-only"
+              popoverClassName="mobile-user-popover"
+              avatarStyle={{ width: 32, height: 32, fontSize: 13 }}
+              onOpenSettings={() => setMySettingsOpen(true)}
+              onOpenManageDock={() => setManageDockOpen(true)}
+              onOpenShare={() => setInstallShareOpen(true)}
+              onLogout={async () => {
+                await signOut();
+                navigate('/login', { replace: true });
+              }}
+            />
 
             <select
               aria-label={t('settings.language')}
@@ -1072,42 +1059,16 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
       <InstallShareModal isOpen={installShareOpen} onClose={() => setInstallShareOpen(false)} />
 
       {/* Manage Dock Modal */}
-      {manageDockOpen && (
-        <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setManageDockOpen(false)}>
-          <div className="modal-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="section-header">
-              <strong>{t('desk.manageDock')}</strong>
-              <button type="button" className="icon-btn" onClick={() => setManageDockOpen(false)}>
-                <X size={16} />
-              </button>
-            </div>
-            <div className="stack-sm">
-              {permittedModules.map((m) => {
-                const enabled = (prefs.dockModules || []).includes(m.id);
-                return (
-                  <label key={m.id} className="child-row-card row-between" style={{ cursor: 'pointer' }}>
-                    <span style={{ fontWeight: 600 }}>{translateErpLabel(m.label, i18n.language)}</span>
-                    <input
-                      type="checkbox"
-                      checked={enabled}
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        setAllPrefs((prev) => ({
-                          ...prev,
-                          dockModules: checked
-                            ? [...new Set([...(prev.dockModules || []), m.id])]
-                            : (prev.dockModules || []).filter((id) => id !== m.id),
-                        }));
-                      }}
-                      style={{ width: 18, height: 18 }}
-                    />
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
+      <ManageDockModal
+        isOpen={manageDockOpen}
+        onClose={() => setManageDockOpen(false)}
+        appGroupKey={activeAppGroup}
+        appLabel={activeAppGroup === 'framework' ? t('desk.frameworkApp') : 'Akuren ERP'}
+        appGroupModules={activeGroupModules}
+        allAvailableModules={permittedModules}
+        iconMap={ICON_MAP}
+        canManageEveryone={canEditUsers(permissions)}
+      />
 
       {/* Notifications Modal */}
       {notifOpen && (

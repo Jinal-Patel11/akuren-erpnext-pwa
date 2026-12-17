@@ -5,17 +5,20 @@ import { Bell, Box, Search } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import GlobalSearchModal from '../components/GlobalSearchModal';
 import MySettingsModal from '../components/MySettingsModal';
+import ManageDockModal from '../components/ManageDockModal';
+import UserAvatarMenu from '../components/UserAvatarMenu';
 import { AkurenLogoMark } from '../components/AkurenLoader';
-import { getPermittedModules, getUserAbbr } from '../api/permissions';
+import { canEditUsers, getPermittedModules, getUserAbbr } from '../api/permissions';
 import { ERP_MODULES } from '../config/erpModules';
 
 export default function AllAppsPage() {
   const { t } = useTranslation();
-  const { user, permissions } = useAuth();
+  const { user, permissions, signOut } = useAuth();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchGlobalMode, setSearchGlobalMode] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [manageDockOpen, setManageDockOpen] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e) => {
@@ -81,14 +84,18 @@ export default function AllAppsPage() {
           <button type="button" className="icon-btn" onClick={() => navigate('/')} title={t('nav.home')}>
             <Bell size={16} />
           </button>
-          <button
-            type="button"
-            className="avatar-circle"
-            onClick={() => setSettingsOpen(true)}
-            title={t('desk.mySettings')}
-          >
-            {initialChar}
-          </button>
+          <UserAvatarMenu
+            initialChar={initialChar}
+            userLabel={user?.full_name || user?.name || 'Account'}
+            wrapperClassName="mobile-user-wrap"
+            popoverClassName="mobile-user-popover"
+            onOpenSettings={() => setSettingsOpen(true)}
+            onOpenManageDock={() => setManageDockOpen(true)}
+            onLogout={async () => {
+              await signOut();
+              navigate('/login', { replace: true });
+            }}
+          />
         </div>
       </header>
 
@@ -177,6 +184,15 @@ export default function AllAppsPage() {
         }}
       />
       <MySettingsModal isOpen={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <ManageDockModal
+        isOpen={manageDockOpen}
+        onClose={() => setManageDockOpen(false)}
+        appGroupKey="erpnext"
+        appLabel="Akuren ERP"
+        appGroupModules={erpMods}
+        allAvailableModules={permittedMods}
+        canManageEveryone={canEditUsers(permissions)}
+      />
     </div>
   );
 }

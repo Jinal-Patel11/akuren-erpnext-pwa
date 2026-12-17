@@ -1467,6 +1467,18 @@ textarea {
   z-index: 90;
 }
 
+.mobile-user-wrap {
+  position: relative;
+}
+
+.mobile-user-popover {
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  min-width: 196px;
+  z-index: 95;
+}
+
 .popover-item {
   width: 100%;
   display: flex;
@@ -3759,4 +3771,262 @@ textarea {
 
 .flb-clear-all-btn:hover {
   color: var(--text-primary);
+}
+
+/* =========================================================
+   Manage Dock Modal (Frappe v16 Desktop & Mobile)
+   ========================================================= */
+.mdock-sheet {
+  width: 100%;
+  max-width: 860px;
+  max-height: 92svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-card);
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  box-shadow: var(--shadow-modal);
+  overflow: hidden;
+}
+
+.mdock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.mdock-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.mdock-scope-pill {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.mdock-scope-pill.active {
+  background: var(--akuren-maroon-tint);
+  border-color: rgba(156, 47, 42, 0.35);
+  color: var(--akuren-maroon);
+  font-weight: 600;
+}
+
+.mdock-body {
+  padding: 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+
+.mdock-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+}
+
+@media (min-width: 680px) {
+  .mdock-grid {
+    grid-template-columns: 1.05fr 1fr;
+    gap: 18px;
+  }
+}
+
+.mdock-col-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.mdock-col-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mdock-col-links {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mdock-text-btn {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  border-radius: 5px;
+}
+
+.mdock-text-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.mdock-text-btn.strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.mdock-col-sub {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+}
+
+.mdock-entries-box {
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  padding: 6px;
+  max-height: 260px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--bg-card);
+}
+
+@media (min-width: 680px) {
+  .mdock-entries-box {
+    max-height: 360px;
+  }
+}
+
+.mdock-entry-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card);
+  font-size: 13.5px;
+  color: var(--text-primary);
+  user-select: none;
+}
+
+.mdock-entry-row.is-off {
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+}
+
+.mdock-entry-row.is-dragging {
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.mdock-drag-grip {
+  color: var(--text-muted);
+  cursor: grab;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.mdock-ships-off {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(100, 116, 139, 0.12);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.mdock-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.mdock-eye-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.mdock-eye-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.mdock-move-btn {
+  display: inline-flex;
+}
+
+@media (min-width: 768px) {
+  .mdock-move-btn {
+    display: none;
+  }
+}
+
+.mdock-add-drawer {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 8px;
+  margin-bottom: 8px;
+  background: var(--bg-subtle);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.mdock-preview-box {
+  background: var(--bg-subtle);
+  border-radius: 10px;
+  padding: 12px 14px;
+  min-height: 180px;
+  max-height: 260px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+@media (min-width: 680px) {
+  .mdock-preview-box {
+    min-height: 360px;
+    max-height: 360px;
+  }
+}
+
+.mdock-preview-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13.5px;
+  color: var(--text-secondary);
+}
+
+.mdock-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding: 12px 18px;
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
 }
