@@ -4388,7 +4388,9 @@ textarea {
 }
 
 .dlv-switcher-popover {
-  min-width: 195px;
+  min-width: 190px;
+  left: 0;
+  right: auto;
 }
 
 .dlv-more-popover {
@@ -4426,6 +4428,10 @@ textarea {
   text-align: left;
   cursor: pointer;
   text-decoration: none;
+}
+
+.dlv-subitem {
+  justify-content: flex-start;
 }
 
 .dlv-menu-row:hover,
@@ -4467,8 +4473,9 @@ textarea {
 .dlv-submenu {
   position: absolute;
   top: -6px;
-  right: calc(100% + 6px);
-  min-width: 230px;
+  left: calc(100% + 4px);
+  right: auto;
+  min-width: 215px;
   max-height: 320px;
   overflow-y: auto;
   background: var(--bg-card);
@@ -4515,8 +4522,15 @@ textarea {
     max-width: calc(100vw - 24px);
   }
 
+  .dlv-switcher-popover {
+    left: 0;
+    right: auto;
+  }
+
   .dlv-submenu {
     position: static;
+    left: auto;
+    right: auto;
     min-width: 0;
     margin: 4px 0 4px 14px;
     box-shadow: none;

@@ -62,7 +62,7 @@ export function ListViewSwitcherMenu({
   const { t, i18n } = useTranslation();
   const rootRef = useRef(null);
   const [open, setOpen] = useState(false);
-  const [submenu, setSubmenu] = useState('list'); // 'list' | 'report' | 'kanban' | null
+  const [submenu, setSubmenu] = useState(null); // 'list' | 'report' | 'kanban' | null
   const [layouts, setLayouts] = useState([]);
   const [reports, setReports] = useState([]);
   const [boards, setBoards] = useState([]);
@@ -70,6 +70,7 @@ export function ListViewSwitcherMenu({
 
   useEffect(() => {
     setOpen(false);
+    setSubmenu(null);
     setLoadedFor('');
   }, [doctype]);
 
@@ -97,6 +98,7 @@ export function ListViewSwitcherMenu({
     function handleOutside(e) {
       if (rootRef.current && !rootRef.current.contains(e.target)) {
         setOpen(false);
+        setSubmenu(null);
       }
     }
     document.addEventListener('mousedown', handleOutside);
@@ -124,12 +126,27 @@ export function ListViewSwitcherMenu({
 
   const CurrentIcon = currentMeta.Icon;
 
+  const handleRowTap = (key) => {
+    const isTouchOnly =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(hover: none)').matches;
+    if (isTouchOnly) {
+      setSubmenu((s) => (s === key ? null : key));
+    } else {
+      setSubmenu(key);
+    }
+  };
+
   return (
     <div className="dlv-dropdown-wrap" ref={rootRef}>
       <button
         type="button"
         className="dlv-switcher-btn"
-        onClick={() => setOpen((v) => !v)}
+        onClick={() => {
+          setSubmenu(null);
+          setOpen((v) => !v);
+        }}
         aria-expanded={open}
       >
         <CurrentIcon size={14} />
@@ -138,11 +155,14 @@ export function ListViewSwitcherMenu({
       </button>
 
       {open && (
-        <div className="dlv-popover dlv-switcher-popover">
+        <div
+          className="dlv-popover dlv-switcher-popover"
+          onMouseLeave={() => setSubmenu(null)}
+        >
           <div
             className={`dlv-menu-row ${viewMode === 'list' ? 'active' : ''}`}
             onMouseEnter={() => setSubmenu('list')}
-            onClick={() => setSubmenu((s) => (s === 'list' ? null : 'list'))}
+            onClick={() => handleRowTap('list')}
           >
             <span className="dlv-menu-left">
               <List size={14} />
@@ -212,7 +232,7 @@ export function ListViewSwitcherMenu({
           <div
             className={`dlv-menu-row ${viewMode === 'report' ? 'active' : ''}`}
             onMouseEnter={() => setSubmenu('report')}
-            onClick={() => setSubmenu((s) => (s === 'report' ? null : 'report'))}
+            onClick={() => handleRowTap('report')}
           >
             <span className="dlv-menu-left">
               <Table2 size={14} />
@@ -272,7 +292,7 @@ export function ListViewSwitcherMenu({
           <div
             className={`dlv-menu-row ${viewMode === 'kanban' ? 'active' : ''}`}
             onMouseEnter={() => setSubmenu('kanban')}
-            onClick={() => setSubmenu((s) => (s === 'kanban' ? null : 'kanban'))}
+            onClick={() => handleRowTap('kanban')}
           >
             <span className="dlv-menu-left">
               <Kanban size={14} />
@@ -355,6 +375,7 @@ export function ListMoreActionsMenu({
     function handleOutside(e) {
       if (rootRef.current && !rootRef.current.contains(e.target)) {
         setOpen(false);
+        setSubmenu(null);
       }
     }
     document.addEventListener('mousedown', handleOutside);
