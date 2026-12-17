@@ -270,7 +270,7 @@ export default function DocListPage() {
   }
 
   return (
-    <AppShell title={dtLabel} subtitle={translateErpLabel(meta?.module || 'Akuren ERP', i18n.language)}>
+    <AppShell title={dtLabel}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber doclist-top-card">
           <div className="row-between doclist-header-row" style={{ marginBottom: 8 }}>

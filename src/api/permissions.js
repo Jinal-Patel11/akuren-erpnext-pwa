@@ -570,7 +570,7 @@ function mapFrappeSidebarItem(item, moduleDef, permissions) {
   }
 
   if (linkType === 'Dashboard') {
-    return { label, route: '/', icon: mappedIcon || 'LayoutDashboard' };
+    return { label, route: '/dashboard', icon: mappedIcon || 'LayoutDashboard' };
   }
 
   if (linkType === 'Report') {

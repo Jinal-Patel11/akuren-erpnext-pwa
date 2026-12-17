@@ -514,8 +514,13 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
     return groupRenderedBlocks(blocks);
   }, [data]);
 
+  const homeSubtitle =
+    rawTitle && fallbackMod?.label && rawTitle.toLowerCase() === fallbackMod.label.toLowerCase()
+      ? translateErpLabel('Home', i18n.language)
+      : undefined;
+
   return (
-    <AppShell title={title} activeModule={activeModuleId}>
+    <AppShell title={title} subtitle={homeSubtitle} activeModule={activeModuleId}>
       <div className="ws-page">
         {error && <div className="banner banner-danger">{error}</div>}
 

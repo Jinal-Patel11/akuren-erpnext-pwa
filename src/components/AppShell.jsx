@@ -118,7 +118,7 @@ let lastGlobalSyncAt = Date.now();
 function itemMatchesPath(item, pathname, fullUrl) {
   if (!item?.route) return false;
   const route = decodeURIComponent(item.route);
-  if (fullUrl === route || pathname === route) return true;
+  if (fullUrl === route || pathname === route || pathname === route.split('?')[0]) return true;
   if (route === '/parts' && (pathname === '/parts' || pathname.startsWith('/parts/'))) return true;
   if (
     item.doctype &&
@@ -380,7 +380,14 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     const storedId = sessionStorage.getItem(ACTIVE_MODULE_KEY);
     if (storedId) {
       const storedMod = allowedList.find((m) => m.id === storedId);
-      if (storedMod && (p === '/' || moduleContainsPath(storedMod, p, currentUrl))) {
+      const resolvedStored = storedMod ? resolveModuleWithPermissions(storedMod, permissions) : null;
+      if (
+        storedMod &&
+        (p === '/' ||
+          p === '/dashboard' ||
+          moduleContainsPath(resolvedStored, p, currentUrl) ||
+          moduleContainsPath(storedMod, p, currentUrl))
+      ) {
         return storedMod.id;
       }
     }
@@ -390,7 +397,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
 
     const matchedMod = allowedList.find((mod) => moduleContainsPath(mod, p, currentUrl));
     return matchedMod?.id || fallbackId;
-  }, [activeModule, currentPathname, currentUrl, permittedModules]);
+  }, [activeModule, currentPathname, currentUrl, permittedModules, permissions]);
 
   const rawCurrentModuleObj = useMemo(
     () =>
@@ -503,6 +510,12 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
       </button>
     );
   };
+
+  const isOnHomeView =
+    currentPathname === '/' ||
+    (currentModuleObj?.route && currentPathname === decodeURIComponent(currentModuleObj.route)) ||
+    currentPathname === '/desk' ||
+    currentPathname === '/desk/home';
 
   return (
     <div className="desk-layout">
@@ -860,7 +873,11 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
                 {translateErpLabel(title || currentModuleObj.label, i18n.language)}
               </h1>
               <div className="header-subtitle">
-                {subtitle || company?.company_name || user?.full_name || t('app.title')}
+                {subtitle ||
+                  translateErpLabel(currentModuleObj.label, i18n.language) ||
+                  company?.company_name ||
+                  user?.full_name ||
+                  t('app.title')}
               </div>
             </div>
           </div>
@@ -962,7 +979,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
       <nav className="bottom-nav mobile-only" aria-label="Mobile Navigation">
         <button
           type="button"
-          className={`bottom-nav-item ${isActiveNav('/') ? 'active' : ''}`}
+          className={`bottom-nav-item ${isOnHomeView ? 'active' : ''}`}
           onClick={() => navigate('/')}
         >
           <Home size={19} />
@@ -1008,7 +1025,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
           type="button"
           className={`bottom-nav-item ${
             isActiveNav('/module') ||
-            isActiveNav('/desk') ||
+            (isActiveNav('/desk') && !isOnHomeView) ||
             isActiveNav('/more') ||
             isActiveNav('/settings') ||
             isActiveNav('/reports')

@@ -276,7 +276,6 @@ export default function QueryReportPage() {
   return (
     <AppShell
       title={translatedReportName}
-      subtitle={translateErpLabel(meta?.module || meta?.ref_doctype || '', i18n.language) || t('queryReport.subtitle')}
       showBack
     >
       <div className="stack-md">

@@ -130,7 +130,7 @@ export default function DashboardPage() {
   ].filter(Boolean);
 
   return (
-    <AppShell title={t('dashboard.title')} activeModule="home">
+    <AppShell title={translateErpLabel('Dashboard', i18n.language)} activeModule="home">
       <div className="stack-md">
         {error && <div className="banner banner-danger">{error}</div>}
 

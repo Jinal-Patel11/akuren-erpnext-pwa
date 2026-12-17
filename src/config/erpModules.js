@@ -8,7 +8,7 @@ export const ERP_MODULES = [
     description: 'Customers, Quotations, Sales Orders, Reports, Items, POS & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/selling', icon: 'Home' },
-      { label: 'Dashboard', route: '/', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
       { label: 'Customer', route: '/doctype/Customer', doctype: 'Customer', icon: 'Users' },
       { label: 'Quotation', route: '/doctype/Quotation', doctype: 'Quotation', icon: 'FileText' },
       { label: 'Sales Order', route: '/doctype/Sales%20Order', doctype: 'Sales Order', icon: 'ShoppingCart' },
@@ -157,7 +157,7 @@ export const ERP_MODULES = [
     description: 'Chart of Accounts, Invoices, Payments, Reports, Banking, Taxes & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/accounting', icon: 'Home' },
-      { label: 'Dashboard', route: '/', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
       { label: 'Chart of Accounts', route: '/doctype/Account', doctype: 'Account', icon: 'Landmark' },
       { label: 'Sales Invoice', route: '/doctype/Sales%20Invoice', doctype: 'Sales Invoice', icon: 'Receipt' },
       { label: 'Purchase Invoice', route: '/doctype/Purchase%20Invoice', doctype: 'Purchase Invoice', icon: 'Receipt' },
@@ -245,7 +245,7 @@ export const ERP_MODULES = [
     description: 'Suppliers, Material Requests, RFQs, Purchase Orders, Reports & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/buying', icon: 'Home' },
-      { label: 'Dashboard', route: '/', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
       { label: 'Supplier', route: '/doctype/Supplier', doctype: 'Supplier', icon: 'Truck' },
       { label: 'Material Request', route: '/doctype/Material%20Request', doctype: 'Material Request', icon: 'FileText' },
       { label: 'Request for Quotation', route: '/doctype/Request%20for%20Quotation', doctype: 'Request for Quotation', icon: 'FileText' },
@@ -299,7 +299,7 @@ export const ERP_MODULES = [
     description: 'Items, Warehouses, Stock Entry, Reconciliation, Reports, Tools & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/stock', icon: 'Home' },
-      { label: 'Dashboard', route: '/', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
       { label: 'Item', route: '/parts', doctype: 'Item', icon: 'Package' },
       { label: 'Warehouse', route: '/warehouses', doctype: 'Warehouse', icon: 'Boxes' },
       { label: 'Material Request', route: '/doctype/Material%20Request', doctype: 'Material Request', icon: 'FileText' },
@@ -369,7 +369,7 @@ export const ERP_MODULES = [
     description: 'BOM Creator, BOM, Production Plan, Work Order, Job Card, Subcontracting & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/manufacturing', icon: 'Home' },
-      { label: 'Dashboard', route: '/', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
       { label: 'BOM Creator', route: '/doctype/BOM%20Creator', doctype: 'BOM Creator', icon: 'GitBranch' },
       { label: 'BOM', route: '/doctype/BOM', doctype: 'BOM', icon: 'FileText' },
       { label: 'Production Plan', route: '/doctype/Production%20Plan', doctype: 'Production Plan', icon: 'Calendar' },
@@ -437,7 +437,7 @@ export const ERP_MODULES = [
     description: 'Project, Task, Timesheet, Reports & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/projects', icon: 'Home' },
-      { label: 'Dashboard', route: '/', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
       { label: 'Project', route: '/doctype/Project', doctype: 'Project', icon: 'FolderKanban' },
       { label: 'Task', route: '/doctype/Task', doctype: 'Task', icon: 'ClipboardCheck' },
       { label: 'Timesheet', route: '/doctype/Timesheet', doctype: 'Timesheet', icon: 'Clock' },
@@ -480,7 +480,7 @@ export const ERP_MODULES = [
     description: 'Asset, Depreciation Schedule, Maintenance, Value Changes & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/assets', icon: 'Home' },
-      { label: 'Dashboard', route: '/', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
       { label: 'Asset', route: '/doctype/Asset', doctype: 'Asset', icon: 'Building2' },
       { label: 'Depreciation Schedule', route: '/doctype/Asset%20Depreciation%20Schedule', doctype: 'Asset Depreciation Schedule', icon: 'TrendingDown' },
       { label: 'Asset Movement', route: '/doctype/Asset%20Movement', doctype: 'Asset Movement', icon: 'ArrowLeftRight' },

@@ -468,8 +468,8 @@ export default function DocFormPage({ isSingleMode = false }) {
 
   return (
     <AppShell
-      title={isSingle ? doctype : isNew ? `New ${doctype}` : doc.name || doctype}
-      subtitle={localizedDoctype}
+      title={isSingle ? localizedDoctype : isNew ? `New ${doctype}` : doc.name || localizedDoctype}
+      subtitle={isSingle ? undefined : localizedDoctype}
       showBack
     >
       {loading ? (
