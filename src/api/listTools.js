@@ -367,6 +367,8 @@ export async function createAndPreviewImport({
   importType = 'Insert New Records',
   muteEmails = true,
   file = null,
+  fileUrl: presetFileUrl = '',
+  isPrivate = true,
   googleSheetsUrl = '',
 }) {
   const di = await saveDoc(
@@ -375,15 +377,16 @@ export async function createAndPreviewImport({
       reference_doctype: doctype,
       import_type: importType,
       mute_emails: muteEmails ? 1 : 0,
+      ...(presetFileUrl ? { import_file: presetFileUrl } : {}),
       ...(googleSheetsUrl ? { google_sheets_url: googleSheetsUrl.trim() } : {}),
     },
     { isNew: true }
   );
 
-  let fileUrl = '';
+  let fileUrl = presetFileUrl || '';
   let currentDi = di;
   if (file) {
-    const uploaded = await uploadDocFile('Data Import', di.name, file, true);
+    const uploaded = await uploadDocFile('Data Import', di.name, file, Boolean(isPrivate));
     fileUrl = uploaded?.file_url || '';
     if (fileUrl) {
       currentDi = await saveDoc('Data Import', {
@@ -567,4 +570,51 @@ export async function fetchPrintMetadata(doctype) {
 
   const pfOptions = ['Standard', ...printFormats.map((p) => p.name).filter((n) => n !== 'Standard')];
   return { letterHeads: lhOptions, printFormats: pfOptions };
+}
+
+export async function fetchFilesInFolder(folder = 'Home', start = 0, pageLength = 40) {
+  try {
+    const res = await apiRequest('/api/method/frappe.core.api.file.get_files_in_folder', {
+      method: 'POST',
+      body: { folder, start, page_length: pageLength },
+    });
+    const payload = res?.message || {};
+    const files = Array.isArray(payload.files) ? payload.files : [];
+    files.sort((a, b) => {
+      if (a.is_folder && !b.is_folder) return -1;
+      if (!a.is_folder && b.is_folder) return 1;
+      return String(a.file_name || a.name).localeCompare(String(b.file_name || b.name));
+    });
+    return { files, hasMore: Boolean(payload.has_more) };
+  } catch {
+    const fallback = await listDocs('File', {
+      fields: ['name', 'file_name', 'file_url', 'is_folder', 'folder', 'is_private', 'modified'],
+      filters: [['folder', '=', folder]],
+      limit: pageLength,
+      orderBy: 'is_folder desc, modified desc',
+    }).catch(() => []);
+    return { files: fallback, hasMore: false };
+  }
+}
+
+export async function searchLibraryFiles(text) {
+  const q = String(text || '').trim();
+  if (!q) return [];
+  try {
+    const res = await apiRequest('/api/method/frappe.core.api.file.get_files_by_search_text', {
+      method: 'POST',
+      body: { text: q },
+    });
+    return Array.isArray(res?.message) ? res.message : [];
+  } catch {
+    return listDocs('File', {
+      fields: ['name', 'file_name', 'file_url', 'is_folder', 'folder', 'is_private'],
+      filters: [
+        ['is_folder', '=', 0],
+        ['file_name', 'like', `%${q}%`],
+      ],
+      limit: 40,
+      orderBy: 'modified desc',
+    }).catch(() => []);
+  }
 }

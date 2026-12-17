@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
@@ -19,6 +19,7 @@ import {
   fetchDataImportLogs,
   startDataImport,
 } from '../api/listTools';
+import FrappeFileUploaderModal from './FrappeFileUploaderModal';
 import { translateErpLabel } from '../utils/erpLabels';
 
 const STEPS = ['config', 'preview', 'fix', 'import'];
@@ -26,14 +27,15 @@ const STEPS = ['config', 'preview', 'fix', 'import'];
 export default function DataImportModal({ doctype, onClose, onImported }) {
   const { t, i18n } = useTranslation();
   const dtLabel = translateErpLabel(doctype, i18n.language);
-  const fileInputRef = useRef(null);
 
   const [expanded, setExpanded] = useState(false);
   const [stepIndex, setStepIndex] = useState(0);
   const [dontSendEmails, setDontSendEmails] = useState(true);
   const [importType, setImportType] = useState('Insert New Records');
   const [uploadTab, setUploadTab] = useState('file'); // 'file' | 'gsheet'
-  const [selectedFile, setSelectedFile] = useState(null);
+  const [selectedUploadMeta, setSelectedUploadMeta] = useState(null);
+  const [uploaderOpen, setUploaderOpen] = useState(false);
+  const [droppedInitialFile, setDroppedInitialFile] = useState(null);
   const [googleSheetUrl, setGoogleSheetUrl] = useState('');
   const [dragOver, setDragOver] = useState(false);
 
@@ -59,7 +61,7 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
   }
 
   async function handleNextFromConfig() {
-    if (uploadTab === 'file' && !selectedFile) {
+    if (uploadTab === 'file' && !selectedUploadMeta) {
       setError(t('listTools.selectImportFile'));
       return;
     }
@@ -75,7 +77,9 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
         doctype,
         importType,
         muteEmails: dontSendEmails,
-        file: uploadTab === 'file' ? selectedFile : null,
+        file: uploadTab === 'file' ? selectedUploadMeta?.file || null : null,
+        fileUrl: uploadTab === 'file' ? selectedUploadMeta?.fileUrl || '' : '',
+        isPrivate: selectedUploadMeta?.isPrivate ?? true,
         googleSheetsUrl: uploadTab === 'gsheet' ? googleSheetUrl.trim() : '',
       });
       setDataImportDoc(dataImport);
@@ -253,7 +257,10 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
                 {uploadTab === 'file' ? (
                   <div
                     className={`diw-dropzone ${dragOver ? 'dragover' : ''}`}
-                    onClick={() => fileInputRef.current?.click()}
+                    onClick={() => {
+                      setDroppedInitialFile(null);
+                      setUploaderOpen(true);
+                    }}
                     onDragOver={(e) => {
                       e.preventDefault();
                       setDragOver(true);
@@ -264,32 +271,45 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
                       setDragOver(false);
                       const f = e.dataTransfer?.files?.[0];
                       if (f) {
-                        setSelectedFile(f);
-                        setError('');
+                        setDroppedInitialFile(f);
+                        setUploaderOpen(true);
                       }
                     }}
                   >
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept=".csv,.xlsx,.xls"
-                      style={{ display: 'none' }}
-                      onChange={(e) => {
-                        const f = e.target.files?.[0];
-                        if (f) {
-                          setSelectedFile(f);
-                          setError('');
-                        }
-                      }}
-                    />
-                    <FileSpreadsheet size={24} style={{ color: 'var(--text-muted)' }} />
-                    {selectedFile ? (
-                      <div className="diw-selected-file">
-                        <strong>{selectedFile.name}</strong>
-                        <span>({Math.max(1, Math.round(selectedFile.size / 1024))} KB)</span>
+                    <Upload size={22} style={{ color: 'var(--text-muted)' }} />
+                    {selectedUploadMeta ? (
+                      <div className="diw-selected-file-row">
+                        <div className="diw-selected-file">
+                          <FileSpreadsheet size={16} style={{ color: 'var(--text-muted)' }} />
+                          <strong>{selectedUploadMeta.fileName}</strong>
+                          {selectedUploadMeta.file?.size ? (
+                            <span>
+                              ({Math.max(1, Math.round(selectedUploadMeta.file.size / 1024))} KB)
+                            </span>
+                          ) : null}
+                          <span className="badge badge-neutral" style={{ fontSize: 11 }}>
+                            {selectedUploadMeta.isPrivate
+                              ? t('listTools.privateLabel')
+                              : t('listTools.publicLabel')}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="qe-close-btn"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setSelectedUploadMeta(null);
+                          }}
+                          title={t('common.delete')}
+                        >
+                          <X size={14} />
+                        </button>
                       </div>
                     ) : (
-                      <div className="diw-dropzone-text">{t('listTools.dropOrBrowseFile')}</div>
+                      <>
+                        <div className="diw-dropzone-text">{t('listTools.dropOrBrowseFile')}</div>
+                        <div className="diw-dropzone-sub">{t('listTools.uploadHintCsvXlsx')}</div>
+                      </>
                     )}
                   </div>
                 ) : (
@@ -451,6 +471,24 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
           </div>
         </div>
       </div>
+
+      {uploaderOpen && (
+        <FrappeFileUploaderModal
+          initialFile={droppedInitialFile}
+          accept=".csv,.xlsx,.xls"
+          restrictionsText={t('listTools.uploadHintCsvXlsx')}
+          onClose={() => {
+            setUploaderOpen(false);
+            setDroppedInitialFile(null);
+          }}
+          onSelectResult={(result) => {
+            setSelectedUploadMeta(result);
+            setUploaderOpen(false);
+            setDroppedInitialFile(null);
+            setError('');
+          }}
+        />
+      )}
     </div>
   );
 }
