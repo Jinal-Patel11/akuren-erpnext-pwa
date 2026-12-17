@@ -317,6 +317,33 @@ export async function fetchKanbanColumnDocs(doctype, { fieldName, filters = [], 
   return listDocs(doctype, { fields, filters, limit, orderBy: 'modified desc' });
 }
 
+export async function fetchImportFieldsSchema(doctype) {
+  if (!doctype) return null;
+  try {
+    const res = await apiRequest('/api/method/frappe.core.doctype.data_import.data_import.get_import_fields', {
+      params: { doctype },
+    });
+    return res?.message || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function fetchExportRecordCount(doctype, filters = null) {
+  try {
+    const res = await apiRequest('/api/method/frappe.core.doctype.data_import.data_import.get_export_count', {
+      method: 'POST',
+      body: {
+        doctype,
+        filters: filters || undefined,
+      },
+    });
+    return Number(res?.message ?? 0);
+  } catch {
+    return getDocCount(doctype, Array.isArray(filters) ? filters : []);
+  }
+}
+
 export async function downloadImportTemplate(
   doctype,
   { exportRecords = 'blank_template', fileType = 'CSV', exportFields, exportFilters } = {}
@@ -326,10 +353,8 @@ export async function downloadImportTemplate(
   body.set('doctype', doctype);
   body.set('export_records', exportRecords);
   body.set('file_type', fileType);
-  if (exportFields) {
-    body.set('export_fields', JSON.stringify(exportFields));
-  }
-  if (exportFilters) {
+  body.set('export_fields', JSON.stringify(exportFields || { [doctype]: ['name'] }));
+  if (exportFilters && Array.isArray(exportFilters) && exportFilters.length > 0) {
     body.set('export_filters', JSON.stringify(exportFilters));
   }
 
@@ -347,7 +372,14 @@ export async function downloadImportTemplate(
   );
 
   if (!res.ok) {
-    throw new Error(`Template download failed (${res.status})`);
+    let serverMsg = `Template download failed (${res.status})`;
+    try {
+      const errJson = await res.clone().json();
+      if (errJson?.exception) serverMsg = errJson.exception;
+    } catch {
+      // Ignore non-JSON error body
+    }
+    throw new Error(serverMsg);
   }
 
   const blob = await res.blob();

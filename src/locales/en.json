@@ -725,6 +725,22 @@
     "cameraNotSupported": "Camera preview is not supported in this browser.",
     "cameraUnavailable": "Unable to access camera. Check camera permission.",
     "enterWebLinkError": "Please enter a valid web link URL.",
-    "selectLibraryFileError": "Please select a file from the library."
+    "selectLibraryFileError": "Please select a file from the library.",
+    "exportDataTitle": "Export Data",
+    "exportTypeLabel": "Export Type",
+    "exportAllRecords": "All Records",
+    "exportFilteredRecords": "Filtered Records",
+    "export5Records": "5 Records",
+    "exportBlankTemplate": "Blank Template",
+    "noRecordsWillBeExported": "No records will be exported",
+    "oneRecordWillBeExported": "1 record will be exported",
+    "nRecordsWillBeExported": "{{count}} records will be exported",
+    "searchFieldsPlaceholder": "Search",
+    "selectFieldsToInsert": "SELECT FIELDS TO INSERT",
+    "selectFieldsToUpdate": "SELECT FIELDS TO UPDATE",
+    "unselectAll": "Unselect All",
+    "selectAtLeastOneField": "Please select at least one field to export.",
+    "exportBtn": "Export",
+    "exportNRecords": "Export {{count}} records"
   }
 }

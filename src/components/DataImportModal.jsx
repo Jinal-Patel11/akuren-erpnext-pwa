@@ -15,10 +15,10 @@ import {
 } from 'lucide-react';
 import {
   createAndPreviewImport,
-  downloadImportTemplate,
   fetchDataImportLogs,
   startDataImport,
 } from '../api/listTools';
+import ExportDataModal from './ExportDataModal';
 import FrappeFileUploaderModal from './FrappeFileUploaderModal';
 import { translateErpLabel } from '../utils/erpLabels';
 
@@ -35,30 +35,18 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
   const [uploadTab, setUploadTab] = useState('file'); // 'file' | 'gsheet'
   const [selectedUploadMeta, setSelectedUploadMeta] = useState(null);
   const [uploaderOpen, setUploaderOpen] = useState(false);
+  const [exportModalOpen, setExportModalOpen] = useState(false);
   const [droppedInitialFile, setDroppedInitialFile] = useState(null);
   const [googleSheetUrl, setGoogleSheetUrl] = useState('');
   const [dragOver, setDragOver] = useState(false);
 
   const [busy, setBusy] = useState(false);
-  const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState('');
 
   const [dataImportDoc, setDataImportDoc] = useState(null);
   const [previewData, setPreviewData] = useState(null);
   const [importStatus, setImportStatus] = useState(null);
   const [importLogs, setImportLogs] = useState([]);
-
-  async function handleDownloadTemplate(fileType = 'CSV') {
-    setDownloading(true);
-    setError('');
-    try {
-      await downloadImportTemplate(doctype, { exportRecords: 'blank_template', fileType });
-    } catch (err) {
-      setError(err.message || t('listTools.templateDownloadFailed'));
-    } finally {
-      setDownloading(false);
-    }
-  }
 
   async function handleNextFromConfig() {
     if (uploadTab === 'file' && !selectedUploadMeta) {
@@ -221,11 +209,13 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
                   <button
                     type="button"
                     className="btn btn-outline btn-sm diw-download-btn"
-                    onClick={() => handleDownloadTemplate('CSV')}
-                    disabled={downloading}
+                    onClick={() => {
+                      setError('');
+                      setExportModalOpen(true);
+                    }}
                   >
                     <Download size={14} />
-                    {downloading ? t('common.loading') : t('listTools.downloadTemplate')}
+                    {t('listTools.downloadTemplate')}
                   </button>
                 </div>
 
@@ -487,6 +477,13 @@ export default function DataImportModal({ doctype, onClose, onImported }) {
             setDroppedInitialFile(null);
             setError('');
           }}
+        />
+      )}
+      {exportModalOpen && (
+        <ExportDataModal
+          doctype={doctype}
+          importType={importType}
+          onClose={() => setExportModalOpen(false)}
         />
       )}
     </div>

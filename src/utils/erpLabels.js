@@ -1149,6 +1149,15 @@ const ERP_TERM_TRANSLATIONS = {
   'Customer Credit Balance': { gu: 'ગ્રાહક ક્રેડિટ બેલેન્સ', hi: 'ग्राहक क्रेडिट बैलेंस' },
   'Customer-wise Item Price': { gu: 'ગ્રાહક મુજબ આઇટમ કિંમત', hi: 'ग्राहक-वार आइटम मूल्य' },
   'Customers Without Any Sales Transactions': { gu: 'વેચાણ વ્યવહાર વિનાના ગ્રાહકો', hi: 'बिना किसी बिक्री लेनदेन वाले ग्राहक' },
+  'Default Accounts': { gu: 'ડિફોલ્ટ ખાતા', hi: 'डिफ़ॉल्ट खाते' },
+  'Credit & Overdue Limits': { gu: 'ક્રેડિટ અને બાકી મર્યાદા', hi: 'क्रेडिट और ओवरड्यू सीमाएँ' },
+  'Allowed to transact with': { gu: 'સાથે વ્યવહાર કરવાની મંજૂરી', hi: 'लेनदेन के लिए अनुमत' },
+  'Allowed Companies': { gu: 'માન્ય કંપનીઓ', hi: 'अनुमत कंपनियाँ' },
+  'Sales Team': { gu: 'સેલ્સ ટીમ', hi: 'सेल्स टीम' },
+  'Customer Portal Users': { gu: 'ગ્રાહક પોર્ટલ વપરાશકર્તાઓ', hi: 'ग्राहक पोर्टल उपयोगकर्ता' },
+  'Supplier Numbers': { gu: 'સપ્લાયર નંબર્સ', hi: 'सप्लायर नंबर' },
+  'Contact': { gu: 'સંપર્ક', hi: 'संपर्क' },
+  'Address': { gu: 'સરનામું', hi: 'पता' },
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

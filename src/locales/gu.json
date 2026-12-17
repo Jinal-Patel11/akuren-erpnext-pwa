@@ -725,6 +725,22 @@
     "cameraNotSupported": "આ બ્રાઉઝરમાં કેમેરા પ્રીવ્યુ સપોર્ટેડ નથી.",
     "cameraUnavailable": "કેમેરા એક્સેસ થઈ શક્યો નથી. પરવાનગી તપાસો.",
     "enterWebLinkError": "કૃપા કરીને માન્ય વેબ લિંક URL દાખલ કરો.",
-    "selectLibraryFileError": "કૃપા કરીને લાઇબ્રેરીમાંથી ફાઇલ પસંદ કરો."
+    "selectLibraryFileError": "કૃપા કરીને લાઇબ્રેરીમાંથી ફાઇલ પસંદ કરો.",
+    "exportDataTitle": "ડેટા એક્સપોર્ટ કરો",
+    "exportTypeLabel": "એક્સપોર્ટ પ્રકાર",
+    "exportAllRecords": "બધા રેકોર્ડ્સ",
+    "exportFilteredRecords": "ફિલ્ટર કરેલ રેકોર્ડ્સ",
+    "export5Records": "5 રેકોર્ડ્સ",
+    "exportBlankTemplate": "ખાલી ટેમ્પલેટ",
+    "noRecordsWillBeExported": "કોઈ રેકોર્ડ એક્સપોર્ટ થશે નહીં",
+    "oneRecordWillBeExported": "1 રેકોર્ડ એક્સપોર્ટ થશે",
+    "nRecordsWillBeExported": "{{count}} રેકોર્ડ્સ એક્સપોર્ટ થશે",
+    "searchFieldsPlaceholder": "શોધો",
+    "selectFieldsToInsert": "ઉમેરવા માટે ફીલ્ડ્સ પસંદ કરો",
+    "selectFieldsToUpdate": "અપડેટ કરવા માટે ફીલ્ડ્સ પસંદ કરો",
+    "unselectAll": "બધા અનસિલેક્ટ કરો",
+    "selectAtLeastOneField": "કૃપા કરીને ઓછામાં ઓછું એક ફીલ્ડ પસંદ કરો.",
+    "exportBtn": "એક્સપોર્ટ",
+    "exportNRecords": "{{count}} રેકોર્ડ્સ એક્સપોર્ટ કરો"
   }
 }
