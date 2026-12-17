@@ -85,12 +85,13 @@ import { triggerLiveSync } from '../hooks/useLiveSync';
 import { usePwaInstall } from '../hooks/usePwaInstall';
 import { ERP_MODULES } from '../config/erpModules';
 import {
-  canEditUsers,
+  canManageDockEveryone,
   canReadDocType,
   getPermittedModules,
   getUserAbbr,
   resolveModuleWithPermissions,
 } from '../api/permissions';
+import { resolveSyncedDockModules } from '../api/dock';
 import { fetchNotifications } from '../api/workspace';
 import { translateErpLabel } from '../utils/erpLabels';
 import GlobalSearchModal from './GlobalSearchModal';
@@ -471,46 +472,18 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     () => permittedModules.find((m) => (m.appGroup || 'erpnext') !== activeAppGroup) || null,
     [permittedModules, activeAppGroup]
   );
-  const dockModules = useMemo(() => {
-    const visibleSet = new Set(prefs.dockModules || []);
-    const groupMap = new Map(activeGroupModules.map((m) => [m.id, m]));
-    const permittedMap = new Map(permittedModules.map((m) => [m.id, m]));
-    const groupOrder = prefs.dockOrderByGroup?.[activeAppGroup];
-    const legacyOrder = activeAppGroup === 'erpnext' ? prefs.dockOrder : [];
-    const savedOrder = Array.isArray(groupOrder) && groupOrder.length > 0
-      ? groupOrder
-      : Array.isArray(legacyOrder) && legacyOrder.length > 0
-        ? legacyOrder
-        : [];
-    const ordered = [];
-    const seen = new Set();
-
-    savedOrder.forEach((id) => {
-      if (!seen.has(id) && visibleSet.has(id)) {
-        const mod = groupMap.get(id) || permittedMap.get(id);
-        if (mod) {
-          seen.add(id);
-          ordered.push(mod);
-        }
-      }
-    });
-
-    activeGroupModules.forEach((m) => {
-      if (!seen.has(m.id) && visibleSet.has(m.id)) {
-        seen.add(m.id);
-        ordered.push(m);
-      }
-    });
-
-    return ordered;
-  }, [
-    activeAppGroup,
-    activeGroupModules,
-    permittedModules,
-    prefs.dockModules,
-    prefs.dockOrder,
-    prefs.dockOrderByGroup,
-  ]);
+  const dockModules = useMemo(
+    () =>
+      resolveSyncedDockModules({
+        appGroupKey: activeAppGroup,
+        erpModules: ERP_MODULES,
+        activeGroupModules,
+        permittedModules,
+        permissions,
+        prefs,
+      }),
+    [activeAppGroup, activeGroupModules, permittedModules, permissions, prefs]
+  );
 
   const renderSidebarLink = (item, nested = false) => {
     if (hiddenRoutes.has(item.route)) return null;
@@ -592,6 +565,10 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
                 title={translateErpLabel(mod.label, i18n.language)}
                 data-tooltip={translateErpLabel(mod.label, i18n.language)}
                 onClick={() => {
+                  if (mod.externalUrl) {
+                    window.open(mod.externalUrl, '_blank', 'noopener,noreferrer');
+                    return;
+                  }
                   sessionStorage.setItem(ACTIVE_MODULE_KEY, mod.id);
                   navigate(mod.route);
                 }}
@@ -731,12 +708,16 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
         {/* Mobile Quick Module Switcher */}
         <div className="mobile-only" style={{ padding: '8px 10px 4px', borderBottom: '1px solid var(--border-color)' }}>
           <div className="chip-row">
-            {activeGroupModules.map((m) => (
+            {dockModules.map((m) => (
               <button
                 key={m.id}
                 type="button"
                 className={`chip ${detectedModuleId === m.id ? 'active' : ''}`}
                 onClick={() => {
+                  if (m.externalUrl) {
+                    window.open(m.externalUrl, '_blank', 'noopener,noreferrer');
+                    return;
+                  }
                   sessionStorage.setItem(ACTIVE_MODULE_KEY, m.id);
                   navigate(m.route);
                 }}
@@ -1067,7 +1048,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
         appGroupModules={activeGroupModules}
         allAvailableModules={permittedModules}
         iconMap={ICON_MAP}
-        canManageEveryone={canEditUsers(permissions)}
+        canManageEveryone={canManageDockEveryone(permissions)}
       />
 
       {/* Notifications Modal */}

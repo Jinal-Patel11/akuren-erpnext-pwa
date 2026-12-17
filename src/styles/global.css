@@ -4030,3 +4030,20 @@ textarea {
   border-top: 1px solid var(--border-color);
   background: var(--bg-card);
 }
+
+.mdock-error {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.mdock-loading {
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 13.5px;
+}

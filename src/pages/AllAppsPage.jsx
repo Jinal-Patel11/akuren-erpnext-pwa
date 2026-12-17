@@ -3,17 +3,20 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Bell, Box, Search } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useUserPreferences } from '../hooks/useUserPreferences';
 import GlobalSearchModal from '../components/GlobalSearchModal';
 import MySettingsModal from '../components/MySettingsModal';
 import ManageDockModal from '../components/ManageDockModal';
 import UserAvatarMenu from '../components/UserAvatarMenu';
 import { AkurenLogoMark } from '../components/AkurenLoader';
-import { canEditUsers, getPermittedModules, getUserAbbr } from '../api/permissions';
+import { canManageDockEveryone, getPermittedModules, getUserAbbr } from '../api/permissions';
+import { resolveSyncedDockModules } from '../api/dock';
 import { ERP_MODULES } from '../config/erpModules';
 
 export default function AllAppsPage() {
   const { t } = useTranslation();
   const { user, permissions, signOut } = useAuth();
+  const { prefs } = useUserPreferences();
   const navigate = useNavigate();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchGlobalMode, setSearchGlobalMode] = useState(false);
@@ -46,7 +49,15 @@ export default function AllAppsPage() {
   const permittedMods = getPermittedModules(ERP_MODULES, permissions);
   const erpMods = permittedMods.filter((m) => (m.appGroup || 'erpnext') === 'erpnext');
   const frameworkMods = permittedMods.filter((m) => m.appGroup === 'framework');
-  const defaultErpRoute = erpMods[0]?.route || permittedMods[0]?.route || '/';
+  const syncedErpDock = resolveSyncedDockModules({
+    appGroupKey: 'erpnext',
+    erpModules: ERP_MODULES,
+    activeGroupModules: erpMods,
+    permittedModules: permittedMods,
+    permissions,
+    prefs,
+  });
+  const defaultErpRoute = syncedErpDock[0]?.route || erpMods[0]?.route || permittedMods[0]?.route || '/';
   const defaultFrameworkRoute = frameworkMods[0]?.route || '/desk/build';
   const canViewBuild =
     !permissions?.loaded ||
@@ -191,7 +202,7 @@ export default function AllAppsPage() {
         appLabel="Akuren ERP"
         appGroupModules={erpMods}
         allAvailableModules={permittedMods}
-        canManageEveryone={canEditUsers(permissions)}
+        canManageEveryone={canManageDockEveryone(permissions)}
       />
     </div>
   );

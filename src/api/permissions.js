@@ -217,7 +217,7 @@ export const DOCTYPE_PWA_ROUTES = {
   'Stock Reconciliation': '/stock/count',
 };
 
-const FRAPPE_ICON_TO_LUCIDE = {
+export const FRAPPE_ICON_TO_LUCIDE = {
   house: 'Home',
   home: 'Home',
   'chart-column': 'LayoutDashboard',
@@ -321,6 +321,7 @@ export function createEmptyPermissions() {
     allowModules: [],
     dockErpnext: [],
     dockFrappe: [],
+    appDocks: {},
     moduleSidebars: {},
     singleTypes: new Set(),
     canRead: new Set(),
@@ -371,6 +372,14 @@ export async function fetchUserPermissions(email) {
   if (boot?.user) {
     const userBoot = boot.user;
     const info = boot.user_info?.[email] || boot.user_info?.[userBoot.name] || {};
+    const appDocks = {};
+    if (Array.isArray(boot.app_data)) {
+      boot.app_data.forEach((appItem) => {
+        if (appItem?.app_name && Array.isArray(appItem.dock)) {
+          appDocks[appItem.app_name] = appItem.dock;
+        }
+      });
+    }
     return {
       loaded: true,
       email: userBoot.name || email,
@@ -379,6 +388,7 @@ export async function fetchUserPermissions(email) {
       allowModules: Array.isArray(userBoot.allow_modules) ? userBoot.allow_modules : [],
       dockErpnext: Array.isArray(boot.dock?.erpnext) ? boot.dock.erpnext : [],
       dockFrappe: Array.isArray(boot.dock?.frappe) ? boot.dock.frappe : [],
+      appDocks,
       moduleSidebars: boot.module_sidebars || {},
       singleTypes: new Set(boot.single_types || []),
       canRead: new Set(userBoot.can_read || []),
@@ -473,6 +483,12 @@ export function canEditUsers(permissions) {
     (permissions.roles || []).includes('System Manager') &&
     (permissions.canWrite?.size === 0 || permissions.canWrite.has('User'))
   );
+}
+
+export function canManageDockEveryone(permissions) {
+  if (!permissions?.loaded) return false;
+  if (permissions.isAdmin) return true;
+  return (permissions.roles || []).includes('Workspace Manager');
 }
 
 export function canReadDocType(permissions, doctype) {

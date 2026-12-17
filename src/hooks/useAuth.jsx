@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { getDefaultCompany, getLoggedUser, getUserProfile, loginWithPassword, logoutUser } from '../api/auth';
 import { createEmptyPermissions, fetchUserPermissions } from '../api/permissions';
 import { clearAllSandboxStates, isSandboxMode, setSandboxUser } from '../api/sandboxStore';
@@ -9,6 +9,26 @@ function sameStringArray(a = [], b = []) {
   if (a.length !== b.length) return false;
   for (let i = 0; i < a.length; i += 1) {
     if (a[i] !== b[i]) return false;
+  }
+  return true;
+}
+
+function sameDockArray(a = [], b = []) {
+  if (a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i += 1) {
+    const x = a[i] || {};
+    const y = b[i] || {};
+    if (
+      (x.link_type || '') !== (y.link_type || '') ||
+      (x.link_to || '') !== (y.link_to || '') ||
+      (x.url || '') !== (y.url || '') ||
+      (x.title || '') !== (y.title || '') ||
+      (x.icon || '') !== (y.icon || '') ||
+      Number(Boolean(x.hidden)) !== Number(Boolean(y.hidden)) ||
+      Number(Boolean(x.added)) !== Number(Boolean(y.added))
+    ) {
+      return false;
+    }
   }
   return true;
 }
@@ -30,6 +50,8 @@ function arePermissionsEquivalent(prev, next) {
     (prev.canGetReport?.size || 0) === (next.canGetReport?.size || 0) &&
     sameStringArray(prev.roles, next.roles) &&
     sameStringArray(prev.allowModules, next.allowModules) &&
+    sameDockArray(prev.dockErpnext, next.dockErpnext) &&
+    sameDockArray(prev.dockFrappe, next.dockFrappe) &&
     Object.keys(prev.moduleSidebars || {}).length === Object.keys(next.moduleSidebars || {}).length
   );
 }
@@ -39,6 +61,7 @@ export function AuthProvider({ children }) {
   const [company, setCompany] = useState(null);
   const [permissions, setPermissions] = useState(() => createEmptyPermissions());
   const [loading, setLoading] = useState(true);
+  const lastSyncAtRef = useRef(0);
 
   const refreshSession = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
@@ -91,6 +114,7 @@ export function AuthProvider({ children }) {
       setPermissions((prev) =>
         silent && arePermissionsEquivalent(prev, nextPerms) ? prev : nextPerms
       );
+      lastSyncAtRef.current = Date.now();
       return enrichedProfile;
     } catch {
       if (!silent) {
@@ -108,12 +132,39 @@ export function AuthProvider({ children }) {
     return refreshSession({ silent: true });
   }, [refreshSession]);
 
+  const updateDockLayer = useCallback((appGroupKey, rows) => {
+    if (!Array.isArray(rows)) return;
+    const key = appGroupKey === 'framework' || appGroupKey === 'frappe' ? 'dockFrappe' : 'dockErpnext';
+    setPermissions((prev) => ({
+      ...prev,
+      [key]: rows,
+    }));
+    lastSyncAtRef.current = Date.now();
+  }, []);
+
   useEffect(() => {
     if (!isSandboxMode()) {
       clearAllSandboxStates();
     }
     refreshSession();
   }, [refreshSession]);
+
+  // Keep Web <-> PWA dock & role changes synced when returning to the app/tab
+  useEffect(() => {
+    if (!user) return undefined;
+    const maybeSync = () => {
+      if (document.visibilityState === 'hidden') return;
+      if (Date.now() - lastSyncAtRef.current < 8000) return;
+      lastSyncAtRef.current = Date.now();
+      refreshPermissions();
+    };
+    document.addEventListener('visibilitychange', maybeSync);
+    window.addEventListener('focus', maybeSync);
+    return () => {
+      document.removeEventListener('visibilitychange', maybeSync);
+      window.removeEventListener('focus', maybeSync);
+    };
+  }, [user, refreshPermissions]);
 
   useEffect(() => {
     const onUnauthorized = () => {
@@ -153,6 +204,7 @@ export function AuthProvider({ children }) {
         signOut,
         refreshSession,
         refreshPermissions,
+        updateDockLayer,
       }}
     >
       {children}
