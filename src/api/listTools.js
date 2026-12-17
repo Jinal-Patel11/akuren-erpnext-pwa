@@ -1,5 +1,6 @@
 import { apiRequest, buildApiUrl, ensureCsrfToken } from './client';
 import { deleteDoc, getDoc, getDocCount, listDocs, saveDoc, uploadDocFile } from './doctype';
+import { isSandboxMode } from './sandboxStore';
 
 const QUICK_FILTERS_STORAGE_PREFIX = 'akuren_quick_filters_';
 const LIST_SETTINGS_STORAGE_PREFIX = 'akuren_list_view_settings_';
@@ -318,7 +319,7 @@ export async function fetchKanbanColumnDocs(doctype, { fieldName, filters = [], 
 
 export async function downloadImportTemplate(
   doctype,
-  { exportRecords = 'blank_template', fileType = 'CSV', exportFields } = {}
+  { exportRecords = 'blank_template', fileType = 'CSV', exportFields, exportFilters } = {}
 ) {
   const token = await ensureCsrfToken();
   const body = new URLSearchParams();
@@ -327,6 +328,9 @@ export async function downloadImportTemplate(
   body.set('file_type', fileType);
   if (exportFields) {
     body.set('export_fields', JSON.stringify(exportFields));
+  }
+  if (exportFilters) {
+    body.set('export_filters', JSON.stringify(exportFilters));
   }
 
   const res = await fetch(
@@ -430,4 +434,137 @@ export async function fetchDataImportLogs(dataImportName) {
     doc,
     logs: Array.isArray(logsRes?.message) ? logsRes.message : [],
   };
+}
+
+export async function bulkUpdateRecords(doctype, docnames, data) {
+  const res = await apiRequest(
+    '/api/method/frappe.desk.doctype.bulk_update.bulk_update.submit_cancel_or_update_docs',
+    {
+      method: 'POST',
+      body: {
+        doctype,
+        docnames,
+        action: 'update',
+        data,
+      },
+    }
+  );
+  return res?.message || [];
+}
+
+export async function bulkSubmitOrCancelRecords(doctype, docnames, action = 'submit') {
+  const taskId = Math.random().toString(36).slice(-6);
+  const res = await apiRequest(
+    '/api/method/frappe.desk.doctype.bulk_update.bulk_update.submit_cancel_or_update_docs',
+    {
+      method: 'POST',
+      body: {
+        doctype,
+        docnames,
+        action: action.toLowerCase(),
+        task_id: taskId,
+      },
+    }
+  );
+  return res?.message || [];
+}
+
+export async function bulkDeleteRecords(doctype, docnames) {
+  if (isSandboxMode()) {
+    for (const nm of docnames) {
+      await deleteDoc(doctype, nm);
+    }
+    return [];
+  }
+  const res = await apiRequest('/api/method/frappe.desk.reportview.delete_items', {
+    method: 'POST',
+    body: {
+      doctype,
+      items: JSON.stringify(docnames),
+    },
+  });
+  return Array.isArray(res?.message) ? res.message : [];
+}
+
+export async function bulkAssignRecords(
+  doctype,
+  docnames,
+  { assignTo = [], description = '', priority = 'Medium', date = '' }
+) {
+  return apiRequest('/api/method/frappe.desk.form.assign_to.add_multiple', {
+    method: 'POST',
+    body: {
+      doctype,
+      docname: JSON.stringify(docnames),
+      assign_to: JSON.stringify(assignTo),
+      description,
+      priority,
+      date: date || undefined,
+      bulk_assign: 1,
+      re_assign: 1,
+    },
+  });
+}
+
+export async function bulkClearAssignments(doctype, docnames) {
+  return apiRequest('/api/method/frappe.desk.form.assign_to.remove_multiple', {
+    method: 'POST',
+    body: {
+      doctype,
+      names: JSON.stringify(docnames),
+      ignore_permissions: 1,
+    },
+  });
+}
+
+export async function bulkApplyAssignmentRule(doctype, docnames) {
+  const res = await apiRequest(
+    '/api/method/frappe.automation.doctype.assignment_rule.assignment_rule.bulk_apply',
+    {
+      method: 'POST',
+      body: {
+        doctype,
+        docnames: JSON.stringify(docnames),
+      },
+    }
+  );
+  return res?.message;
+}
+
+export async function bulkAddTags(doctype, docnames, tags) {
+  return apiRequest('/api/method/frappe.desk.doctype.tag.tag.add_tags', {
+    method: 'POST',
+    body: {
+      dt: doctype,
+      docs: JSON.stringify(docnames),
+      tags: JSON.stringify(tags),
+    },
+  });
+}
+
+export async function fetchPrintMetadata(doctype) {
+  const [letterHeads, printFormats] = await Promise.all([
+    listDocs('Letter Head', {
+      fields: ['name', 'is_default'],
+      filters: [['disabled', '=', 0]],
+      limit: 30,
+    }).catch(() => []),
+    listDocs('Print Format', {
+      fields: ['name'],
+      filters: [
+        ['doc_type', '=', doctype],
+        ['disabled', '=', 0],
+      ],
+      limit: 30,
+    }).catch(() => []),
+  ]);
+
+  const lhOptions = ['No Letterhead'];
+  letterHeads.forEach((lh) => {
+    if (Number(lh.is_default)) lhOptions.unshift(lh.name);
+    else lhOptions.push(lh.name);
+  });
+
+  const pfOptions = ['Standard', ...printFormats.map((p) => p.name).filter((n) => n !== 'Standard')];
+  return { letterHeads: lhOptions, printFormats: pfOptions };
 }

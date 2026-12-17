@@ -7,7 +7,6 @@ import {
   MessageSquare,
   Plus,
   RefreshCw,
-  Trash2,
   X,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
@@ -15,6 +14,19 @@ import AkurenLoader from '../components/AkurenLoader';
 import ListFilterBar, { applyFiltersAndSortLocally, buildApiFiltersFromBar } from '../components/ListFilterBar';
 import CustomerQuickEntryModal from '../components/CustomerQuickEntryModal';
 import DataImportModal from '../components/DataImportModal';
+import {
+  BulkAddTagsModal,
+  BulkAssignModal,
+  BulkEditModal,
+  BulkExportModal,
+  BulkPrintModal,
+  ListActionsMenu,
+  ListSelectionBar,
+  bulkApplyAssignmentRule,
+  bulkClearAssignments,
+  bulkDeleteRecords,
+  bulkSubmitOrCancelRecords,
+} from '../components/ListBulkActions';
 import {
   CreateKanbanModal,
   CreateLayoutModal,
@@ -30,7 +42,7 @@ import {
   QuickFiltersModal,
 } from '../components/ListViewControls';
 import WorkspacePage from './WorkspacePage';
-import { deleteDoc, getDocCount, getDocTypeMeta, listDocs, pickListFields } from '../api/doctype';
+import { getDocCount, getDocTypeMeta, listDocs, pickListFields } from '../api/doctype';
 import { fetchListViewSettings, getSavedQuickFilters, toggleDocLike } from '../api/listTools';
 import { canCreateDocType } from '../api/permissions';
 import { docStatusBadge, formatRelativeAge } from '../utils/formatters';
@@ -122,8 +134,11 @@ export default function DocListPage() {
   const [createLayoutModal, setCreateLayoutModal] = useState({ open: false, onRefresh: null });
   const [manageLayoutsModal, setManageLayoutsModal] = useState({ open: false, layouts: [], onRefresh: null });
   const [createKanbanModal, setCreateKanbanModal] = useState({ open: false, onRefresh: null });
+  const [bulkModal, setBulkModal] = useState(null); // 'edit' | 'export' | 'assign' | 'tags' | 'print' | null
+  const [actionNotice, setActionNotice] = useState('');
 
   const addMenuRef = useRef(null);
+  const noticeTimerRef = useRef(null);
   const docsRef = useRef([]);
   const errorRef = useRef('');
   const metaRef = useRef(null);
@@ -151,6 +166,8 @@ export default function DocListPage() {
     setAddDropdownOpen(false);
     setImportModalOpen(false);
     setQuickEntryOpen(false);
+    setBulkModal(null);
+    setActionNotice('');
     setCustomQuickFields(getSavedQuickFilters(doctype));
     fetchListViewSettings(doctype).then(setListSettings).catch(() => setListSettings({}));
   }, [doctype]);
@@ -359,17 +376,109 @@ export default function DocListPage() {
     );
   };
 
+  const showActionNotice = useCallback((msg) => {
+    setActionNotice(msg);
+    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
+    noticeTimerRef.current = setTimeout(() => setActionNotice(''), 2600);
+  }, []);
+
   const handleBulkDelete = async () => {
     if (!selectedNames.length) return;
-    if (!window.confirm(`Delete ${selectedNames.length} selected ${doctype} record(s)?`)) return;
+    if (!window.confirm(t('listTools.confirmBulkDelete', { count: selectedNames.length }))) return;
     setError('');
     try {
-      for (const nm of selectedNames) {
-        await deleteDoc(doctype, nm);
-      }
+      await bulkDeleteRecords(doctype, selectedNames);
+      setSelectedNames([]);
       await loadList();
     } catch (err) {
       setError(err?.message || 'Bulk delete failed');
+    }
+  };
+
+  const handleCopyToClipboard = async () => {
+    if (!selectedNames.length) return;
+    const selectedSet = new Set(selectedNames);
+    const chosen = docs.filter((d) => selectedSet.has(d.name));
+    if (chosen.length === 0) return;
+
+    const cols = isCustomerDocType
+      ? [
+          { label: translateErpLabel('Customer Name', i18n.language), get: (r) => r.customer_name || r.name },
+          {
+            label: translateErpLabel('Status', i18n.language),
+            get: (r) => (Number(r.disabled) === 1 ? t('common.disabled') : t('common.enabled')),
+          },
+          { label: translateErpLabel('Customer Type', i18n.language), get: (r) => r.customer_type || '' },
+          { label: translateErpLabel('Customer Group', i18n.language), get: (r) => r.customer_group || '' },
+          { label: translateErpLabel('Territory', i18n.language), get: (r) => r.territory || '' },
+          { label: translateErpLabel('Billing Currency', i18n.language), get: (r) => r.default_currency || '' },
+          { label: translateErpLabel('ID', i18n.language), get: (r) => r.name },
+        ]
+      : [
+          { label: translateErpLabel('ID', i18n.language), get: (r) => r.name },
+          ...extraColumns.map((col) => ({
+            label: translateErpLabel(col.replace(/_/g, ' '), i18n.language),
+            get: (r) => r[col] ?? '',
+          })),
+        ];
+
+    const headerLine = cols.map((c) => c.label).join('\t');
+    const rowLines = chosen.map((r) =>
+      cols.map((c) => String(c.get(r) ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim()).join('\t')
+    );
+    const tsv = [headerLine, ...rowLines].join('\n');
+
+    try {
+      await navigator.clipboard.writeText(tsv);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = tsv;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+    showActionNotice(t('listTools.copiedRows', { count: chosen.length }));
+  };
+
+  const handleBulkClearAssignment = async () => {
+    if (!selectedNames.length) return;
+    setError('');
+    try {
+      await bulkClearAssignments(doctype, selectedNames);
+      setSelectedNames([]);
+      showActionNotice(t('listTools.assignmentsCleared'));
+    } catch (err) {
+      setError(err?.message || t('common.saveError'));
+    }
+  };
+
+  const handleBulkApplyAssignmentRule = async () => {
+    if (!selectedNames.length) return;
+    setError('');
+    try {
+      await bulkApplyAssignmentRule(doctype, selectedNames);
+      setSelectedNames([]);
+      showActionNotice(t('listTools.assignmentRulesApplied'));
+      await loadList();
+    } catch (err) {
+      setError(err?.message || t('common.saveError'));
+    }
+  };
+
+  const handleBulkSubmitOrCancel = async (action) => {
+    if (!selectedNames.length) return;
+    const msgKey = action === 'cancel' ? 'listTools.confirmBulkCancel' : 'listTools.confirmBulkSubmit';
+    if (!window.confirm(t(msgKey, { count: selectedNames.length }))) return;
+    setError('');
+    try {
+      await bulkSubmitOrCancelRecords(doctype, selectedNames, action);
+      setSelectedNames([]);
+      await loadList();
+    } catch (err) {
+      setError(err?.message || t('common.saveError'));
     }
   };
 
@@ -462,12 +571,6 @@ export default function DocListPage() {
             </div>
 
             <div className="dlv-toolbar-actions">
-              {selectedNames.length > 0 && (
-                <button type="button" className="btn btn-danger btn-sm" onClick={handleBulkDelete}>
-                  <Trash2 size={14} /> ({selectedNames.length})
-                </button>
-              )}
-
               <ListViewSwitcherMenu
                 doctype={doctype}
                 dtLabel={dtLabel}
@@ -529,47 +632,67 @@ export default function DocListPage() {
                 }
               />
 
-              {allowCreate && viewMode !== 'dashboard' && (
-                <div className="dlv-split-wrap" ref={addMenuRef}>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm dlv-split-main"
-                    onClick={handlePrimaryAdd}
-                  >
-                    <Plus size={15} />
-                    <span className="doclist-add-full">
-                      {t('common.add')} {dtLabel}
-                    </span>
-                    <span className="doclist-add-short">{t('common.add')}</span>
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm dlv-split-arrow"
-                    onClick={() => setAddDropdownOpen((v) => !v)}
-                    aria-label={t('common.moreOptions')}
-                    aria-expanded={addDropdownOpen}
-                  >
-                    <ChevronDown size={14} />
-                  </button>
-                  {addDropdownOpen && (
-                    <div className="dlv-popover dlv-import-popover">
-                      <button
-                        type="button"
-                        className="dlv-import-item"
-                        onClick={() => {
-                          setAddDropdownOpen(false);
-                          setImportModalOpen(true);
-                        }}
-                      >
-                        <Download size={16} className="dlv-muted-icon" />
-                        <div>
-                          <div className="dlv-import-title">{t('listTools.importAction')}</div>
-                          <div className="dlv-import-sub">{t('listTools.importSubtitle')}</div>
-                        </div>
-                      </button>
-                    </div>
-                  )}
-                </div>
+              {selectedNames.length > 0 ? (
+                <ListActionsMenu
+                  doctype={doctype}
+                  meta={meta}
+                  permissions={permissions}
+                  onCopy={handleCopyToClipboard}
+                  onEdit={() => setBulkModal('edit')}
+                  onExport={() => setBulkModal('export')}
+                  onAssignTo={() => setBulkModal('assign')}
+                  onClearAssignment={handleBulkClearAssignment}
+                  onApplyAssignmentRule={handleBulkApplyAssignmentRule}
+                  onAddTags={() => setBulkModal('tags')}
+                  onPrint={() => setBulkModal('print')}
+                  onSubmit={() => handleBulkSubmitOrCancel('submit')}
+                  onCancel={() => handleBulkSubmitOrCancel('cancel')}
+                  onDelete={handleBulkDelete}
+                />
+              ) : (
+                allowCreate &&
+                viewMode !== 'dashboard' && (
+                  <div className="dlv-split-wrap" ref={addMenuRef}>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm dlv-split-main"
+                      onClick={handlePrimaryAdd}
+                    >
+                      <Plus size={15} />
+                      <span className="doclist-add-full">
+                        {t('common.add')} {dtLabel}
+                      </span>
+                      <span className="doclist-add-short">{t('common.add')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm dlv-split-arrow"
+                      onClick={() => setAddDropdownOpen((v) => !v)}
+                      aria-label={t('common.moreOptions')}
+                      aria-expanded={addDropdownOpen}
+                    >
+                      <ChevronDown size={14} />
+                    </button>
+                    {addDropdownOpen && (
+                      <div className="dlv-popover dlv-import-popover">
+                        <button
+                          type="button"
+                          className="dlv-import-item"
+                          onClick={() => {
+                            setAddDropdownOpen(false);
+                            setImportModalOpen(true);
+                          }}
+                        >
+                          <Download size={16} className="dlv-muted-icon" />
+                          <div>
+                            <div className="dlv-import-title">{t('listTools.importAction')}</div>
+                            <div className="dlv-import-sub">{t('listTools.importSubtitle')}</div>
+                          </div>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
               )}
             </div>
           </div>
@@ -646,6 +769,7 @@ export default function DocListPage() {
         </div>
 
         {error && <div className="banner banner-danger">{error}</div>}
+        {actionNotice && <div className="banner banner-success">{actionNotice}</div>}
 
         {viewMode === 'dashboard' ? (
           <CustomerDashboardView doctype={doctype} />
@@ -674,23 +798,30 @@ export default function DocListPage() {
             )}
           </div>
         ) : viewMode === 'image' ? (
-          <ListImageView
-            doctype={doctype}
-            meta={meta}
-            docs={docs}
-            titleField={titleField || 'name'}
-            selectedSet={new Set(selectedNames)}
-            onToggleSelect={toggleSelect}
-            onOpenDoc={(docId) =>
-              navigate(`/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(docId)}`)
-            }
-            pageSize={pageSize}
-            pageSizes={PAGE_SIZES}
-            onChangePageSize={(sz) => updateSection('lists', { pageSize: sz })}
-            hasMore={canLoadMore}
-            loadingMore={loadingMore}
-            onLoadMore={handleLoadMore}
-          />
+          <>
+            {selectedNames.length > 0 && (
+              <div className="erp-card" style={{ padding: '6px 10px' }}>
+                <ListSelectionBar count={selectedNames.length} onClear={() => setSelectedNames([])} />
+              </div>
+            )}
+            <ListImageView
+              doctype={doctype}
+              meta={meta}
+              docs={docs}
+              titleField={titleField || 'name'}
+              selectedSet={new Set(selectedNames)}
+              onToggleSelect={toggleSelect}
+              onOpenDoc={(docId) =>
+                navigate(`/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(docId)}`)
+              }
+              pageSize={pageSize}
+              pageSizes={PAGE_SIZES}
+              onChangePageSize={(sz) => updateSection('lists', { pageSize: sz })}
+              hasMore={canLoadMore}
+              loadingMore={loadingMore}
+              onLoadMore={handleLoadMore}
+            />
+          </>
         ) : viewMode === 'report' ? (
           <ListReportView
             doctype={doctype}
@@ -719,43 +850,54 @@ export default function DocListPage() {
           >
             <table className="frappe-list-table dlv-customer-table">
               <thead>
-                <tr>
-                  {prefs.lists.allowBulkActions && (
-                    <th style={{ width: 38 }}>
-                      <input
-                        type="checkbox"
-                        checked={docs.length > 0 && selectedNames.length === docs.length}
-                        onChange={(e) =>
-                          setSelectedNames(e.target.checked ? docs.map((d) => d.name) : [])
-                        }
+                {prefs.lists.allowBulkActions && selectedNames.length > 0 ? (
+                  <tr className="dlv-selection-thead-row">
+                    <th colSpan={99}>
+                      <ListSelectionBar
+                        count={selectedNames.length}
+                        onClear={() => setSelectedNames([])}
                       />
                     </th>
-                  )}
-                  <th>{translateErpLabel('Customer Name', i18n.language)}</th>
-                  <th>{translateErpLabel('Status', i18n.language)}</th>
-                  <th>{translateErpLabel('Customer Type', i18n.language)}</th>
-                  <th>{translateErpLabel('Customer Group', i18n.language)}</th>
-                  <th>{translateErpLabel('Territory', i18n.language)}</th>
-                  <th>{translateErpLabel('Billing Currency', i18n.language)}</th>
-                  <th>{translateErpLabel('ID', i18n.language)}</th>
-                  <th className="dlv-meta-col-head">
-                    <div className="dlv-meta-header-inner">
-                      {!listSettings?.disable_count && (
-                        <span>
-                          {docs.length} {t('listTools.ofCount')} {totalCount ?? docs.length}
-                        </span>
-                      )}
-                      <button
-                        type="button"
-                        className={`dlv-heart-btn ${likedOnly ? 'liked' : ''}`}
-                        onClick={() => setLikedOnly((v) => !v)}
-                        title={t('listTools.likedItemsFilter')}
-                      >
-                        <Heart size={14} fill={likedOnly ? 'currentColor' : 'none'} />
-                      </button>
-                    </div>
-                  </th>
-                </tr>
+                  </tr>
+                ) : (
+                  <tr>
+                    {prefs.lists.allowBulkActions && (
+                      <th style={{ width: 38 }}>
+                        <input
+                          type="checkbox"
+                          checked={docs.length > 0 && selectedNames.length === docs.length}
+                          onChange={(e) =>
+                            setSelectedNames(e.target.checked ? docs.map((d) => d.name) : [])
+                          }
+                        />
+                      </th>
+                    )}
+                    <th>{translateErpLabel('Customer Name', i18n.language)}</th>
+                    <th>{translateErpLabel('Status', i18n.language)}</th>
+                    <th>{translateErpLabel('Customer Type', i18n.language)}</th>
+                    <th>{translateErpLabel('Customer Group', i18n.language)}</th>
+                    <th>{translateErpLabel('Territory', i18n.language)}</th>
+                    <th>{translateErpLabel('Billing Currency', i18n.language)}</th>
+                    <th>{translateErpLabel('ID', i18n.language)}</th>
+                    <th className="dlv-meta-col-head">
+                      <div className="dlv-meta-header-inner">
+                        {!listSettings?.disable_count && (
+                          <span>
+                            {docs.length} {t('listTools.ofCount')} {totalCount ?? docs.length}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className={`dlv-heart-btn ${likedOnly ? 'liked' : ''}`}
+                          onClick={() => setLikedOnly((v) => !v)}
+                          title={t('listTools.likedItemsFilter')}
+                        >
+                          <Heart size={14} fill={likedOnly ? 'currentColor' : 'none'} />
+                        </button>
+                      </div>
+                    </th>
+                  </tr>
+                )}
               </thead>
               <tbody>
                 {docs.map((row) => {
@@ -844,27 +986,38 @@ export default function DocListPage() {
           >
             <table className="frappe-list-table">
               <thead>
-                <tr>
-                  {prefs.lists.allowBulkActions && (
-                    <th style={{ width: 38 }}>
-                      <input
-                        type="checkbox"
-                        checked={docs.length > 0 && selectedNames.length === docs.length}
-                        onChange={(e) =>
-                          setSelectedNames(e.target.checked ? docs.map((d) => d.name) : [])
-                        }
+                {prefs.lists.allowBulkActions && selectedNames.length > 0 ? (
+                  <tr className="dlv-selection-thead-row">
+                    <th colSpan={99}>
+                      <ListSelectionBar
+                        count={selectedNames.length}
+                        onClear={() => setSelectedNames([])}
                       />
                     </th>
-                  )}
-                  <th>{translateErpLabel('ID', i18n.language)}</th>
-                  {extraColumns.map((col) => (
-                    <th key={col}>{translateErpLabel(col.replace(/_/g, ' '), i18n.language)}</th>
-                  ))}
-                  {(meta?.is_submittable || fields.includes('status')) && (
-                    <th>{translateErpLabel('Status', i18n.language)}</th>
-                  )}
-                  <th>{translateErpLabel('Modified', i18n.language)}</th>
-                </tr>
+                  </tr>
+                ) : (
+                  <tr>
+                    {prefs.lists.allowBulkActions && (
+                      <th style={{ width: 38 }}>
+                        <input
+                          type="checkbox"
+                          checked={docs.length > 0 && selectedNames.length === docs.length}
+                          onChange={(e) =>
+                            setSelectedNames(e.target.checked ? docs.map((d) => d.name) : [])
+                          }
+                        />
+                      </th>
+                    )}
+                    <th>{translateErpLabel('ID', i18n.language)}</th>
+                    {extraColumns.map((col) => (
+                      <th key={col}>{translateErpLabel(col.replace(/_/g, ' '), i18n.language)}</th>
+                    ))}
+                    {(meta?.is_submittable || fields.includes('status')) && (
+                      <th>{translateErpLabel('Status', i18n.language)}</th>
+                    )}
+                    <th>{translateErpLabel('Modified', i18n.language)}</th>
+                  </tr>
+                )}
               </thead>
               <tbody>
                 {docs.map((row) => {
@@ -1050,6 +1203,64 @@ export default function DocListPage() {
             setActiveBoard(board);
             setViewMode('kanban');
           }}
+        />
+      )}
+
+      {bulkModal === 'edit' && (
+        <BulkEditModal
+          doctype={doctype}
+          meta={meta}
+          docnames={selectedNames}
+          onClose={() => setBulkModal(null)}
+          onUpdated={() => {
+            setSelectedNames([]);
+            showActionNotice(t('listTools.bulkUpdated'));
+            loadList();
+          }}
+        />
+      )}
+
+      {bulkModal === 'export' && (
+        <BulkExportModal
+          doctype={doctype}
+          dtLabel={dtLabel}
+          meta={meta}
+          docnames={selectedNames}
+          onClose={() => setBulkModal(null)}
+        />
+      )}
+
+      {bulkModal === 'assign' && (
+        <BulkAssignModal
+          doctype={doctype}
+          docnames={selectedNames}
+          currentUserEmail={currentUserEmail}
+          onClose={() => setBulkModal(null)}
+          onAssigned={() => {
+            setSelectedNames([]);
+            showActionNotice(t('listTools.assignedSuccess'));
+          }}
+        />
+      )}
+
+      {bulkModal === 'tags' && (
+        <BulkAddTagsModal
+          doctype={doctype}
+          docnames={selectedNames}
+          onClose={() => setBulkModal(null)}
+          onAdded={() => {
+            setSelectedNames([]);
+            showActionNotice(t('listTools.tagsAdded'));
+            loadList();
+          }}
+        />
+      )}
+
+      {bulkModal === 'print' && (
+        <BulkPrintModal
+          doctype={doctype}
+          docnames={selectedNames}
+          onClose={() => setBulkModal(null)}
         />
       )}
     </AppShell>

@@ -330,6 +330,8 @@ export function createEmptyPermissions() {
     canDelete: new Set(),
     canSubmit: new Set(),
     canCancel: new Set(),
+    canExport: new Set(),
+    canPrint: new Set(),
     canGetReport: new Set(),
     userPermissions: {},
     defaultWorkspace: '',
@@ -397,6 +399,8 @@ export async function fetchUserPermissions(email) {
       canDelete: new Set(userBoot.can_delete || []),
       canSubmit: new Set(userBoot.can_submit || []),
       canCancel: new Set(userBoot.can_cancel || []),
+      canExport: new Set(userBoot.can_export || []),
+      canPrint: new Set(userBoot.can_print || []),
       canGetReport: new Set(userBoot.can_get_report || []),
       userPermissions: userBoot.user_permissions || {},
       defaultWorkspace: userBoot.default_workspace?.name || '',
@@ -502,6 +506,48 @@ export function canCreateDocType(permissions, doctype) {
   if (!doctype) return true;
   if (!permissions?.loaded || permissions.isAdmin) return true;
   if (permissions.canCreate?.size > 0) return permissions.canCreate.has(doctype);
+  return canReadDocType(permissions, doctype);
+}
+
+export function canWriteDocType(permissions, doctype) {
+  if (!doctype) return true;
+  if (!permissions?.loaded || permissions.isAdmin) return true;
+  if (permissions.canWrite?.size > 0) return permissions.canWrite.has(doctype);
+  return canReadDocType(permissions, doctype);
+}
+
+export function canDeleteDocType(permissions, doctype) {
+  if (!doctype) return true;
+  if (!permissions?.loaded || permissions.isAdmin) return true;
+  if (permissions.canDelete?.size > 0) return permissions.canDelete.has(doctype);
+  return false;
+}
+
+export function canSubmitDocType(permissions, doctype) {
+  if (!doctype) return true;
+  if (!permissions?.loaded || permissions.isAdmin) return true;
+  if (permissions.canSubmit?.size > 0) return permissions.canSubmit.has(doctype);
+  return false;
+}
+
+export function canCancelDocType(permissions, doctype) {
+  if (!doctype) return true;
+  if (!permissions?.loaded || permissions.isAdmin) return true;
+  if (permissions.canCancel?.size > 0) return permissions.canCancel.has(doctype);
+  return false;
+}
+
+export function canExportDocType(permissions, doctype) {
+  if (!doctype) return true;
+  if (!permissions?.loaded || permissions.isAdmin) return true;
+  if (permissions.canExport?.size > 0) return permissions.canExport.has(doctype);
+  return canReadDocType(permissions, doctype);
+}
+
+export function canPrintDocType(permissions, doctype) {
+  if (!doctype) return true;
+  if (!permissions?.loaded || permissions.isAdmin) return true;
+  if (permissions.canPrint?.size > 0) return permissions.canPrint.has(doctype);
   return canReadDocType(permissions, doctype);
 }
 
