@@ -205,11 +205,14 @@ export async function fetchWorkspaces(force = false) {
           'parent_page',
           'sequence_id',
           'is_hidden',
+          'public',
+          'for_user',
+          'is_standard',
           'content',
         ]),
-        filters: JSON.stringify([['is_hidden', '=', 0], ['public', '=', 1]]),
+        filters: JSON.stringify([['is_hidden', '=', 0]]),
         order_by: 'sequence_id asc, name asc',
-        limit_page_length: 100,
+        limit_page_length: 120,
       },
     });
     const list = res?.data || [];
@@ -222,6 +225,9 @@ export async function fetchWorkspaces(force = false) {
         module: p.module || '',
         icon: p.icon || '',
         parent_page: p.parent_page || '',
+        public: Number(p.public ?? 1),
+        for_user: p.for_user || '',
+        standard: Number(p.is_standard || 0),
         content: p.content || '',
       }));
       return cachedWorkspaces;
@@ -364,9 +370,66 @@ const KNOWN_CUSTOM_CHART_METHODS = {
 
 const customChartMethodCache = { ...KNOWN_CUSTOM_CHART_METHODS };
 const doctypeMetaCache = {};
+const reportScriptCache = {};
+let cachedChartConfigMap = null;
+let cachedChartConfigLoadedAt = 0;
 
-async function getFieldMeta(doctype, fieldname) {
-  if (!doctype || !fieldname) return null;
+export function clearWorkspaceCaches() {
+  cachedWorkspaces = null;
+}
+
+export async function fetchDashboardChartSettings(force = false) {
+  if (!force && cachedChartConfigMap && Date.now() - cachedChartConfigLoadedAt < 20000) {
+    return cachedChartConfigMap;
+  }
+  try {
+    const res = await apiRequest('/api/method/frappe.client.get_list', {
+      params: {
+        doctype: 'Dashboard Settings',
+        fields: JSON.stringify(['name', 'chart_config']),
+        limit_page_length: 1,
+      },
+    });
+    const row = Array.isArray(res?.message) ? res.message[0] : null;
+    const parsed = row?.chart_config ? JSON.parse(row.chart_config) : {};
+    cachedChartConfigMap = parsed && typeof parsed === 'object' ? parsed : {};
+    cachedChartConfigLoadedAt = Date.now();
+    return cachedChartConfigMap;
+  } catch {
+    cachedChartConfigMap = cachedChartConfigMap || {};
+    return cachedChartConfigMap;
+  }
+}
+
+export async function saveDashboardChartConfig(chartName, config = {}, reset = false) {
+  if (!chartName) return null;
+  const payloadConfig = reset ? {} : config;
+  const res = await apiRequest(
+    '/api/method/frappe.desk.doctype.dashboard_settings.dashboard_settings.save_chart_config',
+    {
+      method: 'POST',
+      body: {
+        reset: reset ? 1 : 0,
+        config: JSON.stringify(payloadConfig),
+        chart_name: chartName,
+      },
+    }
+  );
+  if (!cachedChartConfigMap) cachedChartConfigMap = {};
+  if (reset) {
+    delete cachedChartConfigMap[chartName];
+  } else {
+    cachedChartConfigMap[chartName] = {
+      ...(cachedChartConfigMap[chartName] || {}),
+      ...payloadConfig,
+    };
+  }
+  cachedChartConfigLoadedAt = Date.now();
+  return res?.message ?? true;
+}
+
+export async function getDoctypeFieldsMeta(doctype) {
+  if (!doctype) return [];
   try {
     if (!doctypeMetaCache[doctype]) {
       const res = await apiRequest('/api/method/frappe.desk.form.load.getdoctype', {
@@ -375,10 +438,414 @@ async function getFieldMeta(doctype, fieldname) {
       const dtMeta = (res?.docs || []).find((d) => d.doctype === 'DocType' && d.name === doctype);
       doctypeMetaCache[doctype] = dtMeta?.fields || [];
     }
-    return doctypeMetaCache[doctype].find((f) => f.fieldname === fieldname) || null;
+    return doctypeMetaCache[doctype];
   } catch {
-    return null;
+    return [];
   }
+}
+
+async function getFieldMeta(doctype, fieldname) {
+  if (!doctype || !fieldname) return null;
+  const fields = await getDoctypeFieldsMeta(doctype);
+  return fields.find((f) => f.fieldname === fieldname) || null;
+}
+
+function stripJsComments(code = '') {
+  let out = '';
+  let quote = '';
+  let esc = false;
+  for (let i = 0; i < code.length; i += 1) {
+    const ch = code[i];
+    const next = code[i + 1];
+    if (quote) {
+      out += ch;
+      if (esc) {
+        esc = false;
+      } else if (ch === '\\') {
+        esc = true;
+      } else if (ch === quote) {
+        quote = '';
+      }
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+      out += ch;
+      continue;
+    }
+    if (ch === '/' && next === '/') {
+      while (i < code.length && code[i] !== '\n') i += 1;
+      out += '\n';
+      continue;
+    }
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < code.length && !(code[i] === '*' && code[i + 1] === '/')) i += 1;
+      i += 1;
+      out += ' ';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+function extractBalanced(src, openIdx, openChar = '[', closeChar = ']') {
+  let depth = 0;
+  let quote = '';
+  let esc = false;
+  for (let i = openIdx; i < src.length; i += 1) {
+    const ch = src[i];
+    if (quote) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+      continue;
+    }
+    if (ch === openChar) depth += 1;
+    else if (ch === closeChar) {
+      depth -= 1;
+      if (depth === 0) return src.slice(openIdx, i + 1);
+    }
+  }
+  return '';
+}
+
+function splitTopLevelObjects(arraySource) {
+  const inner = arraySource.trim().replace(/^\[/, '').replace(/\]$/, '');
+  const objs = [];
+  let i = 0;
+  while (i < inner.length) {
+    if (inner[i] === '{') {
+      const chunk = extractBalanced(inner, i, '{', '}');
+      if (!chunk) break;
+      objs.push(chunk);
+      i += chunk.length;
+    } else {
+      i += 1;
+    }
+  }
+  return objs;
+}
+
+function splitTopLevelProps(objSource) {
+  const body = objSource.trim().replace(/^\{/, '').replace(/\}$/, '');
+  const props = [];
+  let cur = '';
+  let quote = '';
+  let esc = false;
+  let parenDepth = 0;
+  let braceDepth = 0;
+  let bracketDepth = 0;
+  for (let i = 0; i < body.length; i += 1) {
+    const ch = body[i];
+    if (quote) {
+      cur += ch;
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === quote) quote = '';
+      continue;
+    }
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+      cur += ch;
+      continue;
+    }
+    if (ch === '(') parenDepth += 1;
+    else if (ch === ')') parenDepth = Math.max(0, parenDepth - 1);
+    else if (ch === '{') braceDepth += 1;
+    else if (ch === '}') braceDepth = Math.max(0, braceDepth - 1);
+    else if (ch === '[') bracketDepth += 1;
+    else if (ch === ']') bracketDepth = Math.max(0, bracketDepth - 1);
+
+    if (ch === ',' && parenDepth === 0 && braceDepth === 0 && bracketDepth === 0) {
+      if (cur.trim()) props.push(cur.trim());
+      cur = '';
+    } else {
+      cur += ch;
+    }
+  }
+  if (cur.trim()) props.push(cur.trim());
+  return props;
+}
+
+function decodeJsLiteralValue(rawVal, ctx) {
+  const val = String(rawVal || '').trim();
+  if (!val) return '';
+
+  // Unwrap __("Label") or __('Label')
+  const transMatch = val.match(/^__\s*\(\s*(['"`])([\s\S]*)\1(?:\s*,[\s\S]*)?\)$/);
+  if (transMatch) {
+    return transMatch[2];
+  }
+
+  // Quoted literal string
+  if (
+    (val.startsWith('"') && val.endsWith('"')) ||
+    (val.startsWith("'") && val.endsWith("'")) ||
+    (val.startsWith('`') && val.endsWith('`'))
+  ) {
+    return val
+      .slice(1, -1)
+      .replace(/\\n/g, '\n')
+      .replace(/\\'/g, "'")
+      .replace(/\\"/g, '"');
+  }
+
+  // Array literal e.g. ["To Bill", "To Deliver"]
+  if (val.startsWith('[') && val.endsWith(']')) {
+    const inner = val.slice(1, -1).trim();
+    if (!inner) return [];
+    const items = [];
+    let part = '';
+    let q = '';
+    let esc = false;
+    for (let i = 0; i < inner.length; i += 1) {
+      const ch = inner[i];
+      if (q) {
+        part += ch;
+        if (esc) esc = false;
+        else if (ch === '\\') esc = true;
+        else if (ch === q) q = '';
+      } else if (ch === '"' || ch === "'") {
+        q = ch;
+        part += ch;
+      } else if (ch === ',') {
+        if (part.trim()) items.push(decodeJsLiteralValue(part, ctx));
+        part = '';
+      } else {
+        part += ch;
+      }
+    }
+    if (part.trim()) items.push(decodeJsLiteralValue(part, ctx));
+    return items;
+  }
+
+  if (val === 'true') return true;
+  if (val === 'false') return false;
+  if (/^-?\d+(\.\d+)?$/.test(val)) return Number(val);
+
+  if (val.includes('month_start')) return `${ctx.today.slice(0, 7)}-01`;
+  if (val.includes('year_start')) return ctx.yearStartDate;
+  if (val.includes('year_end')) return ctx.yearEndDate;
+  if (val.includes('sys_defaults.company') || val.includes('get_default("company")')) {
+    return ctx.company || '';
+  }
+
+  const evaled = evalDynamicExpression(val, ctx);
+  if (evaled !== val) return evaled;
+  if (val.startsWith('frappe.') || val.startsWith('erpnext.') || val.includes('=>') || val.startsWith('function')) {
+    return '';
+  }
+  return val;
+}
+
+export function parseReportFiltersFromScript(scriptText, ctx) {
+  if (!scriptText || typeof scriptText !== 'string') return [];
+  const clean = stripJsComments(scriptText);
+  const match = clean.match(/\bfilters\s*:\s*\[/);
+  if (!match) return [];
+
+  const bracketIdx = clean.indexOf('[', match.index);
+  const arrSrc = extractBalanced(clean, bracketIdx, '[', ']');
+  if (!arrSrc) return [];
+
+  const rawObjects = splitTopLevelObjects(arrSrc);
+  const fields = [];
+
+  for (const objSrc of rawObjects) {
+    const props = splitTopLevelProps(objSrc);
+    const parsed = {};
+    for (const prop of props) {
+      const colonIdx = prop.indexOf(':');
+      if (colonIdx === -1) continue;
+      const key = prop
+        .slice(0, colonIdx)
+        .trim()
+        .replace(/^['"]|['"]$/g, '');
+      const rawValue = prop.slice(colonIdx + 1).trim();
+      if (!key) continue;
+      parsed[key] = decodeJsLiteralValue(rawValue, ctx);
+    }
+    if (parsed.fieldname) {
+      fields.push({
+        fieldname: String(parsed.fieldname),
+        label: String(parsed.label || parsed.fieldname),
+        fieldtype: String(parsed.fieldtype || 'Data'),
+        options: parsed.options ?? '',
+        default: parsed.default ?? '',
+        reqd: Boolean(parsed.reqd),
+        hidden: Boolean(parsed.hidden),
+      });
+    }
+  }
+  return fields;
+}
+
+function inferFilterFieldsFromValues(filtersObj = {}) {
+  if (!filtersObj || Array.isArray(filtersObj) || typeof filtersObj !== 'object') return [];
+  return Object.entries(filtersObj).map(([k, v]) => {
+    const lower = k.toLowerCase();
+    let fieldtype = 'Data';
+    let options = '';
+    if (Array.isArray(v)) {
+      fieldtype = 'MultiSelectList';
+      options = v;
+    } else if (typeof v === 'boolean' || lower.startsWith('group_by') || lower.startsWith('show_')) {
+      fieldtype = 'Check';
+    } else if (lower.includes('date')) {
+      fieldtype = 'Date';
+    } else if (lower === 'company') {
+      fieldtype = 'Link';
+      options = 'Company';
+    } else if (lower === 'warehouse') {
+      fieldtype = 'Link';
+      options = 'Warehouse';
+    } else if (lower === 'customer') {
+      fieldtype = 'Link';
+      options = 'Customer';
+    } else if (lower === 'supplier') {
+      fieldtype = 'Link';
+      options = 'Supplier';
+    } else if (lower === 'item_code' || lower === 'item') {
+      fieldtype = 'Link';
+      options = 'Item';
+    }
+    const label = k
+      .split('_')
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+      .join(' ');
+    return {
+      fieldname: k,
+      label,
+      fieldtype,
+      options,
+      default: v,
+      reqd: false,
+      hidden: false,
+    };
+  });
+}
+
+export async function fetchChartFilterSchema(chartDoc, currentFilters) {
+  const ctx = await fetchDashboardContext();
+  if (!chartDoc) return { mode: 'none', fields: [] };
+
+  if (chartDoc.chart_type !== 'Report' && chartDoc.chart_type !== 'Custom' && chartDoc.document_type) {
+    const fields = await getDoctypeFieldsMeta(chartDoc.document_type);
+    return { mode: 'doctype', doctype: chartDoc.document_type, fields };
+  }
+
+  let scriptFields = [];
+  if (chartDoc.chart_type === 'Report' && chartDoc.report_name) {
+    try {
+      let msg = reportScriptCache[chartDoc.report_name];
+      if (!msg) {
+        const res = await apiRequest('/api/method/frappe.desk.query_report.get_script', {
+          params: { report_name: chartDoc.report_name },
+        });
+        msg = res?.message || {};
+        reportScriptCache[chartDoc.report_name] = msg;
+      }
+      if (Array.isArray(msg.filters) && msg.filters.length > 0) {
+        scriptFields = msg.filters.filter((f) => f?.fieldname);
+      } else if (msg.script) {
+        scriptFields = parseReportFiltersFromScript(msg.script, ctx);
+      }
+    } catch {
+      scriptFields = [];
+    }
+  } else if (chartDoc.chart_type === 'Custom' && chartDoc.source) {
+    try {
+      const cfgRes = await apiRequest(
+        '/api/method/frappe.desk.doctype.dashboard_chart_source.dashboard_chart_source.get_config',
+        { params: { name: chartDoc.source } }
+      );
+      scriptFields = parseReportFiltersFromScript(String(cfgRes?.message || ''), ctx);
+    } catch {
+      scriptFields = [];
+    }
+  }
+
+  if (scriptFields.length === 0 && currentFilters && !Array.isArray(currentFilters)) {
+    scriptFields = inferFilterFieldsFromValues(currentFilters);
+  }
+
+  return { mode: 'report', fields: scriptFields };
+}
+
+export async function getAssignableModules() {
+  const res = await apiRequest('/api/method/frappe.desk.doctype.workspace.workspace.get_assignable_modules');
+  return Array.isArray(res?.message) ? res.message : [];
+}
+
+export async function getManageableWorkspaces() {
+  const res = await apiRequest('/api/method/frappe.desk.doctype.workspace.workspace.get_manageable_workspaces');
+  return Array.isArray(res?.message) ? res.message : [];
+}
+
+export async function getWorkspaceSettingsApi(name) {
+  const res = await apiRequest('/api/method/frappe.desk.doctype.workspace.workspace.get_workspace_settings', {
+    params: { name },
+  });
+  return res?.message || null;
+}
+
+export async function createWorkspacePage(newPage) {
+  const res = await apiRequest('/api/method/frappe.desk.doctype.workspace.workspace.new_page', {
+    method: 'POST',
+    body: { new_page: JSON.stringify(newPage) },
+  });
+  clearWorkspaceCaches();
+  return res?.message || null;
+}
+
+export async function saveWorkspaceLayout({ name, public: isPublic = 1, blocks = [], newWidgets = {} }) {
+  const res = await apiRequest('/api/method/frappe.desk.doctype.workspace.workspace.save_page', {
+    method: 'POST',
+    body: {
+      name,
+      public: isPublic ? 1 : 0,
+      new_widgets: newWidgets,
+      blocks: JSON.stringify(blocks),
+    },
+  });
+  clearWorkspaceCaches();
+  return res?.message ?? true;
+}
+
+export async function updateWorkspaceSettingsApi({ name, title, icon, access, roles = [], module }) {
+  const res = await apiRequest('/api/method/frappe.desk.doctype.workspace.workspace.update_workspace_settings', {
+    method: 'POST',
+    body: { name, title, icon, access, roles, module },
+  });
+  clearWorkspaceCaches();
+  return res?.message || null;
+}
+
+export async function deleteWorkspacePage(name) {
+  const res = await apiRequest('/api/method/frappe.desk.doctype.workspace.workspace.delete_page', {
+    method: 'POST',
+    body: { name },
+  });
+  clearWorkspaceCaches();
+  return res?.message || null;
+}
+
+export async function resetWorkspaceCustomization(workspaceName) {
+  const res = await apiRequest(
+    '/api/method/frappe.desk.doctype.custom_workspace.custom_workspace.reset_workspace_customization',
+    {
+      method: 'POST',
+      body: { workspace: workspaceName },
+    }
+  );
+  clearWorkspaceCaches();
+  return res?.message ?? true;
 }
 
 export async function fetchNumberCardWidgetData(cardName, displayLabel = '') {
@@ -495,15 +962,29 @@ function extractFrappeErrorMsg(err) {
 }
 
 export async function fetchChartWidgetData(chartName, overrides = {}) {
-  const ctx = await fetchDashboardContext();
-  const res = await apiRequest(`/api/resource/Dashboard Chart/${encodeURIComponent(chartName)}`);
+  const [ctx, res, savedChartMap] = await Promise.all([
+    fetchDashboardContext(),
+    apiRequest(`/api/resource/Dashboard Chart/${encodeURIComponent(chartName)}`),
+    overrides.ignoreSavedConfig ? Promise.resolve({}) : fetchDashboardChartSettings(),
+  ]);
   const doc = res?.data;
   if (!doc) throw new Error(`Dashboard Chart ${chartName} not found`);
 
+  const savedCfg = savedChartMap?.[doc.name] || savedChartMap?.[chartName] || {};
   const baseFilters = resolveWidgetFilters(doc.filters_json, doc.dynamic_filters_json, ctx);
-  const filters = overrides.filters !== undefined ? overrides.filters : baseFilters;
-  const timespan = overrides.timespan || doc.timespan || 'Last Year';
-  const timeInterval = overrides.time_interval || doc.time_interval || 'Monthly';
+  const filters =
+    overrides.filters !== undefined
+      ? overrides.filters
+      : savedCfg.filters !== undefined && savedCfg.filters !== null
+        ? savedCfg.filters
+        : baseFilters;
+  const timespan = overrides.timespan || savedCfg.timespan || doc.timespan || 'Last Year';
+  const timeInterval =
+    overrides.time_interval || savedCfg.time_interval || doc.time_interval || 'Monthly';
+  const hasUserConfig = Boolean(
+    overrides.filters !== undefined ||
+      (savedCfg && (savedCfg.filters !== undefined || savedCfg.timespan || savedCfg.time_interval))
+  );
 
   let chartData = null;
   let chartType = doc.type || 'Bar';
@@ -606,6 +1087,7 @@ export async function fetchChartWidgetData(chartName, overrides = {}) {
     currency: doc.currency || ctx.currency || 'INR',
     isCount: doc.chart_type === 'Count' || (doc.chart_type === 'Group By' && doc.group_by_type === 'Count'),
     filters,
+    hasUserConfig,
     timespan,
     timeInterval,
     customOptions,

@@ -3,23 +3,37 @@ import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowDownRight,
   ArrowUpRight,
+  ChevronDown,
   ChevronRight,
+  ChevronUp,
   Filter,
   Plus,
   RefreshCw,
+  Settings,
+  X,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import WorkspaceChart from '../components/WorkspaceChart';
 import {
+  ManageWorkspacesModal,
+  NewWorkspaceModal,
+  WorkspaceActionsMenu,
+} from '../components/WorkspaceMenuModals';
+import {
   deskRouteForLink,
   fetchNumberCardWidgetData,
   fetchWorkspacePage,
+  resetWorkspaceCustomization,
+  saveWorkspaceLayout,
+  slugifyDesk,
 } from '../api/workspace';
 import { listDocs } from '../api/doctype';
+import { isSandboxMode } from '../api/sandboxStore';
 import { ERP_MODULES } from '../config/erpModules';
 import { translateErpLabel } from '../utils/erpLabels';
+import { useAuth } from '../hooks/useAuth';
 import { useLiveSync } from '../hooks/useLiveSync';
 
 const STATS_CAPTION = {
@@ -214,9 +228,15 @@ function QuickListTile({ ql, refreshSignal, silentSignal = 0, navigate, lang, t 
         </div>
       </div>
 
-      {showFilter && ql.quick_list_filter && (
+      {showFilter && (
         <div className="ws-filter-strip">
-          <span className="ws-filter-tag">{ql.quick_list_filter}</span>
+          {ql.quick_list_filter ? (
+            <span className="ws-filter-tag">{ql.quick_list_filter}</span>
+          ) : (
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              {t('desk.noActiveFilters')}
+            </span>
+          )}
         </div>
       )}
 
@@ -353,6 +373,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
   const { slug, sub } = useParams();
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
+  const { user, permissions, refreshPermissions } = useAuth();
 
   const effectiveSlug = overrideSlug || resolveWorkspaceTarget(slug, sub);
   const activeModuleId = overrideModuleId || resolveActiveModuleId(overrideSlug || slug);
@@ -362,6 +383,11 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
   const [error, setError] = useState('');
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [silentSignal, setSilentSignal] = useState(0);
+  const [editMode, setEditMode] = useState(false);
+  const [draftBlocks, setDraftBlocks] = useState([]);
+  const [savingLayout, setSavingLayout] = useState(false);
+  const [newModalOpen, setNewModalOpen] = useState(false);
+  const [manageModalOpen, setManageModalOpen] = useState(false);
 
   const loadWorkspace = useCallback(
     async ({ silent = false } = {}) => {
@@ -381,6 +407,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
   );
 
   useEffect(() => {
+    setEditMode(false);
     loadWorkspace();
   }, [loadWorkspace]);
 
@@ -446,7 +473,11 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
       card: new Set(),
     };
 
-    const sourceBlocks = Array.isArray(data.contentBlocks) ? data.contentBlocks : [];
+    const sourceBlocks = Array.isArray(editMode ? draftBlocks : data.contentBlocks)
+      ? editMode
+        ? draftBlocks
+        : data.contentBlocks
+      : [];
 
     sourceBlocks.forEach((blk, idx) => {
       const bType = blk?.type;
@@ -459,60 +490,159 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
         const sc = shortcutMap.get(bData.shortcut_name);
         if (!sc) return;
         seen.shortcut.add(sc.label || sc.link_to);
-        blocks.push({ key: blk.id || `sc-${idx}`, type: 'shortcut', col, item: sc });
+        blocks.push({ key: blk.id || `sc-${idx}`, sourceIdx: idx, type: 'shortcut', col, item: sc });
       } else if (bType === 'chart') {
         const ch = chartMap.get(bData.chart_name);
         if (!ch) return;
         seen.chart.add(ch.chart_name || ch.label);
-        blocks.push({ key: blk.id || `ch-${idx}`, type: 'chart', col, item: ch });
+        blocks.push({ key: blk.id || `ch-${idx}`, sourceIdx: idx, type: 'chart', col, item: ch });
       } else if (bType === 'number_card') {
         const nc = numberCardMap.get(bData.number_card_name);
         if (!nc) return;
         seen.number_card.add(nc.label || nc.number_card_name);
-        blocks.push({ key: blk.id || `nc-${idx}`, type: 'number_card', col, item: nc });
+        blocks.push({ key: blk.id || `nc-${idx}`, sourceIdx: idx, type: 'number_card', col, item: nc });
       } else if (bType === 'quick_list') {
         const ql = quickListMap.get(bData.quick_list_name);
         if (!ql) return;
         seen.quick_list.add(ql.label || ql.document_type);
-        blocks.push({ key: blk.id || `ql-${idx}`, type: 'quick_list', col, item: ql });
+        blocks.push({ key: blk.id || `ql-${idx}`, sourceIdx: idx, type: 'quick_list', col, item: ql });
       } else if (bType === 'card') {
         const card = cardMap.get(bData.card_name);
         if (!card) return;
         seen.card.add(card.label);
-        blocks.push({ key: blk.id || `card-${idx}`, type: 'card', col, item: card });
+        blocks.push({ key: blk.id || `card-${idx}`, sourceIdx: idx, type: 'card', col, item: card });
       }
     });
 
     // Append any permissioned items absent from contentBlocks (or when contentBlocks is empty)
-    (data.shortcuts || []).forEach((sc, idx) => {
-      if (!seen.shortcut.has(sc.label || sc.link_to)) {
-        blocks.push({ key: `extra-sc-${idx}`, type: 'shortcut', col: 4, item: sc });
-      }
-    });
-    (data.charts || []).forEach((ch, idx) => {
-      if (!seen.chart.has(ch.chart_name || ch.label)) {
-        const col = Number(ch.width === 'Half' ? 6 : 12);
-        blocks.push({ key: `extra-ch-${idx}`, type: 'chart', col, item: ch });
-      }
-    });
-    (data.numberCards || []).forEach((nc, idx) => {
-      if (!seen.number_card.has(nc.label || nc.number_card_name)) {
-        blocks.push({ key: `extra-nc-${idx}`, type: 'number_card', col: 4, item: nc });
-      }
-    });
-    (data.quickLists || []).forEach((ql, idx) => {
-      if (!seen.quick_list.has(ql.label || ql.document_type)) {
-        blocks.push({ key: `extra-ql-${idx}`, type: 'quick_list', col: 6, item: ql });
-      }
-    });
-    (data.cards || []).forEach((card, idx) => {
-      if (!seen.card.has(card.label)) {
-        blocks.push({ key: `extra-card-${idx}`, type: 'card', col: 4, item: card });
-      }
-    });
+    if (!editMode) {
+      (data.shortcuts || []).forEach((sc, idx) => {
+        if (!seen.shortcut.has(sc.label || sc.link_to)) {
+          blocks.push({ key: `extra-sc-${idx}`, type: 'shortcut', col: 4, item: sc });
+        }
+      });
+      (data.charts || []).forEach((ch, idx) => {
+        if (!seen.chart.has(ch.chart_name || ch.label)) {
+          const col = Number(ch.width === 'Half' ? 6 : 12);
+          blocks.push({ key: `extra-ch-${idx}`, type: 'chart', col, item: ch });
+        }
+      });
+      (data.numberCards || []).forEach((nc, idx) => {
+        if (!seen.number_card.has(nc.label || nc.number_card_name)) {
+          blocks.push({ key: `extra-nc-${idx}`, type: 'number_card', col: 4, item: nc });
+        }
+      });
+      (data.quickLists || []).forEach((ql, idx) => {
+        if (!seen.quick_list.has(ql.label || ql.document_type)) {
+          blocks.push({ key: `extra-ql-${idx}`, type: 'quick_list', col: 6, item: ql });
+        }
+      });
+      (data.cards || []).forEach((card, idx) => {
+        if (!seen.card.has(card.label)) {
+          blocks.push({ key: `extra-card-${idx}`, type: 'card', col: 4, item: card });
+        }
+      });
+      return groupRenderedBlocks(blocks);
+    }
 
-    return groupRenderedBlocks(blocks);
-  }, [data]);
+    return blocks;
+  }, [data, editMode, draftBlocks]);
+
+  const wsObj = data?.workspace;
+  const hasWsManager = Boolean(
+    permissions?.isAdmin ||
+      (permissions?.roles || []).includes('Workspace Manager') ||
+      permissions?.canWrite?.has('Workspace')
+  );
+  const canEditWs = Boolean(
+    wsObj && !isSandboxMode() && (hasWsManager || (wsObj.for_user && wsObj.for_user === user?.name))
+  );
+  const canCreateWs = Boolean(!isSandboxMode() && (hasWsManager || permissions?.canCreate?.has('Workspace') || user?.name));
+  const canResetWs = Boolean(!isSandboxMode() && hasWsManager && wsObj?.standard);
+
+  const startEditMode = () => {
+    const existing = Array.isArray(data?.contentBlocks) ? data.contentBlocks : [];
+    const fallbackBlocks = existing.length > 0
+      ? existing.map((b) => ({ ...b, data: { ...(b.data || {}) } }))
+      : [
+          ...(data?.charts || []).map((c, i) => ({
+            id: `ch-${i}`,
+            type: 'chart',
+            data: { chart_name: c.chart_name || c.label, col: Number(c.width === 'Half' ? 6 : 12) },
+          })),
+          ...(data?.numberCards || []).map((n, i) => ({
+            id: `nc-${i}`,
+            type: 'number_card',
+            data: { number_card_name: n.number_card_name || n.name || n.label, col: 4 },
+          })),
+          ...(data?.shortcuts || []).map((s, i) => ({
+            id: `sc-${i}`,
+            type: 'shortcut',
+            data: { shortcut_name: s.label || s.link_to, col: 4 },
+          })),
+          ...(data?.quickLists || []).map((q, i) => ({
+            id: `ql-${i}`,
+            type: 'quick_list',
+            data: { quick_list_name: q.label || q.document_type, col: 6 },
+          })),
+          ...(data?.cards || []).map((c, i) => ({
+            id: `card-${i}`,
+            type: 'card',
+            data: { card_name: c.label, col: 4 },
+          })),
+        ];
+    setDraftBlocks(fallbackBlocks);
+    setEditMode(true);
+  };
+
+  const moveDraftBlock = (sourceIdx, dir) => {
+    const nextIdx = sourceIdx + dir;
+    if (nextIdx < 0 || nextIdx >= draftBlocks.length) return;
+    setDraftBlocks((prev) => {
+      const next = [...prev];
+      const [item] = next.splice(sourceIdx, 1);
+      next.splice(nextIdx, 0, item);
+      return next;
+    });
+  };
+
+  const removeDraftBlock = (sourceIdx) => {
+    setDraftBlocks((prev) => prev.filter((_, idx) => idx !== sourceIdx));
+  };
+
+  const handleSaveLayout = async () => {
+    if (!wsObj?.name) return;
+    setSavingLayout(true);
+    setError('');
+    try {
+      await saveWorkspaceLayout({
+        name: wsObj.name,
+        public: wsObj.public ?? 1,
+        blocks: draftBlocks,
+      });
+      setEditMode(false);
+      await loadWorkspace();
+      void refreshPermissions();
+    } catch (err) {
+      setError(err?.message || t('common.saveError'));
+    } finally {
+      setSavingLayout(false);
+    }
+  };
+
+  const handleResetStandard = async () => {
+    if (!wsObj?.name) return;
+    if (!window.confirm(t('workspace.resetStandardConfirm'))) return;
+    setError('');
+    try {
+      await resetWorkspaceCustomization(wsObj.name);
+      setEditMode(false);
+      await loadWorkspace();
+      void refreshPermissions();
+    } catch (err) {
+      setError(err?.message || t('common.saveError'));
+    }
+  };
 
   const homeSubtitle =
     rawTitle && fallbackMod?.label && rawTitle.toLowerCase() === fallbackMod.label.toLowerCase()
@@ -520,8 +650,56 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
       : undefined;
 
   return (
-    <AppShell title={title} subtitle={homeSubtitle} activeModule={activeModuleId}>
+    <AppShell
+      title={title}
+      subtitle={homeSubtitle}
+      activeModule={activeModuleId}
+      headerActions={
+        <WorkspaceActionsMenu
+          canEdit={canEditWs && !editMode}
+          canCreate={canCreateWs}
+          canManage={hasWsManager && !isSandboxMode()}
+          canReset={canResetWs}
+          onEdit={startEditMode}
+          onNew={() => setNewModalOpen(true)}
+          onManage={() => setManageModalOpen(true)}
+          onReset={handleResetStandard}
+        />
+      }
+    >
       <div className="ws-page">
+        {editMode && (
+          <div className="ws-edit-bar">
+            <strong style={{ fontSize: 13.5 }}>{t('workspace.editMode')}</strong>
+            <div className="ws-edit-bar-actions">
+              {wsObj?.name && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => navigate(`/doctype/Workspace/${encodeURIComponent(wsObj.name)}`)}
+                >
+                  <Settings size={13} /> {t('workspace.settings')}
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setEditMode(false)}
+                disabled={savingLayout}
+              >
+                {t('workspace.discard')}
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={handleSaveLayout}
+                disabled={savingLayout}
+              >
+                {savingLayout ? t('common.saving') : t('common.save')}
+              </button>
+            </div>
+          </div>
+        )}
         {error && <div className="banner banner-danger">{error}</div>}
 
         {loading ? (
@@ -529,6 +707,38 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
         ) : data && renderedBlocks.length > 0 ? (
           <div className="ws-grid">
             {renderedBlocks.map((blk) => {
+              const renderEditBar = (blkItem) =>
+                editMode && blkItem.sourceIdx !== undefined ? (
+                  <div className="ws-block-edit-ctrl">
+                    <button
+                      type="button"
+                      className="ws-icon-pill"
+                      disabled={blkItem.sourceIdx === 0}
+                      onClick={() => moveDraftBlock(blkItem.sourceIdx, -1)}
+                      title={t('manageDock.moveUp')}
+                    >
+                      <ChevronUp size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="ws-icon-pill"
+                      disabled={blkItem.sourceIdx >= draftBlocks.length - 1}
+                      onClick={() => moveDraftBlock(blkItem.sourceIdx, 1)}
+                      title={t('manageDock.moveDown')}
+                    >
+                      <ChevronDown size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      className="ws-icon-pill"
+                      onClick={() => removeDraftBlock(blkItem.sourceIdx)}
+                      title={t('common.delete')}
+                    >
+                      <X size={13} />
+                    </button>
+                  </div>
+                ) : null;
+
               if (blk.type === 'card_group') {
                 return (
                   <FooterLinksPanel
@@ -537,6 +747,19 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
                     lang={i18n.language}
                     navigate={navigate}
                   />
+                );
+              }
+
+              if (blk.type === 'card') {
+                return (
+                  <div key={blk.key} className="ws-col-4">
+                    {renderEditBar(blk)}
+                    <FooterLinksPanel
+                      sections={[blk.item]}
+                      lang={i18n.language}
+                      navigate={navigate}
+                    />
+                  </div>
                 );
               }
 
@@ -556,6 +779,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
                     key={blk.key}
                     className={`${spanClass} ws-col-shortcut${blk.isOddLast ? ' ws-col-odd-last' : ''}`}
                   >
+                    {renderEditBar(blk)}
                     <button
                       type="button"
                       className="ws-shortcut-pill"
@@ -572,6 +796,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
                 const ch = blk.item;
                 return (
                   <div key={blk.key} className={spanClass}>
+                    {renderEditBar(blk)}
                     <WorkspaceChart
                       chartName={ch.chart_name || ch.label}
                       label={translateErpLabel(ch.label || ch.chart_name, i18n.language)}
@@ -589,6 +814,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
                     key={blk.key}
                     className={`${spanClass} ws-col-number${blk.isOddLast ? ' ws-col-odd-last' : ''}`}
                   >
+                    {renderEditBar(blk)}
                     <NumberCardTile
                       cardName={nc.number_card_name || nc.name || nc.label}
                       label={nc.label || nc.number_card_name}
@@ -605,6 +831,7 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
               if (blk.type === 'quick_list') {
                 return (
                   <div key={blk.key} className={spanClass}>
+                    {renderEditBar(blk)}
                     <QuickListTile
                       ql={blk.item}
                       refreshSignal={refreshSignal}
@@ -632,6 +859,31 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
           <div className="erp-card center-state">{t('desk.workspaceNotFound')}</div>
         )}
       </div>
+
+      <NewWorkspaceModal
+        isOpen={newModalOpen}
+        onClose={() => setNewModalOpen(false)}
+        defaultModule={wsObj?.module || fallbackMod?.label || ''}
+        onCreated={(created) => {
+          void refreshPermissions();
+          if (created?.type === 'Workspace' && created?.name) {
+            navigate(`/desk/${slugifyDesk(created.name)}`);
+          } else {
+            loadWorkspace();
+          }
+        }}
+      />
+
+      <ManageWorkspacesModal
+        isOpen={manageModalOpen}
+        onClose={() => setManageModalOpen(false)}
+        currentModuleLabel={wsObj?.module || fallbackMod?.label || ''}
+        onVisit={(targetRoute) => navigate(targetRoute)}
+        onChanged={() => {
+          void refreshPermissions();
+          loadWorkspace();
+        }}
+      />
     </AppShell>
   );
 }

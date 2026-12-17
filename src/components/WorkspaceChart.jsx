@@ -1,18 +1,23 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   BarChart2,
+  Download,
   Filter,
   MoreHorizontal,
+  Pencil,
   PieChart,
   RefreshCw,
+  RotateCcw,
   TrendingUp,
 } from 'lucide-react';
-import { fetchChartWidgetData } from '../api/workspace';
+import { fetchChartWidgetData, saveDashboardChartConfig } from '../api/workspace';
+import { isSandboxMode } from '../api/sandboxStore';
 import { formatCurrency } from '../utils/formatters';
 import { translateErpLabel } from '../utils/erpLabels';
+import ChartFilterModal from './ChartFilterModal';
 
 const TIMESPAN_OPTIONS = ['Last Year', 'Last Quarter', 'Last Month', 'Last Week'];
 const INTERVAL_OPTIONS = ['Yearly', 'Quarterly', 'Monthly', 'Weekly', 'Daily'];
@@ -490,8 +495,30 @@ export default function WorkspaceChart({
   const [loading, setLoading] = useState(true);
   const [timespan, setTimespan] = useState('');
   const [timeInterval, setTimeInterval] = useState('');
+  const [activeFilters, setActiveFilters] = useState(undefined);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [showFiltersInfo, setShowFiltersInfo] = useState(false);
+  const [filterModalOpen, setFilterModalOpen] = useState(false);
+  const menuWrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const onPointerDown = (e) => {
+      if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('touchstart', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('touchstart', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menuOpen]);
 
   const load = async (opts = {}) => {
     const isSilent = Boolean(opts.silent);
@@ -501,6 +528,8 @@ export default function WorkspaceChart({
       setChartState(res);
       if (!opts.timespan && res.timespan) setTimespan(res.timespan);
       if (!opts.time_interval && res.timeInterval) setTimeInterval(res.timeInterval);
+      if (opts.filters !== undefined) setActiveFilters(opts.filters);
+      else if (res.filters !== undefined) setActiveFilters(res.filters);
     } catch (err) {
       if (!isSilent) {
         setChartState({
@@ -516,13 +545,14 @@ export default function WorkspaceChart({
   };
 
   useEffect(() => {
+    setActiveFilters(undefined);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chartName, refreshSignal]);
 
   useEffect(() => {
     if (!silentSignal) return;
-    load({ silent: true, timespan, time_interval: timeInterval });
+    load({ silent: true, timespan, time_interval: timeInterval, filters: activeFilters });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [silentSignal]);
 
@@ -533,15 +563,75 @@ export default function WorkspaceChart({
   const isTimeseries = Boolean(doc?.timeseries);
   const syncedText = formatRelativeTime(chartState?.lastSyncedOn, i18n.language);
 
+  const persistChartConfig = async (patch) => {
+    if (isSandboxMode() || !doc?.name) return;
+    try {
+      await saveDashboardChartConfig(doc.name, patch, false);
+    } catch {
+      // Ignore transient save failures while still applying in UI
+    }
+  };
+
   const handleTimespanChange = (val) => {
     setTimespan(val);
-    load({ timespan: val, time_interval: timeInterval, refresh: 1 });
+    persistChartConfig({ timespan: val, time_interval: timeInterval, filters: activeFilters });
+    load({ timespan: val, time_interval: timeInterval, filters: activeFilters, refresh: 1 });
   };
 
   const handleIntervalChange = (val) => {
     setTimeInterval(val);
-    load({ timespan, time_interval: val, refresh: 1 });
+    persistChartConfig({ timespan, time_interval: val, filters: activeFilters });
+    load({ timespan, time_interval: val, filters: activeFilters, refresh: 1 });
   };
+
+  const handleApplyFilters = (nextFilters) => {
+    setActiveFilters(nextFilters);
+    persistChartConfig({ filters: nextFilters, timespan, time_interval: timeInterval });
+    load({ filters: nextFilters, timespan, time_interval: timeInterval, refresh: 1 });
+  };
+
+  const handleResetChart = async () => {
+    setMenuOpen(false);
+    setActiveFilters(undefined);
+    if (!isSandboxMode() && doc?.name) {
+      try {
+        await saveDashboardChartConfig(doc.name, {}, true);
+      } catch {
+        // Ignore error
+      }
+    }
+    load({ ignoreSavedConfig: true, refresh: 1 });
+  };
+
+  const handleExportChart = () => {
+    setMenuOpen(false);
+    const labels = chartState?.data?.labels || [];
+    const datasets = chartState?.data?.datasets || [];
+    const lines = [[`"${String(title).replace(/"/g, '""')}"`], []];
+    if (datasets.length > 0) {
+      lines.push(['Label', ...datasets.map((ds) => `"${String(ds.name || 'Value').replace(/"/g, '""')}"`)].join(','));
+      labels.forEach((lbl, idx) => {
+        const row = [
+          `"${String(lbl || '').replace(/"/g, '""')}"`,
+          ...datasets.map((ds) => Number(ds.values?.[idx] ?? 0)),
+        ];
+        lines.push(row.join(','));
+      });
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${String(doc?.chart_name || chartName || 'chart').replace(/[^a-zA-Z0-9_-]+/g, '_')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const hasFilterIndicator = Boolean(
+    chartState?.hasUserConfig ||
+      (Array.isArray(activeFilters) && activeFilters.length > 0) ||
+      (!Array.isArray(activeFilters) && activeFilters && Object.keys(activeFilters).length > 0)
+  );
 
   const renderEmptyIcon = () => {
     if (chartType === 'Donut' || chartType === 'Pie') return <PieChart size={18} />;
@@ -557,11 +647,14 @@ export default function WorkspaceChart({
           {syncedText && <div className="ws-widget-sub">{syncedText}</div>}
         </div>
 
-        <div className="ws-chart-actions" style={{ position: 'relative' }}>
+        <div ref={menuWrapRef} className="ws-chart-actions" style={{ position: 'relative' }}>
           <button
             type="button"
-            className="ws-icon-pill"
-            onClick={() => setShowFiltersInfo((v) => !v)}
+            className={`ws-icon-pill ${hasFilterIndicator ? 'is-filtered' : ''}`}
+            onClick={() => {
+              setMenuOpen(false);
+              setFilterModalOpen(true);
+            }}
             title={t('desk.filters')}
           >
             <Filter size={13} />
@@ -601,66 +694,103 @@ export default function WorkspaceChart({
             className="ws-icon-pill"
             onClick={() => setMenuOpen((v) => !v)}
             title={t('desk.chartOptions')}
+            aria-expanded={menuOpen}
           >
             <MoreHorizontal size={14} />
           </button>
 
           {menuOpen && (
-            <div className="ws-dropdown-menu" onMouseLeave={() => setMenuOpen(false)}>
+            <div className="ws-dropdown-menu" role="menu">
               <button
                 type="button"
                 className="ws-dropdown-item"
+                role="menuitem"
                 onClick={() => {
                   setMenuOpen(false);
-                  load({ timespan, time_interval: timeInterval, refresh: 1 });
+                  load({ timespan, time_interval: timeInterval, filters: activeFilters, refresh: 1 });
                 }}
               >
                 <RefreshCw size={13} />
                 <span>{t('common.refresh')}</span>
               </button>
-              {doc?.report_name && (
+              <button
+                type="button"
+                className="ws-dropdown-item"
+                role="menuitem"
+                onClick={() => {
+                  setMenuOpen(false);
+                  navigate(`/doctype/Dashboard%20Chart/${encodeURIComponent(doc?.name || chartName)}`);
+                }}
+              >
+                <Pencil size={13} />
+                <span>{t('workspace.edit')}</span>
+              </button>
+              <button
+                type="button"
+                className="ws-dropdown-item"
+                role="menuitem"
+                onClick={handleResetChart}
+              >
+                <RotateCcw size={13} />
+                <span>{t('workspace.resetChart')}</span>
+              </button>
+              <button
+                type="button"
+                className="ws-dropdown-item"
+                role="menuitem"
+                onClick={handleExportChart}
+              >
+                <Download size={13} />
+                <span>{t('workspace.export')}</span>
+              </button>
+              {doc?.document_type ? (
                 <button
                   type="button"
                   className="ws-dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate(
+                      doc.document_type === 'Item'
+                        ? '/parts'
+                        : `/doctype/${encodeURIComponent(doc.document_type)}`
+                    );
+                  }}
+                >
+                  <BarChart2 size={13} />
+                  <span>
+                    {`${translateErpLabel(doc.document_type, i18n.language)} ${t('workspace.listSuffix')}`}
+                  </span>
+                </button>
+              ) : doc?.report_name ? (
+                <button
+                  type="button"
+                  className="ws-dropdown-item"
+                  role="menuitem"
                   onClick={() => {
                     setMenuOpen(false);
                     navigate(`/desk/query-report/${encodeURIComponent(doc.report_name)}`);
                   }}
                 >
                   <BarChart2 size={13} />
-                  <span>{t('desk.openReport')}</span>
+                  <span>
+                    {`${translateErpLabel(doc.report_name, i18n.language)} ${t('workspace.reportSuffix')}`}
+                  </span>
                 </button>
-              )}
+              ) : null}
             </div>
           )}
         </div>
       </div>
 
-      {showFiltersInfo && chartState?.filters && (
-        <div className="ws-filter-strip">
-          {Array.isArray(chartState.filters) ? (
-            chartState.filters.length === 0 ? (
-              <span>{t('desk.noActiveFilters')}</span>
-            ) : (
-              chartState.filters.map((f, i) => (
-                <span key={i} className="ws-filter-tag">
-                  {Array.isArray(f) ? `${f[1]} ${f[2]} ${JSON.stringify(f[3])}` : String(f)}
-                </span>
-              ))
-            )
-          ) : Object.keys(chartState.filters).length === 0 ? (
-            <span>{t('desk.noActiveFilters')}</span>
-          ) : (
-            Object.entries(chartState.filters)
-              .filter(([, v]) => v !== '' && v !== null && v !== undefined)
-              .map(([k, v]) => (
-                <span key={k} className="ws-filter-tag">
-                  {k}: {Array.isArray(v) ? v.join(', ') : String(v)}
-                </span>
-              ))
-          )}
-        </div>
-      )}
+      <ChartFilterModal
+        isOpen={filterModalOpen}
+        onClose={() => setFilterModalOpen(false)}
+        chartDoc={doc}
+        chartTitle={title}
+        currentFilters={activeFilters ?? chartState?.filters}
+        onApply={handleApplyFilters}
+      />
 
       <div className="ws-chart-body">
         {loading ? (

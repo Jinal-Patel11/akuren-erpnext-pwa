@@ -4047,3 +4047,261 @@ textarea {
   color: var(--text-muted);
   font-size: 13.5px;
 }
+
+/* Workspace Top-Right More Menu, Edit Mode & Chart Filter Modal */
+.ws-top-actions-wrap {
+  position: relative;
+}
+
+.ws-top-more-btn {
+  width: 34px;
+  height: 34px;
+}
+
+.ws-top-more-popover {
+  top: calc(100% + 8px);
+  right: 0;
+  left: auto;
+  min-width: 190px;
+  z-index: 95;
+}
+
+.ws-icon-pill.is-filtered {
+  background: var(--akuren-maroon-tint);
+  border-color: rgba(156, 47, 42, 0.35);
+  color: var(--akuren-maroon);
+}
+
+.ws-edit-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--akuren-maroon-tint);
+  border: 1px solid rgba(156, 47, 42, 0.28);
+}
+
+.ws-edit-bar-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ws-block-edit-ctrl {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.ws-cf-modal {
+  max-width: 520px;
+  padding: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 90svh;
+}
+
+.ws-cf-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.ws-cf-form {
+  padding: 16px 18px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ws-cf-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ws-cf-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.ws-cf-label {
+  font-size: 13px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.ws-cf-req {
+  color: #dc2626;
+}
+
+.ws-cf-input {
+  width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: #f3f4f6;
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-family: inherit;
+}
+
+.ws-cf-input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--akuren-maroon);
+}
+
+.ws-cf-link-wrap,
+.ws-cf-multi-wrap {
+  position: relative;
+}
+
+.ws-cf-link-wrap .ws-cf-input {
+  padding-right: 30px;
+}
+
+.ws-cf-link-arrow {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.ws-cf-link-menu,
+.ws-cf-multi-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  z-index: 40;
+  max-height: 200px;
+  overflow-y: auto;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-modal);
+  padding: 4px;
+}
+
+.ws-cf-link-option {
+  width: 100%;
+  border: none;
+  background: transparent;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.ws-cf-link-option:hover {
+  background: var(--bg-subtle);
+}
+
+.ws-cf-link-option small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.ws-cf-multi-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  text-align: left;
+}
+
+.ws-cf-multi-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ws-cf-multi-item:hover {
+  background: var(--bg-subtle);
+}
+
+.ws-cf-check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  cursor: pointer;
+  padding-top: 2px;
+}
+
+.ws-cf-doc-row {
+  display: grid;
+  grid-template-columns: 1fr 0.9fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.ws-cf-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 4px;
+}
+
+.ws-mgr-modal {
+  max-width: 720px;
+}
+
+.ws-mgr-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.ws-mgr-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.ws-mgr-row-main {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  text-align: left;
+  cursor: pointer;
+  color: var(--text-primary);
+}

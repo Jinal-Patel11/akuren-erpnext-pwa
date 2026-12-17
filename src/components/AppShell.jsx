@@ -205,7 +205,7 @@ const ICON_MAP = {
   CheckCheck,
 };
 
-export default function AppShell({ title, subtitle, showBack = false, activeModule, children }) {
+export default function AppShell({ title, subtitle, showBack = false, activeModule, headerActions = null, children }) {
   const { t, i18n } = useTranslation();
   const { user, company, permissions, signOut, refreshPermissions } = useAuth();
   const isOnline = useOnlineStatus();
@@ -934,6 +934,8 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
                 </option>
               ))}
             </select>
+
+            {headerActions}
           </div>
         </header>
 
