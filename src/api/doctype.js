@@ -50,22 +50,46 @@ export async function getDocTypeMeta(doctype) {
 }
 
 export function pickListFields(meta) {
-  const fields = new Set(['name', 'modified']);
+  const fields = new Set(['name', 'modified', 'creation']);
   if (meta?.is_submittable) fields.add('docstatus');
   if (meta?.title_field) fields.add(meta.title_field);
+  if (meta?.image_field) fields.add(meta.image_field);
 
-  const listCandidates = (meta?.fields || []).filter(
-    (f) =>
-      f.in_list_view &&
-      !['Section Break', 'Column Break', 'Tab Break', 'HTML', 'Table', 'Button'].includes(
-        f.fieldtype
-      )
-  );
-  for (const f of listCandidates.slice(0, 5)) {
-    fields.add(f.fieldname);
+  const metaFields = meta?.fields || [];
+  const metaFieldMap = new Map(metaFields.map((f) => [f.fieldname, f]));
+
+  if (meta?.name === 'Customer') {
+    const customerPreferred = [
+      'customer_name',
+      'disabled',
+      'customer_type',
+      'customer_group',
+      'territory',
+      'default_currency',
+      'image',
+    ];
+    customerPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
+  } else {
+    const listCandidates = metaFields.filter(
+      (f) =>
+        f.in_list_view &&
+        !['Section Break', 'Column Break', 'Tab Break', 'HTML', 'Table', 'Button'].includes(
+          f.fieldtype
+        )
+    );
+    for (const f of listCandidates.slice(0, 6)) {
+      fields.add(f.fieldname);
+    }
+    if (metaFieldMap.has('disabled')) fields.add('disabled');
   }
-  const hasStatus = (meta?.fields || []).some((f) => f.fieldname === 'status');
-  if (hasStatus) fields.add('status');
+
+  if (metaFieldMap.has('status')) fields.add('status');
+  if (!isVirtualDoc(meta?.name, Boolean(meta?.is_virtual))) {
+    fields.add('_comments');
+    fields.add('_liked_by');
+  }
 
   return Array.from(fields);
 }
@@ -122,7 +146,9 @@ export async function listDocs(
   if (trimmed) {
     const orFilters = [['name', 'like', `%${trimmed}%`]];
     (fields || []).forEach((f) => {
-      if (!['name', 'modified', 'docstatus', 'creation'].includes(f)) {
+      if (
+        !['name', 'modified', 'docstatus', 'creation', 'disabled', '_comments', '_liked_by'].includes(f)
+      ) {
         orFilters.push([f, 'like', `%${trimmed}%`]);
       }
     });
@@ -133,6 +159,12 @@ export async function listDocs(
   try {
     res = await apiRequest(`/api/resource/${encodeURIComponent(doctype)}`, { params });
   } catch (err) {
+    const msg = String(err?.message || '').toLowerCase();
+    const hasMetaFields = (fields || []).some((f) => f === '_comments' || f === '_liked_by');
+    if (hasMetaFields && (msg.includes('_comments') || msg.includes('_liked_by') || err?.status === 417 || err?.status === 403)) {
+      const safeFields = (fields || []).filter((f) => f !== '_comments' && f !== '_liked_by');
+      return listDocs(doctype, { fields: safeFields, search, filters, start, limit, orderBy, isVirtual });
+    }
     if (String(err?.message || '').includes('slice indices') || err?.status >= 500) {
       return listVirtualDocs(doctype, { fields, search, filters, start, limit, orderBy });
     }

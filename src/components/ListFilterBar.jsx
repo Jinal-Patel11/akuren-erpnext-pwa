@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -195,6 +195,7 @@ function createEmptyAdvRow() {
 export default function ListFilterBar({
   doctype,
   meta,
+  customQuickFields = null,
   stdValues = {},
   onStdChange,
   advFilters = [],
@@ -257,11 +258,44 @@ export default function ListFilterBar({
     };
   }, []);
 
-  // Standard Filter fields derived dynamically from DocType metadata (ID, title_field, then in_standard_filter fields)
+  const normalizeField = useCallback(
+    (f) => {
+      if (!f) return f;
+      if (doctype === 'Customer' && f.fieldname === 'default_currency') {
+        return { ...f, label: 'Billing Currency' };
+      }
+      return f;
+    },
+    [doctype]
+  );
+
+  // Standard Filter fields derived dynamically from DocType metadata (or user-customized Quick Filters)
   const standardFields = useMemo(() => {
+    const fields = (meta?.fields || []).map(normalizeField);
+
+    if (Array.isArray(customQuickFields) && customQuickFields.length > 0) {
+      const list = [];
+      const added = new Set();
+      customQuickFields.forEach((fn) => {
+        if (added.has(fn)) return;
+        if (fn === 'name') {
+          added.add('name');
+          list.push({ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true });
+          return;
+        }
+        const matched = fields.find(
+          (f) => f?.fieldname === fn && !SKIP_FILTER_FIELDTYPES.has(f.fieldtype)
+        );
+        if (matched) {
+          added.add(fn);
+          list.push(matched);
+        }
+      });
+      if (list.length > 0) return list;
+    }
+
     const list = [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     const added = new Set(['name']);
-    const fields = meta?.fields || [];
 
     if (meta?.title_field && meta.title_field !== 'name') {
       const tf = fields.find(
@@ -289,7 +323,7 @@ export default function ListFilterBar({
       list.push(f);
     });
     return list;
-  }, [meta]);
+  }, [meta, customQuickFields, normalizeField]);
 
   // All filterable fields for Advanced Filter Popover ("Where [Select field] ...")
   const filterableFields = useMemo(() => {
@@ -309,13 +343,14 @@ export default function ListFilterBar({
         noTranslate: true,
       });
     }
-    (meta?.fields || []).forEach((f) => {
+    (meta?.fields || []).forEach((rawF) => {
+      const f = normalizeField(rawF);
       if (!f?.fieldname || seen.has(f.fieldname) || SKIP_FILTER_FIELDTYPES.has(f.fieldtype)) return;
       seen.add(f.fieldname);
       list.push(f);
     });
     return list;
-  }, [meta, t]);
+  }, [meta, t, normalizeField]);
 
   // Sortable fields for Sort dropdown (Image 3)
   const sortOptions = useMemo(() => {
@@ -326,7 +361,7 @@ export default function ListFilterBar({
     const seen = new Set(['modified', 'creation']);
 
     if (meta?.title_field) {
-      const tf = (meta.fields || []).find((f) => f.fieldname === meta.title_field);
+      const tf = normalizeField((meta.fields || []).find((f) => f.fieldname === meta.title_field));
       seen.add(meta.title_field);
       base.push({
         fieldname: meta.title_field,
@@ -340,7 +375,8 @@ export default function ListFilterBar({
     base.push({ fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true });
     seen.add('idx');
 
-    (meta?.fields || []).forEach((f) => {
+    (meta?.fields || []).forEach((rawF) => {
+      const f = normalizeField(rawF);
       if (!f?.fieldname || seen.has(f.fieldname)) return;
       if (!SORTABLE_FIELDTYPES.has(f.fieldtype)) return;
       if (!f.in_standard_filter && !f.in_list_view) return;
@@ -352,7 +388,7 @@ export default function ListFilterBar({
       });
     });
     return base;
-  }, [meta, t, i18n.language]);
+  }, [meta, t, i18n.language, normalizeField]);
 
   const activeSortLabel = useMemo(() => {
     const hit = sortOptions.find((o) => o.fieldname === sortField);

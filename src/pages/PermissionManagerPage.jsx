@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ExternalLink, Search, Shield } from 'lucide-react';
 import AppShell from '../components/AppShell';
@@ -11,12 +11,18 @@ import { translateErpLabel } from '../utils/erpLabels';
 export default function PermissionManagerPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const [roles, setRoles] = useState([]);
   const [selectedRole, setSelectedRole] = useState('');
-  const [selectedDoctype, setSelectedDoctype] = useState('');
+  const [selectedDoctype, setSelectedDoctype] = useState(() => searchParams.get('doctype') || '');
   const [perms, setPerms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dtPickerOpen, setDtPickerOpen] = useState(false);
+
+  useEffect(() => {
+    const dtParam = searchParams.get('doctype');
+    if (dtParam) setSelectedDoctype(dtParam);
+  }, [searchParams]);
 
   useEffect(() => {
     getAllSystemRoles()

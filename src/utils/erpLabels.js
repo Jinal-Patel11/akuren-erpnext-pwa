@@ -1133,6 +1133,22 @@ const ERP_TERM_TRANSLATIONS = {
   'Disabled': { gu: 'નિષ્ક્રિય', hi: 'निष्क्रिय' },
   'Is Stock Item': { gu: 'સ્ટોક આઇટમ છે', hi: 'स्टॉक आइटम है' },
   'Has Variants': { gu: 'વેરિઅન્ટ્સ ધરાવે છે', hi: 'वेरिएंट्स हैं' },
+  'First Name': { gu: 'પ્રથમ નામ', hi: 'पहला नाम' },
+  'Last Name': { gu: 'છેલ્લું નામ (અટક)', hi: 'अंतिम नाम' },
+  'Email Id': { gu: 'ઈમેલ આઈડી', hi: 'ईमेल आईडी' },
+  'Mobile Number': { gu: 'મોબાઇલ નંબર', hi: 'मोबाइल नंबर' },
+  'Address Line 1': { gu: 'સરનામું લાઇન 1', hi: 'पता पंक्ति 1' },
+  'Address Line 2': { gu: 'સરનામું લાઇન 2', hi: 'पता पंक्ति 2' },
+  'ZIP Code': { gu: 'પિન કોડ', hi: 'पिन कोड' },
+  'City': { gu: 'શહેર', hi: 'शहर' },
+  'State/Province': { gu: 'રાજ્ય / પ્રાંત', hi: 'राज्य / प्रांत' },
+  'Country': { gu: 'દેશ', hi: 'देश' },
+  'Partnership': { gu: 'ભાગીદારી', hi: 'साझेदारी' },
+  'Active Customers': { gu: 'સક્રિય ગ્રાહકો', hi: 'सक्रिय ग्राहक' },
+  'Customer Acquisition and Loyalty': { gu: 'ગ્રાહક પ્રાપ્તિ અને લોયલ્ટી', hi: 'ग्राहक अधिग्रहण और लॉयल्टी' },
+  'Customer Credit Balance': { gu: 'ગ્રાહક ક્રેડિટ બેલેન્સ', hi: 'ग्राहक क्रेडिट बैलेंस' },
+  'Customer-wise Item Price': { gu: 'ગ્રાહક મુજબ આઇટમ કિંમત', hi: 'ग्राहक-वार आइटम मूल्य' },
+  'Customers Without Any Sales Transactions': { gu: 'વેચાણ વ્યવહાર વિનાના ગ્રાહકો', hi: 'बिना किसी बिक्री लेनदेन वाले ग्राहक' },
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

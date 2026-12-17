@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Camera, Check, Image as ImageIcon, MessageSquare, Plus, Printer, Save, Search, Send, Trash2, XCircle } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
@@ -51,6 +51,7 @@ export default function DocFormPage({ isSingleMode = false }) {
   defaultCompanyRef.current = company?.name || '';
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
 
   const [meta, setMeta] = useState(null);
@@ -97,6 +98,13 @@ export default function DocFormPage({ isSingleMode = false }) {
         searchParams.forEach((val, key) => {
           if (key && val) initial[key] = val;
         });
+        if (location.state?.prefill && typeof location.state.prefill === 'object') {
+          Object.entries(location.state.prefill).forEach(([key, val]) => {
+            if (key && val !== undefined && val !== null && val !== '') {
+              initial[key] = val;
+            }
+          });
+        }
         setDoc(initial);
         setAttachments([]);
       } else {
@@ -135,7 +143,13 @@ export default function DocFormPage({ isSingleMode = false }) {
   const isCancelled = Number(doc?.docstatus) === 2;
 
   const tabbedSections = useMemo(() => {
-    const rawFields = (meta?.fields || []).filter((f) => !f.hidden);
+    const rawFields = (meta?.fields || []).filter((f) => {
+      if (f.hidden) return false;
+      if (doctype === 'Customer' && (f.fieldname === 'gender' || f.fieldname === 'loyalty_program_tier')) {
+        return false;
+      }
+      return true;
+    });
     const tabs = [{ label: 'Details', sections: [{ label: '', fields: [] }] }];
 
     rawFields.forEach((f) => {
@@ -679,7 +693,12 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <div key={field.fieldname} className="form-group">
                       {field.fieldtype !== 'Check' && (
                         <label className="form-label">
-                          {translateErpLabel(field.label || field.fieldname, i18n.language)}
+                          {translateErpLabel(
+                            doctype === 'Customer' && field.fieldname === 'default_currency'
+                              ? 'Billing Currency'
+                              : field.label || field.fieldname,
+                            i18n.language
+                          )}
                           {field.reqd ? ' *' : ''}
                         </label>
                       )}

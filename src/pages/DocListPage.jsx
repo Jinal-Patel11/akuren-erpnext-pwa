@@ -1,18 +1,71 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  Download,
+  Heart,
+  MessageSquare,
+  Plus,
+  RefreshCw,
+  Trash2,
+  X,
+} from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import ListFilterBar, { applyFiltersAndSortLocally, buildApiFiltersFromBar } from '../components/ListFilterBar';
+import CustomerQuickEntryModal from '../components/CustomerQuickEntryModal';
+import DataImportModal from '../components/DataImportModal';
+import {
+  CreateKanbanModal,
+  CreateLayoutModal,
+  CustomerDashboardView,
+  DoctypeSettingsModal,
+  ListImageView,
+  ListKanbanView,
+  ListMoreActionsMenu,
+  ListReportView,
+  ListSettingsModal,
+  ListViewSwitcherMenu,
+  ManageLayoutsModal,
+  QuickFiltersModal,
+} from '../components/ListViewControls';
 import WorkspacePage from './WorkspacePage';
 import { deleteDoc, getDocCount, getDocTypeMeta, listDocs, pickListFields } from '../api/doctype';
+import { fetchListViewSettings, getSavedQuickFilters, toggleDocLike } from '../api/listTools';
 import { canCreateDocType } from '../api/permissions';
-import { docStatusBadge } from '../utils/formatters';
+import { docStatusBadge, formatRelativeAge } from '../utils/formatters';
 import { translateErpLabel } from '../utils/erpLabels';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../hooks/useAuth';
 import { useUserPreferences } from '../hooks/useUserPreferences';
 import { useLiveSync } from '../hooks/useLiveSync';
+
+function parseJsonArray(raw) {
+  if (!raw) return [];
+  if (Array.isArray(raw)) return raw;
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function normalizeLayoutToAdv(layoutFilters = []) {
+  if (!Array.isArray(layoutFilters)) return [];
+  return layoutFilters
+    .map((tuple) => {
+      if (!Array.isArray(tuple)) return null;
+      if (tuple.length >= 4) {
+        return { fieldname: tuple[1], op: tuple[2] || '=', value: tuple[3] ?? '' };
+      }
+      if (tuple.length === 3) {
+        return { fieldname: tuple[0], op: tuple[1] || '=', value: tuple[2] ?? '' };
+      }
+      return null;
+    })
+    .filter(Boolean);
+}
 
 const PAGE_SIZES = [20, 100, 500, 2500];
 const NO_AUTO_INTERVAL_DOCTYPES = new Set([
@@ -33,7 +86,7 @@ export default function DocListPage() {
   const { doctype: rawDoctype } = useParams();
   const doctype = decodeURIComponent(rawDoctype || '');
   const { t, i18n } = useTranslation();
-  const { permissions } = useAuth();
+  const { permissions, user } = useAuth();
   const { prefs, updateSection } = useUserPreferences();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -53,6 +106,24 @@ export default function DocListPage() {
   const [fallbackState, setFallbackState] = useState({ doctype: '', slug: '' });
   const fallbackWorkspaceSlug = fallbackState.doctype === doctype ? fallbackState.slug : '';
 
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'report' | 'dashboard' | 'kanban' | 'image'
+  const [activeLayout, setActiveLayout] = useState(null);
+  const [activeBoard, setActiveBoard] = useState(null);
+  const [likedOnly, setLikedOnly] = useState(false);
+  const [listSettings, setListSettings] = useState({});
+  const [customQuickFields, setCustomQuickFields] = useState(() => getSavedQuickFilters(doctype));
+
+  const [addDropdownOpen, setAddDropdownOpen] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
+  const [quickEntryOpen, setQuickEntryOpen] = useState(false);
+  const [quickFiltersModalOpen, setQuickFiltersModalOpen] = useState(false);
+  const [listSettingsModalOpen, setListSettingsModalOpen] = useState(false);
+  const [dtSettingsModalOpen, setDtSettingsModalOpen] = useState(false);
+  const [createLayoutModal, setCreateLayoutModal] = useState({ open: false, onRefresh: null });
+  const [manageLayoutsModal, setManageLayoutsModal] = useState({ open: false, layouts: [], onRefresh: null });
+  const [createKanbanModal, setCreateKanbanModal] = useState({ open: false, onRefresh: null });
+
+  const addMenuRef = useRef(null);
   const docsRef = useRef([]);
   const errorRef = useRef('');
   const metaRef = useRef(null);
@@ -64,6 +135,7 @@ export default function DocListPage() {
 
   const pageSize = prefs.lists.pageSize || 20;
   const dtLabel = translateErpLabel(doctype, i18n.language);
+  const currentUserEmail = permissions?.email || user?.email || user?.name || '';
 
   useEffect(() => {
     setDocs([]);
@@ -72,7 +144,44 @@ export default function DocListPage() {
     setAdvFilters([]);
     setDocstatusFilter('ALL');
     setUserSort(null);
+    setViewMode('list');
+    setActiveLayout(null);
+    setActiveBoard(null);
+    setLikedOnly(false);
+    setAddDropdownOpen(false);
+    setImportModalOpen(false);
+    setQuickEntryOpen(false);
+    setCustomQuickFields(getSavedQuickFilters(doctype));
+    fetchListViewSettings(doctype).then(setListSettings).catch(() => setListSettings({}));
   }, [doctype]);
+
+  useEffect(() => {
+    if (!addDropdownOpen) return undefined;
+    function handleOutside(e) {
+      if (addMenuRef.current && !addMenuRef.current.contains(e.target)) {
+        setAddDropdownOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('touchstart', handleOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('touchstart', handleOutside);
+    };
+  }, [addDropdownOpen]);
+
+  useEffect(() => {
+    function handleCustomizeShortcut(e) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        const tag = String(e.target?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        e.preventDefault();
+        navigate(`/settings/Customize%20Form?doc_type=${encodeURIComponent(doctype)}`);
+      }
+    }
+    window.addEventListener('keydown', handleCustomizeShortcut);
+    return () => window.removeEventListener('keydown', handleCustomizeShortcut);
+  }, [doctype, navigate]);
 
   const searchParamsKey = searchParams.toString();
   const queryFilters = useMemo(() => {
@@ -96,23 +205,30 @@ export default function DocListPage() {
       if (dtMeta?.is_submittable && docstatusFilter !== 'ALL') {
         filters.push(['docstatus', '=', Number(docstatusFilter)]);
       }
+      if (likedOnly && currentUserEmail) {
+        filters.push(['_liked_by', 'like', `%${currentUserEmail}%`]);
+      }
       return filters;
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [docstatusFilter, searchParamsKey, barFiltersKey]
+    [docstatusFilter, searchParamsKey, barFiltersKey, likedOnly, currentUserEmail]
   );
 
   const userSortField = userSort?.doctype === doctype ? userSort.field : '';
   const userSortOrder = userSort?.doctype === doctype ? userSort.order : '';
 
   const defaultSortField =
-    meta?.sort_field && meta.sort_field !== 'idx'
+    doctype === 'Customer'
+      ? 'creation'
+      : meta?.sort_field && meta.sort_field !== 'idx'
       ? meta.sort_field
       : meta?.is_virtual
       ? 'creation'
       : 'modified';
   const defaultSortOrder =
-    meta?.sort_field && meta.sort_field !== 'idx'
+    doctype === 'Customer'
+      ? 'desc'
+      : meta?.sort_field && meta.sort_field !== 'idx'
       ? (meta.sort_order || 'desc').toLowerCase()
       : 'desc';
 
@@ -124,13 +240,16 @@ export default function DocListPage() {
       if (userSortField) {
         return `${userSortField} ${userSortOrder || 'desc'}`;
       }
+      if (doctype === 'Customer') {
+        return 'creation desc';
+      }
       const isVirtual = Boolean(dtMeta?.is_virtual);
       if (dtMeta?.sort_field && dtMeta.sort_field !== 'idx') {
         return `${dtMeta.sort_field} ${(dtMeta.sort_order || 'desc').toLowerCase()}`;
       }
       return isVirtual ? 'creation desc' : 'modified desc';
     },
-    [userSortField, userSortOrder]
+    [userSortField, userSortOrder, doctype]
   );
 
   const loadList = useCallback(async ({ silent = false } = {}) => {
@@ -201,6 +320,7 @@ export default function DocListPage() {
       if (errorRef.current) return;
       if (docsRef.current.length > pageSize) return;
       if (typeof window !== 'undefined' && window.scrollY > 80) return;
+      if (listSettings?.disable_auto_refresh) return;
       if (metaRef.current?.is_virtual || NO_AUTO_INTERVAL_DOCTYPES.has(doctype)) return;
     }
     loadList({ silent: Boolean(detail?.silent) });
@@ -253,12 +373,56 @@ export default function DocListPage() {
     }
   };
 
+  const isCustomerDocType = doctype === 'Customer';
+
+  const handleToggleLike = async (e, row) => {
+    e.stopPropagation();
+    if (!currentUserEmail) return;
+    const likedBy = parseJsonArray(row._liked_by);
+    const alreadyLiked = likedBy.includes(currentUserEmail);
+    const nextLikedBy = alreadyLiked
+      ? likedBy.filter((u) => u !== currentUserEmail)
+      : [...likedBy, currentUserEmail];
+
+    setDocs((prev) =>
+      prev.map((d) =>
+        d.name === row.name ? { ...d, _liked_by: JSON.stringify(nextLikedBy) } : d
+      )
+    );
+    try {
+      await toggleDocLike(doctype, row.name, !alreadyLiked);
+    } catch {
+      setDocs((prev) =>
+        prev.map((d) => (d.name === row.name ? { ...d, _liked_by: row._liked_by } : d))
+      );
+    }
+  };
+
+  const handlePrimaryAdd = () => {
+    if (isCustomerDocType) {
+      setQuickEntryOpen(true);
+      return;
+    }
+    const qs = searchParams.toString();
+    navigate(`/doctype/${encodeURIComponent(doctype)}/new${qs ? `?${qs}` : ''}`);
+  };
+
   const extraColumns = fields.filter(
-    (f) => !['name', 'modified', 'docstatus', 'status', titleField].includes(f)
+    (f) =>
+      !['name', 'modified', 'creation', 'docstatus', 'status', 'disabled', '_comments', '_liked_by', 'image', titleField].includes(
+        f
+      )
   );
 
   const canLoadMore = totalCount !== null && docs.length < totalCount;
   const allowCreate = !meta?.in_create && canCreateDocType(permissions, doctype);
+
+  const headerDisplayTitle =
+    viewMode === 'dashboard'
+      ? `${dtLabel} ${t('listTools.dashboardTitleSuffix')}`
+      : viewMode === 'image'
+      ? `${dtLabel} ${t('listTools.imagesTitleSuffix')}`
+      : dtLabel;
 
   if (fallbackWorkspaceSlug) {
     return (
@@ -273,54 +437,144 @@ export default function DocListPage() {
     <AppShell title={dtLabel}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber doclist-top-card">
-          <div className="row-between doclist-header-row" style={{ marginBottom: 8 }}>
+          <div className="row-between doclist-header-row" style={{ marginBottom: viewMode === 'dashboard' ? 0 : 8 }}>
             <div className="doclist-title-group">
-              <strong className="doclist-title">{dtLabel}</strong>
-              {prefs.lists.showViewSwitcher && (
-                <span className="badge badge-neutral doclist-view-badge">{t('desk.listView')}</span>
+              <strong className="doclist-title">{headerDisplayTitle}</strong>
+              {activeLayout && (
+                <button
+                  type="button"
+                  className="chip active"
+                  style={{ minHeight: 24, fontSize: 11.5, padding: '0 8px', gap: 4 }}
+                  onClick={() => {
+                    setActiveLayout(null);
+                    setAdvFilters([]);
+                  }}
+                >
+                  <span>{activeLayout.label}</span>
+                  <X size={11} />
+                </button>
               )}
-              <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
-                {totalCount !== null ? `${docs.length} / ${totalCount}` : docs.length}
-              </span>
+              {!isCustomerDocType && !listSettings?.disable_count && (
+                <span style={{ fontSize: 12, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                  {totalCount !== null ? `${docs.length} / ${totalCount}` : docs.length}
+                </span>
+              )}
             </div>
 
-            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexShrink: 0 }}>
+            <div className="dlv-toolbar-actions">
               {selectedNames.length > 0 && (
                 <button type="button" className="btn btn-danger btn-sm" onClick={handleBulkDelete}>
                   <Trash2 size={14} /> ({selectedNames.length})
                 </button>
               )}
+
+              <ListViewSwitcherMenu
+                doctype={doctype}
+                dtLabel={dtLabel}
+                viewMode={viewMode}
+                activeLayoutName={activeLayout?.name || ''}
+                activeBoardName={activeBoard?.name || ''}
+                onSelectListView={(layout) => {
+                  setViewMode('list');
+                  if (!layout) {
+                    setActiveLayout(null);
+                    setAdvFilters([]);
+                  } else {
+                    setActiveLayout(layout);
+                    setAdvFilters(normalizeLayoutToAdv(layout.filters));
+                  }
+                }}
+                onSelectReportView={() => setViewMode('report')}
+                onOpenReport={(reportName) =>
+                  navigate(`/desk/query-report/${encodeURIComponent(reportName)}`)
+                }
+                onSelectDashboardView={() => setViewMode('dashboard')}
+                onSelectKanbanBoard={(board) => {
+                  setActiveBoard(board);
+                  setViewMode('kanban');
+                }}
+                onSelectImageView={() => setViewMode('image')}
+                onOpenCreateLayout={(onRefresh) => setCreateLayoutModal({ open: true, onRefresh })}
+                onOpenManageLayouts={(layouts, onRefresh) =>
+                  setManageLayoutsModal({ open: true, layouts, onRefresh })
+                }
+                onOpenCreateKanban={(onRefresh) => setCreateKanbanModal({ open: true, onRefresh })}
+              />
+
               <button
                 type="button"
-                className="icon-btn"
-                style={{ width: 32, height: 32 }}
+                className="icon-btn dlv-refresh-btn"
                 onClick={() => loadList()}
                 disabled={loading}
                 title={t('common.refresh')}
               >
                 <RefreshCw size={15} className={loading ? 'spin' : undefined} />
               </button>
-              {allowCreate && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  style={{ minHeight: 32, padding: '0 10px' }}
-                  onClick={() => {
-                    const qs = searchParams.toString();
-                    navigate(`/doctype/${encodeURIComponent(doctype)}/new${qs ? `?${qs}` : ''}`);
-                  }}
-                >
-                  <Plus size={15} />
-                  <span className="doclist-add-full">
-                    {t('common.add')} {dtLabel}
-                  </span>
-                  <span className="doclist-add-short">{t('common.add')}</span>
-                </button>
+
+              <ListMoreActionsMenu
+                doctype={doctype}
+                dtLabel={dtLabel}
+                meta={meta}
+                onOpenQuickFilters={() => setQuickFiltersModalOpen(true)}
+                onOpenListSettings={() => setListSettingsModalOpen(true)}
+                onOpenDoctypeSettings={() => setDtSettingsModalOpen(true)}
+                onOpenCustomize={() =>
+                  navigate(`/settings/Customize%20Form?doc_type=${encodeURIComponent(doctype)}`)
+                }
+                onOpenUserPermissions={() =>
+                  navigate(`/doctype/User%20Permission?allow=${encodeURIComponent(doctype)}`)
+                }
+                onOpenRolePermissions={() =>
+                  navigate(`/page/permission-manager?doctype=${encodeURIComponent(doctype)}`)
+                }
+              />
+
+              {allowCreate && viewMode !== 'dashboard' && (
+                <div className="dlv-split-wrap" ref={addMenuRef}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm dlv-split-main"
+                    onClick={handlePrimaryAdd}
+                  >
+                    <Plus size={15} />
+                    <span className="doclist-add-full">
+                      {t('common.add')} {dtLabel}
+                    </span>
+                    <span className="doclist-add-short">{t('common.add')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm dlv-split-arrow"
+                    onClick={() => setAddDropdownOpen((v) => !v)}
+                    aria-label={t('common.moreOptions')}
+                    aria-expanded={addDropdownOpen}
+                  >
+                    <ChevronDown size={14} />
+                  </button>
+                  {addDropdownOpen && (
+                    <div className="dlv-popover dlv-import-popover">
+                      <button
+                        type="button"
+                        className="dlv-import-item"
+                        onClick={() => {
+                          setAddDropdownOpen(false);
+                          setImportModalOpen(true);
+                        }}
+                      >
+                        <Download size={16} className="dlv-muted-icon" />
+                        <div>
+                          <div className="dlv-import-title">{t('listTools.importAction')}</div>
+                          <div className="dlv-import-sub">{t('listTools.importSubtitle')}</div>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
           </div>
 
-          {queryFilters.length > 0 && (
+          {queryFilters.length > 0 && viewMode !== 'dashboard' && (
             <div className="chip-row" style={{ marginBottom: 10 }}>
               {queryFilters.map(([key, , val]) => (
                 <button
@@ -339,30 +593,38 @@ export default function DocListPage() {
             </div>
           )}
 
-          <div style={{ marginBottom: meta?.is_submittable ? 10 : 0 }}>
-            <ListFilterBar
-              doctype={doctype}
-              meta={meta}
-              stdValues={stdValues}
-              onStdChange={(fieldname, nextVal) =>
-                setStdValues((prev) => ({ ...prev, [fieldname]: nextVal }))
-              }
-              advFilters={advFilters}
-              onAdvChange={setAdvFilters}
-              sortField={activeSortField}
-              sortOrder={activeSortOrder}
-              onSortChange={(nextField, nextOrder) =>
-                setUserSort({ doctype, field: nextField, order: nextOrder })
-              }
-              onClearAll={() => {
-                setStdValues({});
-                setAdvFilters([]);
-                setDocstatusFilter('ALL');
-              }}
-            />
-          </div>
+          {viewMode !== 'dashboard' && (
+            <div style={{ marginBottom: meta?.is_submittable ? 10 : 0 }}>
+              <ListFilterBar
+                doctype={doctype}
+                meta={meta}
+                customQuickFields={customQuickFields}
+                stdValues={stdValues}
+                onStdChange={(fieldname, nextVal) =>
+                  setStdValues((prev) => ({ ...prev, [fieldname]: nextVal }))
+                }
+                advFilters={advFilters}
+                onAdvChange={(next) => {
+                  setActiveLayout(null);
+                  setAdvFilters(next);
+                }}
+                sortField={activeSortField}
+                sortOrder={activeSortOrder}
+                onSortChange={(nextField, nextOrder) =>
+                  setUserSort({ doctype, field: nextField, order: nextOrder })
+                }
+                onClearAll={() => {
+                  setStdValues({});
+                  setAdvFilters([]);
+                  setDocstatusFilter('ALL');
+                  setActiveLayout(null);
+                  setLikedOnly(false);
+                }}
+              />
+            </div>
+          )}
 
-          {meta?.is_submittable ? (
+          {meta?.is_submittable && viewMode !== 'dashboard' ? (
             <div className="chip-row">
               {[
                 { val: 'ALL', label: t('common.all') },
@@ -385,7 +647,18 @@ export default function DocListPage() {
 
         {error && <div className="banner banner-danger">{error}</div>}
 
-        {loading && docs.length === 0 ? (
+        {viewMode === 'dashboard' ? (
+          <CustomerDashboardView doctype={doctype} />
+        ) : viewMode === 'kanban' ? (
+          <ListKanbanView
+            doctype={doctype}
+            board={activeBoard}
+            filters={buildFilters(meta)}
+            onOpenDoc={(docId) =>
+              navigate(`/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(docId)}`)
+            }
+          />
+        ) : loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
           <div className="erp-card center-state">
@@ -394,11 +667,175 @@ export default function DocListPage() {
               <button
                 type="button"
                 className="btn btn-primary btn-sm"
-                onClick={() => navigate(`/doctype/${encodeURIComponent(doctype)}/new`)}
+                onClick={handlePrimaryAdd}
               >
                 <Plus size={15} /> {t('common.add')} {dtLabel}
               </button>
             )}
+          </div>
+        ) : viewMode === 'image' ? (
+          <ListImageView
+            doctype={doctype}
+            meta={meta}
+            docs={docs}
+            titleField={titleField || 'name'}
+            selectedSet={new Set(selectedNames)}
+            onToggleSelect={toggleSelect}
+            onOpenDoc={(docId) =>
+              navigate(`/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(docId)}`)
+            }
+            pageSize={pageSize}
+            pageSizes={PAGE_SIZES}
+            onChangePageSize={(sz) => updateSection('lists', { pageSize: sz })}
+            hasMore={canLoadMore}
+            loadingMore={loadingMore}
+            onLoadMore={handleLoadMore}
+          />
+        ) : viewMode === 'report' ? (
+          <ListReportView
+            doctype={doctype}
+            meta={meta}
+            docs={docs}
+            fields={
+              isCustomerDocType
+                ? [
+                    'customer_name',
+                    'customer_type',
+                    'customer_group',
+                    'territory',
+                    'default_currency',
+                    'name',
+                  ]
+                : fields.filter((f) => !['_comments', '_liked_by'].includes(f))
+            }
+            onOpenDoc={(docId) =>
+              navigate(`/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(docId)}`)
+            }
+          />
+        ) : isCustomerDocType ? (
+          <div
+            className="erp-card frappe-table-scroll"
+            style={{ padding: 0, opacity: loading ? 0.65 : 1, transition: 'opacity 0.15s ease' }}
+          >
+            <table className="frappe-list-table dlv-customer-table">
+              <thead>
+                <tr>
+                  {prefs.lists.allowBulkActions && (
+                    <th style={{ width: 38 }}>
+                      <input
+                        type="checkbox"
+                        checked={docs.length > 0 && selectedNames.length === docs.length}
+                        onChange={(e) =>
+                          setSelectedNames(e.target.checked ? docs.map((d) => d.name) : [])
+                        }
+                      />
+                    </th>
+                  )}
+                  <th>{translateErpLabel('Customer Name', i18n.language)}</th>
+                  <th>{translateErpLabel('Status', i18n.language)}</th>
+                  <th>{translateErpLabel('Customer Type', i18n.language)}</th>
+                  <th>{translateErpLabel('Customer Group', i18n.language)}</th>
+                  <th>{translateErpLabel('Territory', i18n.language)}</th>
+                  <th>{translateErpLabel('Billing Currency', i18n.language)}</th>
+                  <th>{translateErpLabel('ID', i18n.language)}</th>
+                  <th className="dlv-meta-col-head">
+                    <div className="dlv-meta-header-inner">
+                      {!listSettings?.disable_count && (
+                        <span>
+                          {docs.length} {t('listTools.ofCount')} {totalCount ?? docs.length}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        className={`dlv-heart-btn ${likedOnly ? 'liked' : ''}`}
+                        onClick={() => setLikedOnly((v) => !v)}
+                        title={t('listTools.likedItemsFilter')}
+                      >
+                        <Heart size={14} fill={likedOnly ? 'currentColor' : 'none'} />
+                      </button>
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {docs.map((row) => {
+                  const isDisabled = Number(row.disabled) === 1;
+                  const likedBy = parseJsonArray(row._liked_by);
+                  const commentsArr = parseJsonArray(row._comments);
+                  const isLiked = Boolean(currentUserEmail && likedBy.includes(currentUserEmail));
+                  const ageText = formatRelativeAge(row.creation || row.modified);
+
+                  return (
+                    <tr
+                      key={row.name}
+                      onClick={() =>
+                        navigate(
+                          `/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(row.name)}`
+                        )
+                      }
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {prefs.lists.allowBulkActions && (
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            checked={selectedNames.includes(row.name)}
+                            onChange={() => toggleSelect(row.name)}
+                          />
+                        </td>
+                      )}
+                      <td className="dlv-cust-name-cell">
+                        <strong className="dlv-ellipsis">{row.customer_name || row.name}</strong>
+                      </td>
+                      <td>
+                        <span className={`dlv-status-pill ${isDisabled ? 'disabled' : 'enabled'}`}>
+                          {isDisabled ? t('common.disabled') : t('common.enabled')}
+                        </span>
+                      </td>
+                      <td>
+                        {row.customer_type ? (
+                          <span className="dlv-type-pill">
+                            {translateErpLabel(row.customer_type, i18n.language)}
+                          </span>
+                        ) : (
+                          ''
+                        )}
+                      </td>
+                      <td className="dlv-muted-cell">
+                        <span className="dlv-ellipsis">{row.customer_group || ''}</span>
+                      </td>
+                      <td className="dlv-muted-cell">
+                        <span className="dlv-ellipsis">{row.territory || ''}</span>
+                      </td>
+                      <td className="dlv-muted-cell">{row.default_currency || ''}</td>
+                      <td className="dlv-id-cell">
+                        <span className="dlv-ellipsis">{row.name}</span>
+                      </td>
+                      <td className="dlv-meta-cell" onClick={(e) => e.stopPropagation()}>
+                        <div className="dlv-meta-row-inner">
+                          {ageText && <span className="dlv-age-text">{ageText}</span>}
+                          {!listSettings?.disable_comment_count && (
+                            <span className="dlv-comment-count">
+                              <MessageSquare size={12} />
+                              <span>{commentsArr.length}</span>
+                            </span>
+                          )}
+                          <span className="dlv-dot-sep">·</span>
+                          <button
+                            type="button"
+                            className={`dlv-heart-btn ${isLiked ? 'liked' : ''}`}
+                            onClick={(e) => handleToggleLike(e, row)}
+                            aria-label="Like"
+                          >
+                            <Heart size={14} fill={isLiked ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
         ) : (
           <div
@@ -494,35 +931,127 @@ export default function DocListPage() {
           </div>
         )}
 
-        <div className="erp-card row-between" style={{ padding: '8px 12px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-            {PAGE_SIZES.map((sz) => (
-              <button
-                key={sz}
-                type="button"
-                className={`chip ${pageSize === sz ? 'active' : ''}`}
-                style={{ minHeight: 28, fontSize: 12 }}
-                onClick={() => updateSection('lists', { pageSize: sz })}
-              >
-                {sz}
-              </button>
-            ))}
-          </div>
+        {(viewMode === 'list' || viewMode === 'report') && (
+          <div className="erp-card row-between" style={{ padding: '8px 12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              {PAGE_SIZES.map((sz) => (
+                <button
+                  key={sz}
+                  type="button"
+                  className={`chip ${pageSize === sz ? 'active' : ''}`}
+                  style={{ minHeight: 28, fontSize: 12 }}
+                  onClick={() => updateSection('lists', { pageSize: sz })}
+                >
+                  {sz}
+                </button>
+              ))}
+            </div>
 
-          {canLoadMore && (
-            <button
-              type="button"
-              className="btn btn-secondary btn-sm"
-              disabled={loadingMore}
-              onClick={handleLoadMore}
-            >
-              {loadingMore
-                ? t('common.loading')
-                : `${t('common.loadMore')} (${docs.length}/${totalCount})`}
-            </button>
-          )}
-        </div>
+            {canLoadMore && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                disabled={loadingMore}
+                onClick={handleLoadMore}
+              >
+                {loadingMore
+                  ? t('common.loading')
+                  : `${t('common.loadMore')} (${docs.length}/${totalCount})`}
+              </button>
+            )}
+          </div>
+        )}
       </div>
+
+      {quickEntryOpen && isCustomerDocType && (
+        <CustomerQuickEntryModal
+          meta={meta}
+          initialValues={Object.fromEntries(searchParams.entries())}
+          onClose={() => setQuickEntryOpen(false)}
+          onSaved={() => {
+            setQuickEntryOpen(false);
+            loadList();
+          }}
+          onEditFullForm={(prefill) => {
+            setQuickEntryOpen(false);
+            const qs = searchParams.toString();
+            navigate(`/doctype/Customer/new${qs ? `?${qs}` : ''}`, {
+              state: { prefill },
+            });
+          }}
+        />
+      )}
+
+      {importModalOpen && (
+        <DataImportModal
+          doctype={doctype}
+          onClose={() => setImportModalOpen(false)}
+          onImported={() => loadList()}
+        />
+      )}
+
+      {quickFiltersModalOpen && (
+        <QuickFiltersModal
+          doctype={doctype}
+          meta={meta}
+          currentFields={customQuickFields || ['name', meta?.title_field].filter(Boolean)}
+          onClose={() => setQuickFiltersModalOpen(false)}
+          onSaved={(nextFields) => setCustomQuickFields(nextFields)}
+        />
+      )}
+
+      {listSettingsModalOpen && (
+        <ListSettingsModal
+          doctype={doctype}
+          onClose={() => setListSettingsModalOpen(false)}
+          onSaved={(nextSettings) => setListSettings(nextSettings)}
+        />
+      )}
+
+      {dtSettingsModalOpen && (
+        <DoctypeSettingsModal
+          doctype={doctype}
+          dtLabel={dtLabel}
+          meta={meta}
+          onClose={() => setDtSettingsModalOpen(false)}
+          onOpenFullDocType={(dt) => navigate(`/doctype/DocType/${encodeURIComponent(dt)}`)}
+        />
+      )}
+
+      {createLayoutModal.open && (
+        <CreateLayoutModal
+          doctype={doctype}
+          currentFilters={barFilters.map((f) => [doctype, f[0], f[1], f[2]])}
+          onClose={() => setCreateLayoutModal({ open: false, onRefresh: null })}
+          onCreated={() => createLayoutModal.onRefresh?.()}
+        />
+      )}
+
+      {manageLayoutsModal.open && (
+        <ManageLayoutsModal
+          layouts={manageLayoutsModal.layouts}
+          onApply={(layout) => {
+            setActiveLayout(layout);
+            setAdvFilters(normalizeLayoutToAdv(layout.filters));
+            setViewMode('list');
+          }}
+          onDeleted={() => manageLayoutsModal.onRefresh?.()}
+          onClose={() => setManageLayoutsModal({ open: false, layouts: [], onRefresh: null })}
+        />
+      )}
+
+      {createKanbanModal.open && (
+        <CreateKanbanModal
+          doctype={doctype}
+          meta={meta}
+          onClose={() => setCreateKanbanModal({ open: false, onRefresh: null })}
+          onCreated={(board) => {
+            createKanbanModal.onRefresh?.();
+            setActiveBoard(board);
+            setViewMode('kanban');
+          }}
+        />
+      )}
     </AppShell>
   );
 }
