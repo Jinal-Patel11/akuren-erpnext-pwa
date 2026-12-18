@@ -6353,3 +6353,29 @@ textarea {
   padding: 5px 8px;
   min-width: 48px;
 }
+
+/* =========================================================
+   Quotation Address & Contact Tab (2-Column Divided Sheet)
+   ========================================================= */
+.qtn-addr-card {
+  padding: 0;
+  overflow: hidden;
+}
+
+.qtn-addr-section {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.qtn-addr-section:last-child {
+  border-bottom: none;
+}
+
+.qtn-addr-title {
+  margin: 0 0 12px;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-transform: none;
+  letter-spacing: 0;
+}

@@ -158,6 +158,13 @@ const QUOTATION_UPLOAD_TABLE_LABELS = new Set([
 
 function isQuotationFieldHidden(f) {
   if (!f) return true;
+  if (
+    f.fieldtype === 'Tab Break' ||
+    f.fieldtype === 'Section Break' ||
+    f.fieldtype === 'Column Break'
+  ) {
+    return false;
+  }
   if (QUOTATION_HIDDEN_FIELDNAMES.has(f.fieldname)) return true;
   const nl = normalizeLabelText(f.label);
   if (QUOTATION_HIDDEN_LABELS.has(nl)) return true;
@@ -1136,6 +1143,41 @@ export default function DocFormPage({ isSingleMode = false }) {
           )}
 
           {/* Dynamic Sections & Fields */}
+          {doctype === 'Quotation' &&
+          normalizeLabelText(currentTabObj?.label) === 'address & contact' ? (
+            <div className="erp-card qtn-addr-card">
+              {(currentTabObj?.sections || []).map((section, sIdx) => (
+                <div key={`${section.label}-${sIdx}`} className="qtn-addr-section">
+                  {section.label && (
+                    <h3 className="qtn-addr-title">
+                      {translateErpLabel(section.label, i18n.language)}
+                    </h3>
+                  )}
+                  <div className="qe-grid-2">
+                    {section.fields.map((field) => {
+                      const disabled = !isFieldEditable(field, isSubmitted || isCancelled);
+                      return (
+                        <div key={field.fieldname} className="form-group" style={{ marginBottom: 0 }}>
+                          {field.fieldtype !== 'Check' && (
+                            <label className="form-label">
+                              {getQuotationCurrencyLabel(field, docCurrency, i18n.language)}
+                              {field.reqd ? ' *' : ''}
+                            </label>
+                          )}
+                          {renderFieldInput(
+                            field,
+                            doc[field.fieldname],
+                            (val) => setField(field.fieldname, val),
+                            disabled
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
           <div className="stack-md">
             {(currentTabObj?.sections || []).map((section, sIdx) => (
               <div key={`${section.label}-${sIdx}`} className="erp-card">
@@ -1464,6 +1506,7 @@ export default function DocFormPage({ isSingleMode = false }) {
               </div>
             ))}
           </div>
+          )}
 
           {/* Attachments */}
           {!isSingle && !isNew && doc.name && (
