@@ -161,7 +161,7 @@ export default function ReportsPage() {
           data = await fetchStockLedger({ warehouse, limit: 50 });
           metaMap = await fetchItemMetaByCodes(data.map((r) => r.item_code));
         } else if (tab === 'low') {
-          data = await fetchLowStockItems(50);
+          data = await fetchLowStockItems(50, warehouse);
           metaMap = await fetchItemMetaByCodes(data.map((r) => r.item_code));
         } else if (tab === 'gl') {
           data = await listDocs('GL Entry', {
@@ -230,7 +230,7 @@ export default function ReportsPage() {
   }, [rows, isItemReportTab, selectedCategory, itemGroups, itemMeta]);
 
   const categoryBreakdown = useMemo(() => {
-    if (tab !== 'balance') return [];
+    if (tab !== 'balance' && tab !== 'low') return [];
     const map = new Map();
     filteredRows.forEach((r) => {
       const grp = itemMeta[r.item_code]?.item_group || t('parts.uncategorized');
@@ -283,7 +283,7 @@ export default function ReportsPage() {
 
         {isItemReportTab && (
           <div className="erp-card stack-sm">
-            {(tab === 'balance' || tab === 'ledger') && (
+            {(tab === 'balance' || tab === 'ledger' || tab === 'low') && (
               <div className="form-group" style={{ marginBottom: 4 }}>
                 <label className="form-label">{t('warehouses.warehouse')}</label>
                 <select
@@ -301,7 +301,10 @@ export default function ReportsPage() {
               </div>
             )}
 
-            <div className="form-group" style={{ marginBottom: tab === 'balance' ? 6 : 0 }}>
+            <div
+              className="form-group"
+              style={{ marginBottom: tab === 'balance' || tab === 'low' ? 6 : 0 }}
+            >
               <label className="form-label">{t('reports.categoryFilter')}</label>
               <select
                 className="form-select"
@@ -317,7 +320,7 @@ export default function ReportsPage() {
               </select>
             </div>
 
-            {tab === 'balance' && (
+            {(tab === 'balance' || tab === 'low') && (
               <div className="row-between" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <div style={{ display: 'flex', gap: 6 }}>
                   <button
@@ -355,7 +358,7 @@ export default function ReportsPage() {
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : filteredRows.length === 0 ? (
           <div className="erp-card center-state">{t('common.noRecords')}</div>
-        ) : tab === 'balance' && balanceView === 'category' ? (
+        ) : (tab === 'balance' || tab === 'low') && balanceView === 'category' ? (
           <div className="stack-sm">
             {categoryBreakdown.map((cat) => (
               <button

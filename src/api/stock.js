@@ -167,7 +167,11 @@ export async function fetchStockLedger({ itemCode = '', warehouse = '', limit = 
   return isSandboxMode() ? mergeSandboxLedger(remote, { itemCode, warehouse }) : remote;
 }
 
-export async function fetchLowStockItems(limit = 200) {
+export async function fetchLowStockItems(limit = 200, warehouse = 'ALL') {
+  const filters = [['actual_qty', '<=', 5]];
+  if (warehouse && warehouse !== 'ALL') {
+    filters.push(['warehouse', '=', warehouse]);
+  }
   const res = await apiRequest('/api/resource/Bin', {
     params: {
       fields: JSON.stringify([
@@ -177,14 +181,21 @@ export async function fetchLowStockItems(limit = 200) {
         'actual_qty',
         'reserved_qty',
         'projected_qty',
+        'valuation_rate',
         'stock_uom',
       ]),
-      filters: JSON.stringify([['actual_qty', '<=', 5]]),
+      filters: JSON.stringify(filters),
       order_by: 'actual_qty asc',
       limit_page_length: limit,
     },
   });
   const remote = res?.data || [];
   if (!isSandboxMode()) return remote;
-  return mergeSandboxBins(remote).filter((b) => Number(b.actual_qty || 0) <= 5).slice(0, limit);
+  return mergeSandboxBins(remote)
+    .filter(
+      (b) =>
+        Number(b.actual_qty || 0) <= 5 &&
+        (!warehouse || warehouse === 'ALL' || b.warehouse === warehouse)
+    )
+    .slice(0, limit);
 }
