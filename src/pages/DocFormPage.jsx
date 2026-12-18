@@ -148,6 +148,17 @@ export default function DocFormPage({ isSingleMode = false }) {
       if (doctype === 'Customer' && (f.fieldname === 'gender' || f.fieldname === 'loyalty_program_tier')) {
         return false;
       }
+      if (doctype === 'Customer' && isNew) {
+        const lowerLabel = String(f.label || '').trim().toLowerCase();
+        if (
+          f.fieldname === 'companies' ||
+          lowerLabel === 'allowed to transact with' ||
+          f.fieldname === 'customer_pos_id' ||
+          lowerLabel === 'customer pos id'
+        ) {
+          return false;
+        }
+      }
       return true;
     });
     const tabs = [{ label: 'Details', sections: [{ label: '', fields: [] }] }];
@@ -193,7 +204,16 @@ export default function DocFormPage({ isSingleMode = false }) {
       )
       .map((tb) => ({
         ...tb,
-        sections: tb.sections.filter((sec) => sec.fields.length > 0),
+        sections: tb.sections.filter((sec) => {
+          if (
+            doctype === 'Customer' &&
+            isNew &&
+            String(sec.label || '').trim().toLowerCase() === 'references'
+          ) {
+            return false;
+          }
+          return sec.fields.length > 0;
+        }),
       }))
       .filter((tb) => tb.sections.length > 0);
 
