@@ -318,12 +318,25 @@ export default function ListFilterBar({
         !SKIP_FILTER_FIELDTYPES.has(f.fieldtype) &&
         !f.hidden
     );
-    metaFields.slice(0, 5).forEach((f) => {
+    metaFields.slice(0, 6).forEach((f) => {
       added.add(f.fieldname);
       list.push(f);
     });
+    if (doctype === 'Quotation' && !added.has('customer_name')) {
+      const custField = fields.find((f) => f?.fieldname === 'customer_name') || {
+        fieldname: 'customer_name',
+        label: 'Customer Name',
+        fieldtype: 'Data',
+      };
+      const dateIdx = list.findIndex((f) => f.fieldname === 'transaction_date');
+      if (dateIdx !== -1) {
+        list.splice(dateIdx, 0, custField);
+      } else {
+        list.push(custField);
+      }
+    }
     return list;
-  }, [meta, customQuickFields, normalizeField]);
+  }, [meta, customQuickFields, normalizeField, doctype]);
 
   // All filterable fields for Advanced Filter Popover ("Where [Select field] ...")
   const filterableFields = useMemo(() => {
@@ -387,8 +400,31 @@ export default function ListFilterBar({
         translated: true,
       });
     });
+
+    if (doctype === 'Quotation') {
+      const extraQuotationSorts = [
+        { fieldname: 'naming_series', label: 'Series' },
+        { fieldname: 'party_name', label: 'Party' },
+        { fieldname: 'currency', label: 'Currency' },
+        { fieldname: 'conversion_rate', label: 'Exchange Rate' },
+        { fieldname: 'selling_price_list', label: 'Price List' },
+        { fieldname: 'price_list_currency', label: 'Price List Currency' },
+        { fieldname: 'plc_conversion_rate', label: 'Price List Exchange Rate' },
+        { fieldname: 'rounded_total', label: 'Rounded Total' },
+      ];
+      extraQuotationSorts.forEach(({ fieldname, label }) => {
+        if (seen.has(fieldname)) return;
+        seen.add(fieldname);
+        base.push({
+          fieldname,
+          label: translateErpLabel(label, i18n.language),
+          translated: true,
+        });
+      });
+    }
+
     return base;
-  }, [meta, t, i18n.language, normalizeField]);
+  }, [meta, t, i18n.language, normalizeField, doctype]);
 
   const activeSortLabel = useMemo(() => {
     const hit = sortOptions.find((o) => o.fieldname === sortField);
@@ -749,10 +785,26 @@ export default function ListFilterBar({
         <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
           <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
             <input
-              type="date"
+              type={val ? 'date' : 'text'}
               className="flb-pill-input"
+              placeholder={localizedLabel}
               title={localizedLabel}
               value={val}
+              onFocus={(e) => {
+                e.currentTarget.type = 'date';
+                if (typeof e.currentTarget.showPicker === 'function') {
+                  try {
+                    e.currentTarget.showPicker();
+                  } catch {
+                    // Ignore browser gesture restrictions
+                  }
+                }
+              }}
+              onBlur={(e) => {
+                if (!e.currentTarget.value) {
+                  e.currentTarget.type = 'text';
+                }
+              }}
               onChange={(e) => onStdChange(field.fieldname, { value: e.target.value, op: '=' })}
             />
             {val && (

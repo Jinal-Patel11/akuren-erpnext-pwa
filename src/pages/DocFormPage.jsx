@@ -1,9 +1,30 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { Camera, Check, Image as ImageIcon, MessageSquare, Plus, Printer, Save, Search, Send, Trash2, XCircle } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  Image as ImageIcon,
+  MessageSquare,
+  Pencil,
+  Plus,
+  Printer,
+  Save,
+  ScanBarcode,
+  Search,
+  Send,
+  Settings,
+  Trash2,
+  Upload,
+  X,
+  XCircle,
+} from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import LinkPickerModal from '../components/LinkPickerModal';
+import BarcodeScannerModal from '../components/BarcodeScannerModal';
+import GridImportModal, { AddMultipleRowsModal } from '../components/GridImportModal';
+import RichTextEditor from '../components/RichTextEditor';
+import { lookupItemByBarcode } from '../api/items';
 import {
   cancelDoc,
   deleteDoc,
@@ -38,6 +59,153 @@ function isFieldEditable(field, isSubmitted) {
   if (isSubmitted && !field.allow_on_submit) return false;
   if (field.read_only || field.hidden) return false;
   return true;
+}
+
+function normalizeLabelText(str) {
+  return String(str || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[\u2012\u2013\u2014\u2015]/g, '-')
+    .replace(/\s+/g, ' ');
+}
+
+const QUOTATION_HIDDEN_FIELDNAMES = new Set([
+  'company',
+  'amended_from',
+  'last_scanned_warehouse',
+  'total_net_weight',
+  'base_total',
+  'base_net_total',
+  'net_total',
+  'named_place',
+  'base_grand_total',
+  'base_rounding_adjustment',
+  'base_rounded_total',
+  'base_in_words',
+  'in_words',
+  'other_charges_calculation',
+  'packed_items',
+  'pricing_rules',
+  'address_display',
+  'contact_display',
+  'contact_mobile',
+  'shipping_address',
+  'company_address_display',
+  'language',
+  'lost_reasons',
+  'order_lost_reason',
+  'source',
+  'utm_source',
+  'medium',
+  'utm_medium',
+  'campaign',
+  'utm_campaign',
+  'content',
+  'utm_content',
+  'opportunity',
+]);
+
+const QUOTATION_HIDDEN_LABELS = new Set([
+  'company',
+  'amended from',
+  'last scanned warehouse',
+  'total net weight',
+  'total (company currency)',
+  'net total (company currency)',
+  'net total',
+  'named place',
+  'grand total (company currency)',
+  'rounding adjustment (company currency)',
+  'rounded total (company currency)',
+  'in words (company currency)',
+  'in words',
+  'tax breakup',
+  'bundle items',
+  'pricing rules',
+  'mobile no',
+  'print language',
+  'lost reason',
+  'lost reasons',
+  'detailed reason',
+  'source',
+  'medium',
+  'campaign',
+  'content',
+  'opportunity',
+]);
+
+const QUOTATION_NONLINK_HIDDEN_LABELS = new Set([
+  'address',
+  'contact',
+  'shipping address',
+  'company address',
+]);
+
+const QUOTATION_HIDDEN_SECTIONS = new Set([
+  'tax breakup',
+  'bundle items',
+  'pricing rules',
+  'lost reasons',
+]);
+
+const QUOTATION_UPLOAD_TABLE_LABELS = new Set([
+  'scope matrix - supply',
+  'scope matrix - service',
+  'technical data',
+  'bought out item list',
+  'price schedule',
+]);
+
+function isQuotationFieldHidden(f) {
+  if (!f) return true;
+  if (QUOTATION_HIDDEN_FIELDNAMES.has(f.fieldname)) return true;
+  const nl = normalizeLabelText(f.label);
+  if (QUOTATION_HIDDEN_LABELS.has(nl)) return true;
+  if (f.fieldtype !== 'Link' && QUOTATION_NONLINK_HIDDEN_LABELS.has(nl)) return true;
+  return false;
+}
+
+function isQuotationUploadTable(doctype, field) {
+  if (doctype !== 'Quotation' || !field || field.fieldtype !== 'Table') return false;
+  if (field.fieldname === 'items') return true;
+  const nl = normalizeLabelText(field.label || field.fieldname);
+  return QUOTATION_UPLOAD_TABLE_LABELS.has(nl);
+}
+
+function isPriceScheduleTable(doctype, field) {
+  if (doctype !== 'Quotation' || !field) return false;
+  return field.fieldname === 'items' || normalizeLabelText(field.label) === 'price schedule';
+}
+
+function isSalesTaxesTable(doctype, field) {
+  if (doctype !== 'Quotation' || !field) return false;
+  return (
+    field.fieldname === 'taxes' ||
+    field.options === 'Sales Taxes and Charges' ||
+    normalizeLabelText(field.label) === 'sales taxes and charges'
+  );
+}
+
+function getQuotationCurrencyLabel(field, currency, lang) {
+  const fn = field?.fieldname || '';
+  const nl = normalizeLabelText(field?.label);
+  const curr = currency || 'INR';
+  if (fn === 'grand_total' || nl === 'grand total') {
+    return `${translateErpLabel('Grand Total', lang)} (${curr})`;
+  }
+  if (fn === 'rounding_adjustment' || nl === 'rounding adjustment') {
+    return `${translateErpLabel('Rounding Adjustment', lang)} (${curr})`;
+  }
+  if (fn === 'rounded_total' || nl === 'rounded total') {
+    return `${translateErpLabel('Rounded Total', lang)} (${curr})`;
+  }
+  if (fn === 'rate' || nl === 'rate') {
+    return `${translateErpLabel('Rate', lang)} (${curr})`;
+  }
+  if (fn === 'amount' || nl === 'amount') {
+    return `${translateErpLabel('Amount', lang)} (${curr})`;
+  }
+  return translateErpLabel(field?.label || fn, lang);
 }
 
 export default function DocFormPage({ isSingleMode = false }) {
@@ -75,6 +243,13 @@ export default function DocFormPage({ isSingleMode = false }) {
     label: '',
     onPick: null,
   });
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [gridImportField, setGridImportField] = useState(null);
+  const [addMultipleField, setAddMultipleField] = useState(null);
+  const [rowEditor, setRowEditor] = useState(null); // { tableField, rowIdx }
+  const [colConfigField, setColConfigField] = useState(null);
+  const [selectedGridRows, setSelectedGridRows] = useState({});
+  const [customGridCols, setCustomGridCols] = useState({});
 
   const loadForm = useCallback(async () => {
     setLoading(true);
@@ -159,6 +334,9 @@ export default function DocFormPage({ isSingleMode = false }) {
           return false;
         }
       }
+      if (doctype === 'Quotation' && isQuotationFieldHidden(f)) {
+        return false;
+      }
       return true;
     });
     const tabs = [{ label: 'Details', sections: [{ label: '', fields: [] }] }];
@@ -209,6 +387,12 @@ export default function DocFormPage({ isSingleMode = false }) {
             doctype === 'Customer' &&
             isNew &&
             String(sec.label || '').trim().toLowerCase() === 'references'
+          ) {
+            return false;
+          }
+          if (
+            doctype === 'Quotation' &&
+            QUOTATION_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
           ) {
             return false;
           }
@@ -366,23 +550,298 @@ export default function DocFormPage({ isSingleMode = false }) {
     }
   };
 
+  const docCurrency = doc.currency || company?.default_currency || 'INR';
+  const currSymbol =
+    docCurrency === 'INR'
+      ? '₹'
+      : docCurrency === 'USD'
+      ? '$'
+      : docCurrency === 'EUR'
+      ? '€'
+      : `${docCurrency} `;
+
+  const withQuotationTotals = (prevDoc, itemsFieldname, nextItems) => {
+    if (doctype !== 'Quotation' || itemsFieldname !== 'items') {
+      return { ...prevDoc, [itemsFieldname]: nextItems };
+    }
+    const itemsTotal = (nextItems || []).reduce((sum, row) => {
+      const qty = Number(row.qty) || 0;
+      const rate = Number(row.rate) || 0;
+      const amt = row.amount !== undefined && row.amount !== '' ? Number(row.amount) || 0 : qty * rate;
+      return sum + amt;
+    }, 0);
+    const taxesTotal = (Array.isArray(prevDoc.taxes) ? prevDoc.taxes : []).reduce(
+      (sum, row) => sum + (Number(row.tax_amount) || 0),
+      0
+    );
+    const grandTotal = Number((itemsTotal + taxesTotal).toFixed(2));
+    const roundedTotal = prevDoc.disable_rounded_total ? grandTotal : Math.round(grandTotal);
+    const roundingAdj = Number((roundedTotal - grandTotal).toFixed(2));
+    return {
+      ...prevDoc,
+      [itemsFieldname]: nextItems,
+      total: Number(itemsTotal.toFixed(2)),
+      grand_total: grandTotal,
+      rounding_adjustment: roundingAdj,
+      rounded_total: roundedTotal,
+    };
+  };
+
   const addChildRow = (tableField) => {
     const existing = Array.isArray(doc[tableField.fieldname]) ? doc[tableField.fieldname] : [];
-    setField(tableField.fieldname, [...existing, { doctype: tableField.options }]);
+    const blankRow = { doctype: tableField.options };
+    if (isPriceScheduleTable(doctype, tableField)) {
+      blankRow.qty = 0;
+      blankRow.rate = 0;
+      blankRow.amount = 0;
+    }
+    setDoc((prev) => withQuotationTotals(prev, tableField.fieldname, [...existing, blankRow]));
+  };
+
+  const addMultipleChildRows = (tableField, rowsToAdd) => {
+    if (!Array.isArray(rowsToAdd) || rowsToAdd.length === 0) return;
+    setDoc((prev) => {
+      const existing = Array.isArray(prev[tableField.fieldname]) ? prev[tableField.fieldname] : [];
+      const prepared = rowsToAdd.map((r) => {
+        const qty = r.qty !== undefined ? Number(r.qty) || 0 : isPriceScheduleTable(doctype, tableField) ? 1 : r.qty;
+        const rate = r.rate !== undefined ? Number(r.rate) || 0 : 0;
+        return {
+          doctype: tableField.options,
+          ...r,
+          ...(isPriceScheduleTable(doctype, tableField)
+            ? {
+                qty,
+                rate,
+                amount: r.amount !== undefined ? Number(r.amount) || 0 : Number((qty * rate).toFixed(2)),
+              }
+            : {}),
+        };
+      });
+      return withQuotationTotals(prev, tableField.fieldname, [...existing, ...prepared]);
+    });
+  };
+
+  const applyImportedGridRows = (tableField, importedRows, importType) => {
+    if (!Array.isArray(importedRows) || importedRows.length === 0) return;
+    setDoc((prev) => {
+      const existing = Array.isArray(prev[tableField.fieldname]) ? [...prev[tableField.fieldname]] : [];
+      let nextRows;
+      if (importType === 'Update Existing Records') {
+        nextRows = [...existing];
+        importedRows.forEach((imp) => {
+          const matchIdx = imp.name
+            ? nextRows.findIndex((r) => r.name && r.name === imp.name)
+            : -1;
+          if (matchIdx !== -1) {
+            nextRows[matchIdx] = { ...nextRows[matchIdx], ...imp };
+          } else {
+            nextRows.push({ doctype: tableField.options, ...imp });
+          }
+        });
+      } else {
+        const prepared = importedRows.map((imp) => {
+          const copy = { doctype: tableField.options, ...imp };
+          if (isPriceScheduleTable(doctype, tableField)) {
+            const q = Number(copy.qty) || 0;
+            const rt = Number(copy.rate) || 0;
+            if (copy.amount === undefined) copy.amount = Number((q * rt).toFixed(2));
+          }
+          return copy;
+        });
+        nextRows = [...existing, ...prepared];
+      }
+      return withQuotationTotals(prev, tableField.fieldname, nextRows);
+    });
+    setSuccess(t('gridImport.rowsImported', { count: importedRows.length }));
   };
 
   const updateChildCell = (tableFieldname, rowIdx, cellName, val) => {
-    const rows = Array.isArray(doc[tableFieldname]) ? [...doc[tableFieldname]] : [];
-    rows[rowIdx] = { ...rows[rowIdx], [cellName]: val };
-    setField(tableFieldname, rows);
+    setDoc((prev) => {
+      const rows = Array.isArray(prev[tableFieldname]) ? [...prev[tableFieldname]] : [];
+      const updated = { ...rows[rowIdx], [cellName]: val };
+      if (
+        doctype === 'Quotation' &&
+        tableFieldname === 'items' &&
+        (cellName === 'qty' || cellName === 'rate')
+      ) {
+        const q = Number(cellName === 'qty' ? val : updated.qty) || 0;
+        const r = Number(cellName === 'rate' ? val : updated.rate) || 0;
+        updated.amount = Number((q * r).toFixed(2));
+      }
+      rows[rowIdx] = updated;
+      return withQuotationTotals(prev, tableFieldname, rows);
+    });
   };
 
   const removeChildRow = (tableFieldname, rowIdx) => {
-    const rows = Array.isArray(doc[tableFieldname]) ? doc[tableFieldname] : [];
-    setField(
-      tableFieldname,
-      rows.filter((_, idx) => idx !== rowIdx)
+    setDoc((prev) => {
+      const rows = Array.isArray(prev[tableFieldname]) ? prev[tableFieldname] : [];
+      return withQuotationTotals(
+        prev,
+        tableFieldname,
+        rows.filter((_, idx) => idx !== rowIdx)
+      );
+    });
+  };
+
+  const toggleGridRowSelected = (fieldname, rowIdx) => {
+    setSelectedGridRows((prev) => {
+      const cur = new Set(prev[fieldname] || []);
+      if (cur.has(rowIdx)) cur.delete(rowIdx);
+      else cur.add(rowIdx);
+      return { ...prev, [fieldname]: Array.from(cur) };
+    });
+  };
+
+  const toggleAllGridRows = (fieldname, totalRows) => {
+    setSelectedGridRows((prev) => {
+      const cur = prev[fieldname] || [];
+      if (cur.length === totalRows && totalRows > 0) {
+        return { ...prev, [fieldname]: [] };
+      }
+      return { ...prev, [fieldname]: Array.from({ length: totalRows }, (_, i) => i) };
+    });
+  };
+
+  const removeSelectedGridRows = (fieldname) => {
+    const picked = new Set(selectedGridRows[fieldname] || []);
+    if (picked.size === 0) return;
+    setDoc((prev) => {
+      const rows = Array.isArray(prev[fieldname]) ? prev[fieldname] : [];
+      return withQuotationTotals(
+        prev,
+        fieldname,
+        rows.filter((_, idx) => !picked.has(idx))
+      );
+    });
+    setSelectedGridRows((prev) => ({ ...prev, [fieldname]: [] }));
+  };
+
+  const handleBarcodeLookup = async (rawCode) => {
+    const code = String(rawCode || '').trim();
+    if (!code) return;
+    setError('');
+    try {
+      const match = await lookupItemByBarcode(code);
+      if (!match?.item_code) {
+        setError(t('quotation.barcodeNotFound', { code }));
+        return;
+      }
+      let itemDoc = null;
+      if (!match.item_name) {
+        itemDoc = await getDoc('Item', match.item_code).catch(() => null);
+      }
+      const itemName = match.item_name || itemDoc?.item_name || match.item_code;
+      const uom = match.uom || match.stock_uom || itemDoc?.stock_uom || 'Nos';
+      const rate = Number(match.rate ?? itemDoc?.standard_rate ?? 0) || 0;
+
+      setDoc((prev) => {
+        const rows = Array.isArray(prev.items) ? [...prev.items] : [];
+        const existingIdx = rows.findIndex(
+          (r) => r.item_code === match.item_code || r.item_name === itemName
+        );
+        if (existingIdx !== -1) {
+          const cur = rows[existingIdx];
+          const nextQty = (Number(cur.qty) || 0) + 1;
+          const nextRate = Number(cur.rate ?? rate) || 0;
+          rows[existingIdx] = {
+            ...cur,
+            qty: nextQty,
+            amount: Number((nextQty * nextRate).toFixed(2)),
+          };
+        } else {
+          rows.push({
+            doctype: 'Quotation Item',
+            item_code: match.item_code,
+            item_name: itemName,
+            uom,
+            qty: 1,
+            rate,
+            amount: Number(rate.toFixed(2)),
+          });
+        }
+        return {
+          ...withQuotationTotals(prev, 'items', rows),
+          scan_barcode: '',
+        };
+      });
+      setSuccess(t('quotation.barcodeAdded', { item: itemName }));
+    } catch (err) {
+      setError(err?.message || t('quotation.barcodeNotFound', { code }));
+    }
+  };
+
+  const getChildTableColumns = (tableField, cMeta) => {
+    const allFields = (cMeta?.fields || []).filter(
+      (cf) => cf?.fieldname && !SKIP_FIELDTYPES.has(cf.fieldtype) && !cf.hidden
     );
+
+    if (isPriceScheduleTable(doctype, tableField)) {
+      const excluded = new Set(['item_code', 'conversion_factor']);
+      const excludedLabels = new Set(['item code', 'uom conversion factor']);
+      const visiblePool = allFields.filter(
+        (cf) =>
+          !excluded.has(cf.fieldname) &&
+          !excludedLabels.has(normalizeLabelText(cf.label))
+      );
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return visiblePool.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = ['item_name', 'uom', 'qty', 'rate', 'amount'];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = visiblePool.find((cf) => cf.fieldname === fn);
+        if (found) ordered.push(found);
+        else if (fn === 'amount') {
+          ordered.push({
+            fieldname: 'amount',
+            label: 'Amount',
+            fieldtype: 'Currency',
+            read_only: 1,
+          });
+        } else if (fn === 'item_name') {
+          ordered.push({ fieldname: 'item_name', label: 'Item Name', fieldtype: 'Data', reqd: 1 });
+        } else if (fn === 'uom') {
+          ordered.push({ fieldname: 'uom', label: 'UOM', fieldtype: 'Link', options: 'UOM', reqd: 1 });
+        } else if (fn === 'qty') {
+          ordered.push({ fieldname: 'qty', label: 'Quantity', fieldtype: 'Float', reqd: 1 });
+        } else if (fn === 'rate') {
+          ordered.push({ fieldname: 'rate', label: 'Rate', fieldtype: 'Currency' });
+        }
+      });
+      return ordered;
+    }
+
+    if (isSalesTaxesTable(doctype, tableField)) {
+      const pool = allFields.filter(
+        (cf) => cf.fieldname !== 'description' && normalizeLabelText(cf.label) !== 'description'
+      );
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return pool.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const cols = pool.filter((cf) => cf.in_list_view || cf.reqd).slice(0, 5);
+      if (!cols.some((c) => c.fieldname === 'total')) {
+        const totalCol =
+          pool.find((c) => c.fieldname === 'total') || {
+            fieldname: 'total',
+            label: 'Total',
+            fieldtype: 'Currency',
+            read_only: 1,
+          };
+        cols.push(totalCol);
+      }
+      return cols;
+    }
+
+    if (Array.isArray(customGridCols[tableField.fieldname])) {
+      const picked = customGridCols[tableField.fieldname];
+      return allFields.filter((cf) => picked.includes(cf.fieldname));
+    }
+
+    const primary = allFields.filter((cf) => cf.in_list_view || cf.reqd).slice(0, 6);
+    return primary.length > 0 ? primary : allFields.slice(0, 5);
   };
 
   const renderFieldInput = (field, value, onChange, disabled) => {
@@ -469,6 +928,39 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
+    if (doctype === 'Quotation' && (field.fieldname === 'scan_barcode' || normalizeLabelText(field.label) === 'scan barcode')) {
+      return (
+        <div style={{ display: 'flex', gap: 6 }}>
+          <input
+            type="text"
+            className="form-input"
+            value={value ?? ''}
+            disabled={disabled}
+            placeholder={t('quotation.scanBarcodePlaceholder')}
+            onChange={(e) => onChange(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !disabled && e.currentTarget.value.trim()) {
+                e.preventDefault();
+                handleBarcodeLookup(e.currentTarget.value);
+              }
+            }}
+          />
+          {!disabled && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ width: 42, padding: 0, flexShrink: 0 }}
+              onClick={() => setScannerOpen(true)}
+              title={t('quotation.scanBarcodeTitle')}
+              aria-label={t('quotation.scanBarcodeTitle')}
+            >
+              <ScanBarcode size={17} />
+            </button>
+          )}
+        </div>
+      );
+    }
+
     if (field.fieldtype === 'Date') {
       return (
         <input
@@ -477,6 +969,23 @@ export default function DocFormPage({ isSingleMode = false }) {
           value={value ?? ''}
           disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
+        />
+      );
+    }
+
+    if (
+      doctype === 'Quotation' &&
+      (field.fieldtype === 'Text Editor' ||
+        field.fieldname === 'terms' ||
+        normalizeLabelText(field.label) === 'term details' ||
+        normalizeLabelText(field.label) === 'terms details')
+    ) {
+      return (
+        <RichTextEditor
+          value={value ?? ''}
+          disabled={disabled}
+          placeholder={t('quotation.termsPlaceholder')}
+          onChange={onChange}
         />
       );
     }
@@ -640,15 +1149,226 @@ export default function DocFormPage({ isSingleMode = false }) {
 
                   if (field.fieldtype === 'Table') {
                     const cMeta = childMetas[field.options];
-                    const childFields = (cMeta?.fields || [])
-                      .filter(
-                        (cf) =>
-                          !SKIP_FIELDTYPES.has(cf.fieldtype) &&
-                          !cf.hidden &&
-                          (cf.in_list_view || cf.reqd)
-                      )
-                      .slice(0, 6);
+                    const childFields = getChildTableColumns(field, cMeta);
                     const rows = Array.isArray(doc[field.fieldname]) ? doc[field.fieldname] : [];
+
+                    if (isQuotationUploadTable(doctype, field)) {
+                      const pickedSet = new Set(selectedGridRows[field.fieldname] || []);
+                      const allChecked = rows.length > 0 && pickedSet.size === rows.length;
+                      const tableDisplayTitle = translateErpLabel(
+                        field.label || field.fieldname,
+                        i18n.language
+                      );
+                      return (
+                        <div key={field.fieldname} className="grid-import-section">
+                          <div className="grid-import-title">{tableDisplayTitle}</div>
+                          <div className="grid-import-table-wrap">
+                            <table className="grid-import-table">
+                              <thead>
+                                <tr>
+                                  <th className="grid-col-check">
+                                    <input
+                                      type="checkbox"
+                                      checked={allChecked}
+                                      disabled={disabled || rows.length === 0}
+                                      onChange={() => toggleAllGridRows(field.fieldname, rows.length)}
+                                    />
+                                  </th>
+                                  <th className="grid-col-no">{t('gridImport.noCol')}</th>
+                                  {childFields.map((cf) => (
+                                    <th key={cf.fieldname}>
+                                      <span>
+                                        {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
+                                      </span>
+                                      {cf.reqd ? <span className="grid-req-star"> *</span> : null}
+                                    </th>
+                                  ))}
+                                  <th className="grid-col-gear">
+                                    <button
+                                      type="button"
+                                      className="grid-icon-btn"
+                                      onClick={() => setColConfigField(field)}
+                                      title={t('gridImport.configureColumns')}
+                                      aria-label={t('gridImport.configureColumns')}
+                                    >
+                                      <Settings size={14} />
+                                    </button>
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {rows.length === 0 ? (
+                                  <tr>
+                                    <td
+                                      colSpan={childFields.length + 3}
+                                      style={{ textAlign: 'center', color: 'var(--text-muted)', padding: 14 }}
+                                    >
+                                      {t('desk.noRows')}
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  rows.map((r, rIdx) => (
+                                    <tr key={r.name || rIdx}>
+                                      <td className="grid-col-check">
+                                        <input
+                                          type="checkbox"
+                                          checked={pickedSet.has(rIdx)}
+                                          disabled={disabled}
+                                          onChange={() => toggleGridRowSelected(field.fieldname, rIdx)}
+                                        />
+                                      </td>
+                                      <td className="grid-col-no">{rIdx + 1}</td>
+                                      {childFields.map((cf) => {
+                                        const isNum = ['Int', 'Float', 'Currency', 'Percent'].includes(
+                                          cf.fieldtype
+                                        );
+                                        const isCurr = cf.fieldtype === 'Currency';
+                                        const cellReadOnly = disabled || Boolean(cf.read_only);
+                                        const rawCellVal = r[cf.fieldname];
+                                        return (
+                                          <td key={cf.fieldname} className={isNum ? 'grid-cell-num' : ''}>
+                                            {isCurr && cellReadOnly ? (
+                                              <span className="grid-currency-readonly">
+                                                {currSymbol}{' '}
+                                                {(Number(rawCellVal) || 0).toLocaleString('en-IN', {
+                                                  minimumFractionDigits: 2,
+                                                  maximumFractionDigits: 2,
+                                                })}
+                                              </span>
+                                            ) : cf.fieldtype === 'Check' ? (
+                                              <input
+                                                type="checkbox"
+                                                checked={Boolean(Number(rawCellVal))}
+                                                disabled={cellReadOnly}
+                                                onChange={(e) =>
+                                                  updateChildCell(
+                                                    field.fieldname,
+                                                    rIdx,
+                                                    cf.fieldname,
+                                                    e.target.checked ? 1 : 0
+                                                  )
+                                                }
+                                              />
+                                            ) : cf.fieldtype === 'Link' ? (
+                                              <div className="grid-cell-link">
+                                                <input
+                                                  type="text"
+                                                  className="grid-cell-input"
+                                                  value={rawCellVal ?? ''}
+                                                  disabled={cellReadOnly}
+                                                  onChange={(e) =>
+                                                    updateChildCell(
+                                                      field.fieldname,
+                                                      rIdx,
+                                                      cf.fieldname,
+                                                      e.target.value
+                                                    )
+                                                  }
+                                                />
+                                                {!cellReadOnly && (
+                                                  <button
+                                                    type="button"
+                                                    className="grid-icon-btn"
+                                                    onClick={() =>
+                                                      setLinkModal({
+                                                        open: true,
+                                                        targetDoctype: cf.options,
+                                                        label: translateErpLabel(
+                                                          cf.label || cf.fieldname,
+                                                          i18n.language
+                                                        ),
+                                                        onPick: (picked) =>
+                                                          updateChildCell(
+                                                            field.fieldname,
+                                                            rIdx,
+                                                            cf.fieldname,
+                                                            picked
+                                                          ),
+                                                      })
+                                                    }
+                                                  >
+                                                    <Search size={12} />
+                                                  </button>
+                                                )}
+                                              </div>
+                                            ) : (
+                                              <input
+                                                type={isNum ? 'number' : cf.fieldtype === 'Date' ? 'date' : 'text'}
+                                                step={cf.fieldtype === 'Int' ? '1' : isNum ? 'any' : undefined}
+                                                className={`grid-cell-input ${isNum ? 'num' : ''}`}
+                                                value={rawCellVal ?? ''}
+                                                disabled={cellReadOnly}
+                                                onChange={(e) =>
+                                                  updateChildCell(
+                                                    field.fieldname,
+                                                    rIdx,
+                                                    cf.fieldname,
+                                                    e.target.value
+                                                  )
+                                                }
+                                              />
+                                            )}
+                                          </td>
+                                        );
+                                      })}
+                                      <td className="grid-col-gear">
+                                        <button
+                                          type="button"
+                                          className="grid-icon-btn"
+                                          onClick={() => setRowEditor({ tableField: field, rowIdx: rIdx })}
+                                          title={t('common.edit')}
+                                          aria-label={t('common.edit')}
+                                        >
+                                          <Pencil size={13} />
+                                        </button>
+                                      </td>
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                          {!disabled && (
+                            <div className="grid-import-actions-bar">
+                              <div className="grid-actions-left">
+                                <button
+                                  type="button"
+                                  className="grid-action-btn"
+                                  onClick={() => addChildRow(field)}
+                                >
+                                  {t('gridImport.addRowBtn')}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="grid-action-btn"
+                                  onClick={() => setAddMultipleField(field)}
+                                >
+                                  {t('gridImport.addMultipleBtn')}
+                                </button>
+                                {pickedSet.size > 0 && (
+                                  <button
+                                    type="button"
+                                    className="grid-action-btn danger"
+                                    onClick={() => removeSelectedGridRows(field.fieldname)}
+                                  >
+                                    <Trash2 size={13} />
+                                    {t('common.delete')} ({pickedSet.size})
+                                  </button>
+                                )}
+                              </div>
+                              <button
+                                type="button"
+                                className="grid-action-btn"
+                                onClick={() => setGridImportField(field)}
+                              >
+                                <Upload size={13} />
+                                {t('gridImport.uploadBtn')}
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    }
 
                     return (
                       <div
@@ -697,7 +1417,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                                     <div key={cf.fieldname}>
                                       {cf.fieldtype !== 'Check' && (
                                         <label className="form-label" style={{ fontSize: 11.5 }}>
-                                          {translateErpLabel(cf.label || cf.fieldname, i18n.language)}
+                                          {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
                                         </label>
                                       )}
                                       {renderFieldInput(
@@ -721,12 +1441,14 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <div key={field.fieldname} className="form-group">
                       {field.fieldtype !== 'Check' && (
                         <label className="form-label">
-                          {translateErpLabel(
-                            doctype === 'Customer' && field.fieldname === 'default_currency'
-                              ? 'Billing Currency'
-                              : field.label || field.fieldname,
-                            i18n.language
-                          )}
+                          {doctype === 'Quotation'
+                            ? getQuotationCurrencyLabel(field, docCurrency, i18n.language)
+                            : translateErpLabel(
+                                doctype === 'Customer' && field.fieldname === 'default_currency'
+                                  ? 'Billing Currency'
+                                  : field.label || field.fieldname,
+                                i18n.language
+                              )}
                           {field.reqd ? ' *' : ''}
                         </label>
                       )}
@@ -877,6 +1599,220 @@ export default function DocFormPage({ isSingleMode = false }) {
           )}
         </div>
       )}
+
+      <GridImportModal
+        isOpen={Boolean(gridImportField)}
+        doctype={doctype}
+        docname={doc.name || ''}
+        tableField={gridImportField}
+        childMeta={gridImportField ? childMetas[gridImportField.options] : null}
+        existingRows={
+          gridImportField && Array.isArray(doc[gridImportField.fieldname])
+            ? doc[gridImportField.fieldname]
+            : []
+        }
+        onClose={() => setGridImportField(null)}
+        onImportRows={(rowsToApply, importType) => {
+          if (gridImportField) applyImportedGridRows(gridImportField, rowsToApply, importType);
+        }}
+      />
+
+      <AddMultipleRowsModal
+        isOpen={Boolean(addMultipleField)}
+        title={
+          addMultipleField
+            ? translateErpLabel(addMultipleField.label || addMultipleField.fieldname, i18n.language)
+            : ''
+        }
+        linkField={
+          addMultipleField
+            ? isPriceScheduleTable(doctype, addMultipleField)
+              ? { fieldname: 'item_code', options: 'Item' }
+              : (childMetas[addMultipleField.options]?.fields || []).find(
+                  (cf) => cf.fieldtype === 'Link' && !cf.hidden && cf.options
+                ) || null
+            : null
+        }
+        onClose={() => setAddMultipleField(null)}
+        onAddRows={(newRows) => {
+          if (addMultipleField) addMultipleChildRows(addMultipleField, newRows);
+        }}
+      />
+
+      {rowEditor && (() => {
+        const tf = rowEditor.tableField;
+        const rIdx = rowEditor.rowIdx;
+        const rowsArr = Array.isArray(doc[tf.fieldname]) ? doc[tf.fieldname] : [];
+        const currentRow = rowsArr[rIdx];
+        if (!currentRow) return null;
+        const cMeta = childMetas[tf.options];
+        const editableFields = (cMeta?.fields || []).filter((cf) => {
+          if (!cf?.fieldname || SKIP_FIELDTYPES.has(cf.fieldtype) || cf.hidden) return false;
+          if (
+            isPriceScheduleTable(doctype, tf) &&
+            (cf.fieldname === 'item_code' ||
+              cf.fieldname === 'conversion_factor' ||
+              normalizeLabelText(cf.label) === 'item code' ||
+              normalizeLabelText(cf.label) === 'uom conversion factor')
+          ) {
+            return false;
+          }
+          if (
+            isSalesTaxesTable(doctype, tf) &&
+            (cf.fieldname === 'description' || normalizeLabelText(cf.label) === 'description')
+          ) {
+            return false;
+          }
+          return true;
+        });
+        const tableDisabled = !isFieldEditable(tf, isSubmitted || isCancelled);
+        return (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setRowEditor(null)}>
+            <div className="modal-sheet grid-import-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="section-header" style={{ marginBottom: 12 }}>
+                <strong>
+                  {t('gridImport.editingRow', { num: rIdx + 1 })} —{' '}
+                  {translateErpLabel(tf.label || tf.fieldname, i18n.language)}
+                </strong>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ width: 32, height: 32, padding: 0 }}
+                  onClick={() => setRowEditor(null)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="stack-sm" style={{ maxHeight: '60vh', overflowY: 'auto' }}>
+                {editableFields.map((cf) => (
+                  <div key={cf.fieldname} className="form-group">
+                    {cf.fieldtype !== 'Check' && (
+                      <label className="form-label">
+                        {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
+                        {cf.reqd ? ' *' : ''}
+                      </label>
+                    )}
+                    {renderFieldInput(
+                      cf,
+                      currentRow[cf.fieldname],
+                      (val) => updateChildCell(tf.fieldname, rIdx, cf.fieldname, val),
+                      tableDisabled || Boolean(cf.read_only)
+                    )}
+                  </div>
+                ))}
+              </div>
+              <div className="grid-import-footer">
+                {!tableDisabled ? (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ color: 'var(--status-danger-text)' }}
+                    onClick={() => {
+                      removeChildRow(tf.fieldname, rIdx);
+                      setRowEditor(null);
+                    }}
+                  >
+                    <Trash2 size={14} /> {t('common.delete')}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setRowEditor(null)}>
+                  {t('common.done')}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {colConfigField && (() => {
+        const cMeta = childMetas[colConfigField.options];
+        const allCols = (cMeta?.fields || []).filter((cf) => {
+          if (!cf?.fieldname || SKIP_FIELDTYPES.has(cf.fieldtype) || cf.hidden) return false;
+          if (
+            isPriceScheduleTable(doctype, colConfigField) &&
+            (cf.fieldname === 'item_code' ||
+              cf.fieldname === 'conversion_factor' ||
+              normalizeLabelText(cf.label) === 'item code' ||
+              normalizeLabelText(cf.label) === 'uom conversion factor')
+          ) {
+            return false;
+          }
+          return true;
+        });
+        const currentVisible = getChildTableColumns(colConfigField, cMeta).map((c) => c.fieldname);
+        return (
+          <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => setColConfigField(null)}>
+            <div className="modal-sheet grid-import-modal" onClick={(e) => e.stopPropagation()}>
+              <div className="section-header" style={{ marginBottom: 10 }}>
+                <strong>{t('gridImport.configureColumns')}</strong>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  style={{ width: 32, height: 32, padding: 0 }}
+                  onClick={() => setColConfigField(null)}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="grid-multi-list" style={{ maxHeight: 280 }}>
+                {allCols.map((cf) => {
+                  const checked = currentVisible.includes(cf.fieldname);
+                  return (
+                    <label key={cf.fieldname} className="grid-multi-option">
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() => {
+                          setCustomGridCols((prev) => {
+                            const cur = prev[colConfigField.fieldname] || currentVisible;
+                            const next = cur.includes(cf.fieldname)
+                              ? cur.filter((k) => k !== cf.fieldname)
+                              : [...cur, cf.fieldname];
+                            return { ...prev, [colConfigField.fieldname]: next };
+                          });
+                        }}
+                      />
+                      <span style={{ fontSize: 13 }}>
+                        {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="grid-import-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    setCustomGridCols((prev) => {
+                      const next = { ...prev };
+                      delete next[colConfigField.fieldname];
+                      return next;
+                    })
+                  }
+                >
+                  {t('common.reset')}
+                </button>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setColConfigField(null)}>
+                  {t('common.done')}
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      <BarcodeScannerModal
+        isOpen={scannerOpen}
+        title={t('quotation.scanBarcodeTitle')}
+        onClose={() => setScannerOpen(false)}
+        onDetected={(decoded) => {
+          setScannerOpen(false);
+          handleBarcodeLookup(decoded);
+        }}
+      />
 
       <LinkPickerModal
         isOpen={linkModal.open}

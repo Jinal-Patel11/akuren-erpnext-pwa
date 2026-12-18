@@ -1158,6 +1158,22 @@ const ERP_TERM_TRANSLATIONS = {
   'Supplier Numbers': { gu: 'સપ્લાયર નંબર્સ', hi: 'सप्लायर नंबर' },
   'Contact': { gu: 'સંપર્ક', hi: 'संपर्क' },
   'Address': { gu: 'સરનામું', hi: 'पता' },
+  'Series': { gu: 'શ્રેણી', hi: 'श्रृंखला' },
+  'Party': { gu: 'પક્ષ', hi: 'पार्टी' },
+  'Exchange Rate': { gu: 'વિનિમય દર', hi: 'विनिमय दर' },
+  'Price List Currency': { gu: 'પ્રાઇસ લિસ્ટ ચલણ', hi: 'मूल्य सूची मुद्रा' },
+  'Price List Exchange Rate': { gu: 'પ્રાઇસ લિસ્ટ વિનિમય દર', hi: 'मूल्य सूची विनिमय दर' },
+  'Rounded Total': { gu: 'રાઉન્ડ કુલ રકમ', hi: 'राउंड कुल राशि' },
+  'Rounding Adjustment': { gu: 'રાઉન્ડિંગ ગોઠવણ', hi: 'राउंडिंग समायोजन' },
+  'Scope Matrix – Supply': { gu: 'સ્કોપ મેટ્રિક્સ – સપ્લાય', hi: 'स्कोप मैट्रिक्स – सप्लाई' },
+  'Scope Matrix – Service': { gu: 'સ્કોપ મેટ્રિક્સ – સર્વિસ', hi: 'स्कोप मैट्रिक्स – सर्विस' },
+  'Technical Data': { gu: 'ટેકનિકલ ડેટા', hi: 'तकनीकी डेटा' },
+  'Bought Out Item List': { gu: 'બોટ આઉટ આઇટમ લિસ્ટ', hi: 'खरीदे गए आइटम सूची' },
+  'Price Schedule': { gu: 'પ્રાઇસ શેડ્યૂલ', hi: 'मूल्य अनुसूची' },
+  'Term Details': { gu: 'શરતોની વિગતો', hi: 'शर्तों का विवरण' },
+  'Terms Details': { gu: 'શરતોની વિગતો', hi: 'शर्तों का विवरण' },
+  'Sales Taxes and Charges': { gu: 'વેચાણ કર અને શુલ્ક', hi: 'बिक्री कर और शुल्क' },
+  'Scan Barcode': { gu: 'બારકોડ સ્કેન કરો', hi: 'बारकोड स्कैन करें' },
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

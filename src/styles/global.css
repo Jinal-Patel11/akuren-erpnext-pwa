@@ -5831,3 +5831,525 @@ textarea {
   border-top: 1px solid var(--border-color);
   background: var(--bg-card);
 }
+
+/* =========================================================
+   Quotation Empty State (Image 2)
+   ========================================================= */
+.dlv-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 46px 20px;
+  gap: 8px;
+}
+
+.dlv-empty-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 4px;
+}
+
+.dlv-empty-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dlv-empty-sub {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.dlv-empty-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* =========================================================
+   Child Grid Table & Upload Modal (Image 3 & Frappe GridImport)
+   ========================================================= */
+.grid-import-section {
+  margin-top: 12px;
+  margin-bottom: 12px;
+}
+
+.grid-import-title {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.grid-import-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.grid-import-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 560px;
+}
+
+.grid-import-table th,
+.grid-import-table td {
+  border-bottom: 1px solid var(--border-color);
+  border-right: 1px solid var(--border-color);
+  padding: 6px 8px;
+  vertical-align: middle;
+}
+
+.grid-import-table th:last-child,
+.grid-import-table td:last-child {
+  border-right: none;
+}
+
+.grid-import-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.grid-import-table thead th {
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 12.5px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.grid-col-check {
+  width: 34px;
+  text-align: center !important;
+}
+
+.grid-col-no {
+  width: 44px;
+  text-align: center !important;
+  color: var(--text-muted);
+}
+
+.grid-col-gear {
+  width: 38px;
+  text-align: center !important;
+}
+
+.grid-req-star {
+  color: #e11d48;
+  font-weight: 700;
+}
+
+.grid-icon-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.grid-icon-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.grid-cell-link {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.grid-cell-input {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  min-width: 72px;
+}
+
+.grid-cell-input:focus {
+  outline: none;
+  border-color: var(--brand-maroon);
+  background: var(--bg-card);
+}
+
+.grid-cell-input.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.grid-cell-num {
+  text-align: right;
+}
+
+.grid-currency-readonly {
+  display: block;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.grid-import-actions-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.grid-actions-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.grid-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.grid-action-btn:hover {
+  background: var(--border-color);
+}
+
+.grid-action-btn.danger {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.grid-import-modal {
+  max-width: 560px;
+  width: 100%;
+}
+
+.grid-import-alert {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  margin-bottom: 10px;
+}
+
+.grid-import-alert.error {
+  background: #fef2f2;
+  color: #b91c1c;
+  border: 1px solid #fecaca;
+}
+
+.grid-import-template-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+}
+
+.grid-import-source-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.grid-import-source-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.grid-import-source-tab.active {
+  background: var(--bg-subtle);
+  color: var(--brand-maroon);
+  border-color: var(--brand-maroon);
+  font-weight: 600;
+}
+
+.grid-import-dropzone {
+  border: 1.5px dashed var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 24px 16px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  background: var(--bg-subtle);
+}
+
+.grid-import-dropzone.dragover {
+  border-color: var(--brand-maroon);
+}
+
+.grid-multi-list {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+}
+
+.grid-multi-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  cursor: pointer;
+}
+
+.grid-multi-option:last-child {
+  border-bottom: none;
+}
+
+.grid-library-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-bottom: 1px solid var(--border-color);
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.grid-library-item.active {
+  background: rgba(128, 24, 34, 0.08);
+  color: var(--brand-maroon);
+  font-weight: 600;
+}
+
+.grid-multi-blank-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.grid-import-stats {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.grid-map-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+}
+
+.grid-map-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.grid-map-source {
+  font-size: 12.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.grid-import-errors-box {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+}
+
+.grid-import-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* =========================================================
+   Rich Text Editor (Image 4 - Term Details)
+   ========================================================= */
+.rte-wrapper {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  overflow: visible;
+}
+
+.rte-wrapper.disabled {
+  opacity: 0.72;
+}
+
+.rte-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--border-color);
+  background: var(--bg-subtle);
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
+}
+
+.rte-tool-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 6px;
+  margin-right: 4px;
+  border-right: 1px solid var(--border-color);
+}
+
+.rte-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 5px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.rte-btn:hover:not(:disabled) {
+  background: var(--border-color);
+}
+
+.rte-text-glyph {
+  font-weight: 700;
+  font-size: 13px;
+  font-family: Georgia, serif;
+}
+
+.rte-aa-glyph {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: -0.04em;
+}
+
+.rte-dropdown-wrap {
+  position: relative;
+}
+
+.rte-popover {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 40;
+  min-width: 140px;
+  margin-top: 4px;
+  padding: 4px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+.rte-popover > button {
+  text-align: left;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  padding: 6px 8px;
+  font-size: 12.5px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.rte-popover > button:hover {
+  background: var(--bg-subtle);
+}
+
+.rte-content {
+  min-height: 150px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--text-primary);
+  outline: none;
+}
+
+.rte-content:empty::before {
+  content: attr(data-placeholder);
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.rte-content .rte-inserted-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 6px 0;
+}
+
+.rte-content .rte-inserted-table th,
+.rte-content .rte-inserted-table td {
+  border: 1px solid var(--border-color);
+  padding: 5px 8px;
+  min-width: 48px;
+}

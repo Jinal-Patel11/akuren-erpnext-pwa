@@ -3,6 +3,8 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   ChevronDown,
   Download,
+  ExternalLink,
+  FileText,
   Heart,
   MessageSquare,
   Plus,
@@ -785,18 +787,54 @@ export default function DocListPage() {
         ) : loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
-          <div className="erp-card center-state">
-            <span>{t('common.noRecords')}</span>
-            {allowCreate && (
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={handlePrimaryAdd}
-              >
-                <Plus size={15} /> {t('common.add')} {dtLabel}
-              </button>
-            )}
-          </div>
+          doctype === 'Quotation' ? (
+            <div className="erp-card dlv-empty-state">
+              <div className="dlv-empty-icon">
+                <FileText size={24} />
+              </div>
+              <div className="dlv-empty-title">{t('quotation.emptyTitle')}</div>
+              <div className="dlv-empty-sub">{t('quotation.emptySubtitle')}</div>
+              <div className="dlv-empty-actions">
+                {allowCreate && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={handlePrimaryAdd}
+                  >
+                    <Plus size={14} /> {t('quotation.createBtn')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setImportModalOpen(true)}
+                >
+                  <Download size={14} /> {t('listTools.importAction')}
+                </button>
+                <a
+                  href="https://docs.erpnext.com/docs/user/manual/en/selling/quotation"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="btn btn-secondary btn-sm"
+                >
+                  <ExternalLink size={14} /> {t('quotation.documentationBtn')}
+                </a>
+              </div>
+            </div>
+          ) : (
+            <div className="erp-card center-state">
+              <span>{t('common.noRecords')}</span>
+              {allowCreate && (
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={handlePrimaryAdd}
+                >
+                  <Plus size={15} /> {t('common.add')} {dtLabel}
+                </button>
+              )}
+            </div>
+          )
         ) : viewMode === 'image' ? (
           <>
             {selectedNames.length > 0 && (
