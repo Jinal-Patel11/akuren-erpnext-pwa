@@ -183,6 +183,14 @@ export default function DocFormPage({ isSingleMode = false }) {
     });
 
     const nonEmptyTabs = tabs
+      .filter(
+        (tb) =>
+          !(
+            doctype === 'Customer' &&
+            isNew &&
+            String(tb.label || '').trim().toLowerCase() === 'address & contact'
+          )
+      )
       .map((tb) => ({
         ...tb,
         sections: tb.sections.filter((sec) => sec.fields.length > 0),
@@ -190,7 +198,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       .filter((tb) => tb.sections.length > 0);
 
     return nonEmptyTabs.length > 0 ? nonEmptyTabs : [{ label: 'Details', sections: [] }];
-  }, [meta, doc, showAllFields, isSingle]);
+  }, [meta, doc, showAllFields, isSingle, doctype, isNew]);
 
   const currentTabObj = tabbedSections[activeTab] || tabbedSections[0];
 
