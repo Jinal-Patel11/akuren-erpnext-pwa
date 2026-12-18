@@ -73,7 +73,7 @@ const REPORT_TABS = [
   { id: 'so', label: 'Sales Orders', module: 'selling', doctype: 'Sales Order' },
   { id: 'po', label: 'Purchase Orders', module: 'buying', doctype: 'Purchase Order' },
   { id: 'wo', label: 'Work Orders', module: 'manufacturing', doctype: 'Work Order' },
-  { id: 'all', label: 'All Reports', adminOrMultiReport: true },
+  { id: 'all', label: 'All Reports', adminOnly: true },
 ];
 
 export default function ReportsPage() {
@@ -82,19 +82,18 @@ export default function ReportsPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const isStandaloneView = searchParams.get('standalone') === '1';
+  const isAdminUser = Boolean(permissions?.loaded && permissions?.isAdmin);
+  const isStandaloneView = searchParams.get('standalone') === '1' && !isAdminUser;
 
   const visibleTabs = useMemo(() => {
+    if (isAdminUser) return REPORT_TABS;
     return REPORT_TABS.filter((rt) => {
+      if (rt.adminOnly) return false;
       if (rt.module && !isModulePermitted(rt.module, permissions)) return false;
       if (rt.doctype && !canReadDocType(permissions, rt.doctype)) return false;
-      if (rt.adminOrMultiReport && permissions?.loaded && !permissions?.isAdmin) {
-        const modsCount = (permissions.allowModules || []).length;
-        if (modsCount === 1 && !(permissions.canGetReport?.size > 0)) return false;
-      }
       return true;
     });
-  }, [permissions]);
+  }, [permissions, isAdminUser]);
 
   const paramTab = searchParams.get('tab');
   const initialTab = visibleTabs.some((x) => x.id === paramTab)
