@@ -513,6 +513,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
 
   const isOnHomeView =
     currentPathname === '/' ||
+    currentPathname === '/dashboard' ||
     (currentModuleObj?.route && currentPathname === decodeURIComponent(currentModuleObj.route)) ||
     currentPathname === '/desk' ||
     currentPathname === '/desk/home';

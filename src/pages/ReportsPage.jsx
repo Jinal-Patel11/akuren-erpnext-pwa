@@ -16,6 +16,7 @@ import { listAvailableReports } from '../api/reports';
 import { formatCurrency, formatQty } from '../utils/formatters';
 import { useAuth } from '../hooks/useAuth';
 import { useLiveSync } from '../hooks/useLiveSync';
+import { canReadDocType, isModulePermitted } from '../api/permissions';
 import { translateErpLabel } from '../utils/erpLabels';
 
 const ITEM_VOUCHER_TYPES = new Set([
@@ -65,26 +66,56 @@ async function fetchGlVoucherItemNames(glRows = []) {
 }
 
 const REPORT_TABS = [
-  { id: 'balance', labelKey: 'reports.stockBalance' },
-  { id: 'ledger', labelKey: 'reports.stockLedger' },
-  { id: 'low', labelKey: 'reports.lowStock' },
-  { id: 'gl', label: 'General Ledger' },
-  { id: 'so', label: 'Sales Orders' },
-  { id: 'po', label: 'Purchase Orders' },
-  { id: 'wo', label: 'Work Orders' },
-  { id: 'all', label: 'All Reports' },
+  { id: 'balance', labelKey: 'reports.stockBalance', module: 'stock', doctype: 'Bin' },
+  { id: 'ledger', labelKey: 'reports.stockLedger', module: 'stock', doctype: 'Bin' },
+  { id: 'low', labelKey: 'reports.lowStock', module: 'stock', doctype: 'Bin' },
+  { id: 'gl', label: 'General Ledger', module: 'accounts', doctype: 'GL Entry' },
+  { id: 'so', label: 'Sales Orders', module: 'selling', doctype: 'Sales Order' },
+  { id: 'po', label: 'Purchase Orders', module: 'buying', doctype: 'Purchase Order' },
+  { id: 'wo', label: 'Work Orders', module: 'manufacturing', doctype: 'Work Order' },
+  { id: 'all', label: 'All Reports', adminOrMultiReport: true },
 ];
 
 export default function ReportsPage() {
   const { t, i18n } = useTranslation();
-  const { company } = useAuth();
+  const { company, permissions } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
+  const isStandaloneView = searchParams.get('standalone') === '1';
+
+  const visibleTabs = useMemo(() => {
+    return REPORT_TABS.filter((rt) => {
+      if (rt.module && !isModulePermitted(rt.module, permissions)) return false;
+      if (rt.doctype && !canReadDocType(permissions, rt.doctype)) return false;
+      if (rt.adminOrMultiReport && permissions?.loaded && !permissions?.isAdmin) {
+        const modsCount = (permissions.allowModules || []).length;
+        if (modsCount === 1 && !(permissions.canGetReport?.size > 0)) return false;
+      }
+      return true;
+    });
+  }, [permissions]);
+
   const paramTab = searchParams.get('tab');
-  const initialTab = REPORT_TABS.some((x) => x.id === paramTab) ? paramTab : 'balance';
+  const initialTab = visibleTabs.some((x) => x.id === paramTab)
+    ? paramTab
+    : visibleTabs[0]?.id || 'low';
 
   const [tab, setTab] = useState(initialTab);
+
+  useEffect(() => {
+    if (paramTab && REPORT_TABS.some((x) => x.id === paramTab)) {
+      setTab(paramTab);
+    }
+  }, [paramTab]);
+
+  useEffect(() => {
+    if (paramTab) return;
+    setTab((prev) => {
+      if (visibleTabs.some((x) => x.id === prev)) return prev;
+      return visibleTabs[0]?.id || 'balance';
+    });
+  }, [paramTab, visibleTabs]);
   const [warehouse, setWarehouse] = useState('ALL');
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [balanceView, setBalanceView] = useState('items');
@@ -229,20 +260,26 @@ export default function ReportsPage() {
   }, [tab, filteredRows, itemMeta, t]);
 
   return (
-    <AppShell title={t('reports.title')} activeModule="reports" showBack>
+    <AppShell
+      title={isStandaloneView ? t('reports.lowStock') : t('reports.title')}
+      activeModule={isStandaloneView ? 'stock' : 'reports'}
+      showBack
+    >
       <div className="stack-md">
-        <div className="chip-row">
-          {REPORT_TABS.map((rt) => (
-            <button
-              key={rt.id}
-              type="button"
-              className={`chip ${tab === rt.id ? 'active' : ''}`}
-              onClick={() => setTab(rt.id)}
-            >
-              {rt.labelKey ? t(rt.labelKey) : translateErpLabel(rt.label, i18n.language)}
-            </button>
-          ))}
-        </div>
+        {!isStandaloneView && visibleTabs.length > 1 && (
+          <div className="chip-row">
+            {visibleTabs.map((rt) => (
+              <button
+                key={rt.id}
+                type="button"
+                className={`chip ${tab === rt.id ? 'active' : ''}`}
+                onClick={() => setTab(rt.id)}
+              >
+                {rt.labelKey ? t(rt.labelKey) : translateErpLabel(rt.label, i18n.language)}
+              </button>
+            ))}
+          </div>
+        )}
 
         {isItemReportTab && (
           <div className="erp-card stack-sm">

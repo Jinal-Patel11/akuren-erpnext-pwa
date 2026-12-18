@@ -1,10 +1,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './hooks/useAuth';
-import { PreferencesProvider, useUserPreferences } from './hooks/useUserPreferences';
-import { ERP_MODULES } from './config/erpModules';
-import { getPermittedModules } from './api/permissions';
-import { resolveSyncedDockModules } from './api/dock';
+import { PreferencesProvider } from './hooks/useUserPreferences';
 import AkurenLoader from './components/AkurenLoader';
 import LoginPage from './pages/LoginPage';
 import AllAppsPage from './pages/AllAppsPage';
@@ -50,32 +47,12 @@ function PublicOnlyRoute({ children }) {
   return children;
 }
 
-function DefaultHomeRoute() {
-  const { permissions } = useAuth();
-  const { prefs } = useUserPreferences();
-  const permittedMods = getPermittedModules(ERP_MODULES, permissions);
-  const erpMods = permittedMods.filter((m) => (m.appGroup || 'erpnext') === 'erpnext');
-  const syncedDock = resolveSyncedDockModules({
-    appGroupKey: 'erpnext',
-    erpModules: ERP_MODULES,
-    activeGroupModules: erpMods,
-    permittedModules: permittedMods,
-    permissions,
-    prefs,
-  });
-  const targetMod =
-    syncedDock.find((m) => m.route && !m.externalUrl) ||
-    erpMods[0] ||
-    permittedMods[0];
-  return <Navigate to={targetMod?.route || '/desk/selling'} replace />;
-}
-
 function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<PublicOnlyRoute><LoginPage /></PublicOnlyRoute>} />
       <Route path="/all-apps" element={<ProtectedRoute><AllAppsPage /></ProtectedRoute>} />
-      <Route path="/" element={<ProtectedRoute><DefaultHomeRoute /></ProtectedRoute>} />
+      <Route path="/" element={<ProtectedRoute><Navigate to="/dashboard" replace /></ProtectedRoute>} />
       <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
 
       {/* Frappe v16 /desk Mirror Routes */}

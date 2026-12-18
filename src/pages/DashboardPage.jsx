@@ -160,7 +160,7 @@ export default function DashboardPage() {
                 type="button"
                 className="erp-card"
                 style={{ textAlign: 'left', cursor: 'pointer', borderTop: '4px solid #c5221f' }}
-                onClick={() => navigate('/reports?tab=low')}
+                onClick={() => navigate('/reports?tab=low&standalone=1')}
               >
                 <div className="row-between">
                   <AlertTriangle size={18} color="#c5221f" />
