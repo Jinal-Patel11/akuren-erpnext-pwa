@@ -474,6 +474,9 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (['Territory', 'Sales Person', 'Customer Group'].includes(doctype)) {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     return list;
   }, [meta, customQuickFields, normalizeField, doctype]);
 

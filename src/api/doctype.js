@@ -91,6 +91,16 @@ export function pickListFields(meta) {
     priceListPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Territory') {
+    const terrPreferred = ['territory_name', 'parent_territory', 'is_group', 'territory_manager'];
+    terrPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
+  } else if (meta?.name === 'Sales Person') {
+    const spPreferred = ['enabled', 'sales_person_name', 'parent_sales_person', 'is_group'];
+    spPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

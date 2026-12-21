@@ -4,6 +4,9 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Pricing Rule',
   'POS Profile',
   'POS Settings',
+  'Territory',
+  'Sales Person',
+  'Selling Settings',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -122,6 +125,11 @@ export function getItemsModuleDefaults(doctype, todayIso) {
   if (doctype === 'POS Settings') {
     return {
       invoice_type: 'Sales Invoice',
+    };
+  }
+  if (doctype === 'Sales Person') {
+    return {
+      enabled: 1,
     };
   }
   return {};
@@ -802,6 +810,243 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
             ],
           }, metaFields),
         ],
+      },
+    ];
+  }
+
+  if (doctype === 'Territory') {
+    const targetCols = [
+      { fieldname: 'item_group', label: 'Item Group', fieldtype: 'Link', options: 'Item Group' },
+      { fieldname: 'fiscal_year', label: 'Fiscal Year', fieldtype: 'Link', options: 'Fiscal Year', reqd: 1 },
+      { fieldname: 'target_qty', label: 'Target Qty', fieldtype: 'Float' },
+      { fieldname: 'target_amount', label: 'Target Amount', fieldtype: 'Currency' },
+      { fieldname: 'distribution_id', label: 'Target Distribution', fieldtype: 'Link', options: 'Monthly Distribution', reqd: 1 },
+    ];
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'territory_name', label: 'Territory Name', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'parent_territory', label: 'Parent Territory', fieldtype: 'Link', options: 'Territory' },
+              { fieldname: 'is_group', label: 'Is Group', fieldtype: 'Check', helperKey: 'setupModule.isGroupLeafHelp' },
+            ],
+            right: [
+              { fieldname: 'territory_manager', label: 'Territory Manager', fieldtype: 'Link', options: 'Sales Person', helperKey: 'setupModule.forReferenceHelp' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Territory Targets',
+            subtitleKey: 'setupModule.territoryTargetsHelp',
+            full: [
+              {
+                fieldname: 'targets',
+                label: 'Targets',
+                fieldtype: 'Table',
+                options: 'Target Detail',
+                isGridTable: true,
+                gridColumns: targetCols,
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Sales Person') {
+    const targetCols = [
+      { fieldname: 'item_group', label: 'Item Group', fieldtype: 'Link', options: 'Item Group' },
+      { fieldname: 'fiscal_year', label: 'Fiscal Year', fieldtype: 'Link', options: 'Fiscal Year', reqd: 1 },
+      { fieldname: 'target_qty', label: 'Target Qty', fieldtype: 'Float' },
+      { fieldname: 'target_amount', label: 'Target Amount', fieldtype: 'Currency' },
+      { fieldname: 'distribution_id', label: 'Target Distribution', fieldtype: 'Link', options: 'Monthly Distribution', reqd: 1 },
+    ];
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Name and Employee ID',
+            left: [
+              { fieldname: 'sales_person_name', label: 'Sales Person Name', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'parent_sales_person', label: 'Parent Sales Person', fieldtype: 'Link', options: 'Sales Person', helperKey: 'setupModule.selectCompanyFirstHelp' },
+              { fieldname: 'commission_rate', label: 'Commission Rate', fieldtype: 'Data' },
+              { fieldname: 'is_group', label: 'Is Group', fieldtype: 'Check' },
+              { fieldname: 'enabled', label: 'Enabled', fieldtype: 'Check' },
+            ],
+            right: [
+              { fieldname: 'employee', label: 'Employee', fieldtype: 'Link', options: 'Employee' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Sales Person Targets',
+            subtitleKey: 'setupModule.salesPersonTargetsHelp',
+            full: [
+              {
+                fieldname: 'targets',
+                label: 'Targets',
+                fieldtype: 'Table',
+                options: 'Target Detail',
+                isGridTable: true,
+                gridColumns: targetCols,
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Selling Settings') {
+    return [
+      {
+        label: 'Customer Defaults',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              {
+                fieldname: 'cust_master_name',
+                label: 'Customer Naming By',
+                fieldtype: 'Select',
+                options: 'Customer Name\nNaming Series\nAuto Name',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'customer_group',
+                label: 'Default Customer Group',
+                fieldtype: 'Link',
+                options: 'Customer Group',
+                infoTipKey: 'setupModule.defaultCustomerGroupTip',
+              },
+              {
+                fieldname: 'territory',
+                label: 'Default Territory',
+                fieldtype: 'Link',
+                options: 'Territory',
+                infoTipKey: 'setupModule.defaultTerritoryTip',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Pricing',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'selling_price_list', label: 'Default Price List', fieldtype: 'Link', options: 'Price List' },
+              { fieldname: 'fallback_to_default_price_list', label: 'Use prices from Default Price List as fallback', fieldtype: 'Check', helperKey: 'setupModule.fallbackPriceHelp' },
+              { fieldname: 'editable_price_list_rate', label: 'Allow editing Price List rate in transactions', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'maintain_same_sales_rate', label: 'Maintain same rate throughout sales cycle', fieldtype: 'Check', helperKey: 'setupModule.maintainSameRateHelp' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'validate_selling_price', label: 'Validate selling price for Item against purchase or valuation rate', fieldtype: 'Check', helperKey: 'setupModule.validateSellingPriceHelp' },
+              { fieldname: 'editable_bundle_item_rates', label: "Calculate Product Bundle price based on child Item's rates", fieldtype: 'Check', infoTipKey: 'setupModule.bundlePriceTip' },
+              { fieldname: 'allow_negative_rates_for_items', label: 'Allow negative rates for Items', fieldtype: 'Check', infoTipKey: 'setupModule.negativeRatesTip' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Transaction',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Transaction Settings',
+            left: [
+              { fieldname: 'so_required', label: 'Is Sales Order required to create Sales Invoice/Delivery Note?', fieldtype: 'Select', options: 'No\nYes' },
+              { fieldname: 'dn_required', label: 'Is Delivery Note required to create Sales Invoice?', fieldtype: 'Select', options: 'No\nYes' },
+              { fieldname: 'sales_update_frequency', label: 'How often should sales data be updated in Company/Project?', fieldtype: 'Select', options: 'Each Transaction\nDaily\nMonthly', reqd: 1, helperKey: 'setupModule.salesUpdateFreqHelp' },
+            ],
+            right: [
+              { fieldname: 'allow_multiple_items', label: 'Allow same Item to be added multiple times in a transaction', fieldtype: 'Check' },
+              { fieldname: 'allow_against_multiple_purchase_orders', label: "Allow multiple Sales Orders against a customer's Purchase Order", fieldtype: 'Check' },
+              { fieldname: 'hide_tax_id', label: "Hide Customer's Tax ID from sales transactions", fieldtype: 'Check', infoTipKey: 'setupModule.hideTaxIdTip' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'allow_sales_order_creation_for_expired_quotation', label: 'Allow Sales Order creation for expired Quotation', fieldtype: 'Check', helperKey: 'setupModule.expiredQuotationHelp' },
+              { fieldname: 'dont_reserve_sales_order_qty_on_sales_return', label: "Don't reserve Sales Order qty on sales return", fieldtype: 'Check', helperKey: 'setupModule.dontReserveReturnHelp' },
+              { fieldname: 'enable_cutoff_date_on_bulk_delivery_note_creation', label: 'Enable cut-off date on creating bulk Delivery Notes', fieldtype: 'Check', helperKey: 'setupModule.cutoffBulkDnHelp' },
+              { fieldname: 'set_zero_rate_for_expired_batch', label: 'Set incoming rate as zero for expired Batch', fieldtype: 'Check', helperKey: 'setupModule.zeroExpiredBatchHelp' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Zero-Quantity Line Items',
+            subtitleKey: 'setupModule.zeroQtyHelp',
+            left: [
+              { fieldname: 'allow_zero_qty_in_quotation', label: 'Allow Quotation with zero quantity', fieldtype: 'Check' },
+            ],
+            right: [
+              { fieldname: 'allow_zero_qty_in_sales_order', label: 'Allow Sales Order with zero quantity', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Blanket Orders',
+            left: [
+              { fieldname: 'blanket_order_allowance', label: 'Blanket Order Allowance (%)', fieldtype: 'Float', helperKey: 'setupModule.blanketAllowanceHelp' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Proforma Invoice',
+            left: [
+              { fieldname: 'enable_proforma_invoice', label: 'Enable Proforma Invoice', fieldtype: 'Check', helperKey: 'setupModule.proformaInvoiceHelp' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Advanced Features',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'enable_tracking_sales_commissions', label: 'Enable tracking sales commissions', fieldtype: 'Check', helperKey: 'setupModule.trackingCommissionsHelp' },
+              { fieldname: 'enable_discount_accounting', label: 'Enable discount accounting for selling', fieldtype: 'Check', helperKey: 'setupModule.discountAccountingHelp' },
+              { fieldname: 'enable_utm', label: 'Enable UTM', fieldtype: 'Check', infoTipKey: 'setupModule.utmTip', helperKey: 'setupModule.utmHelp' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Experimental',
+            left: [
+              { fieldname: 'use_legacy_js_reactivity', label: 'Use Legacy (Client side) Reactivity', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Subcontracting Inward',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'allow_delivery_of_overproduced_qty', label: 'Allow delivery of overproduced quantity', fieldtype: 'Check', helperKey: 'setupModule.overproducedQtyHelp' },
+            ],
+            right: [
+              { fieldname: 'deliver_secondary_items', label: 'Deliver secondary Items', fieldtype: 'Check', helperKey: 'setupModule.secondaryItemsHelp' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Document Naming',
+        isDividedCard: true,
+        isDocumentNamingTab: true,
+        sections: [],
       },
     ];
   }

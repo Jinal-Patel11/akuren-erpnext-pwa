@@ -49,6 +49,8 @@ export function ListViewSwitcherMenu({
   viewMode,
   activeLayoutName,
   activeBoardName,
+  supportsTree = false,
+  onSelectTreeView,
   onSelectListView,
   onSelectDashboardView,
   onSelectReportView,
@@ -111,6 +113,8 @@ export function ListViewSwitcherMenu({
 
   const currentMeta = useMemo(() => {
     switch (viewMode) {
+      case 'tree':
+        return { label: t('setupModule.treeView'), Icon: List };
       case 'report':
         return { label: t('listTools.reportView'), Icon: Table2 };
       case 'dashboard':
@@ -159,6 +163,21 @@ export function ListViewSwitcherMenu({
           className="dlv-popover dlv-switcher-popover"
           onMouseLeave={() => setSubmenu(null)}
         >
+          {supportsTree && (
+            <button
+              type="button"
+              className={`dlv-menu-row ${viewMode === 'tree' ? 'active' : ''}`}
+              onClick={() => {
+                onSelectTreeView?.();
+                setOpen(false);
+              }}
+            >
+              <span className="dlv-menu-left">
+                <List size={14} />
+                <span>{t('setupModule.treeView')}</span>
+              </span>
+            </button>
+          )}
           <div
             className={`dlv-menu-row ${viewMode === 'list' ? 'active' : ''}`}
             onMouseEnter={() => setSubmenu('list')}

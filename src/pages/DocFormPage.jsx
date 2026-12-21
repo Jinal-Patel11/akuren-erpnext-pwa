@@ -2755,6 +2755,65 @@ export default function DocFormPage({ isSingleMode = false }) {
               );
             };
 
+            if (currentTabObj?.isDocumentNamingTab) {
+              const namingRows = [
+                { doctypeName: 'Quotation', series: ['SAL-QTN-.YYYY.-'] },
+                { doctypeName: 'Sales Order', series: ['SAL-ORD-.YYYY.-'] },
+                { doctypeName: 'Sales Invoice', series: ['ACC-SINV-.YYYY.-', 'ACC-SINV-RET-.YYYY.-'] },
+                { doctypeName: 'Delivery Note', series: ['MAT-DN-.YYYY.-', 'MAT-DN-RET-.YYYY.-'] },
+                { doctypeName: 'Proforma Invoice', series: ['PRO-.YYYY.-'] },
+              ];
+              return (
+                <div className="erp-card qtn-addr-card">
+                  <div className="qtn-addr-section">
+                    <div className="grid-import-table-wrap">
+                      <table className="grid-import-table doc-naming-table">
+                        <thead>
+                          <tr>
+                            <th>{t('setupModule.transactionCol')}</th>
+                            <th>{t('setupModule.currentSeriesCol')}</th>
+                            <th style={{ width: 44 }} />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {namingRows.map((nr) => (
+                            <tr key={nr.doctypeName}>
+                              <td style={{ padding: '10px 12px', fontWeight: 500 }}>
+                                {translateErpLabel(nr.doctypeName, i18n.language)}
+                              </td>
+                              <td style={{ padding: '10px 12px' }}>
+                                <div className="doc-naming-pills">
+                                  {nr.series.map((s) => (
+                                    <code key={s} className="doc-naming-pill">
+                                      {s}
+                                    </code>
+                                  ))}
+                                </div>
+                              </td>
+                              <td className="grid-col-gear" style={{ textAlign: 'center' }}>
+                                <button
+                                  type="button"
+                                  className="grid-icon-btn"
+                                  title={t('common.edit')}
+                                  onClick={() =>
+                                    navigate(
+                                      `/settings/${encodeURIComponent('Document Naming Settings')}?transaction_type=${encodeURIComponent(nr.doctypeName)}`
+                                    )
+                                  }
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
+
             if (currentTabObj?.isPricingRuleHelpArticle) {
               return (
                 <div className="erp-card qtn-addr-card">
