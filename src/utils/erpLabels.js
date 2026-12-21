@@ -1233,6 +1233,23 @@ const ERP_TERM_TRANSLATIONS = {
   'From Date': { gu: 'શરૂઆતની તારીખ', hi: 'प्रारंभ तिथि' },
   'To Date': { gu: 'અંતિમ તારીખ', hi: 'अंतिम तिथि' },
   "Customer's Purchase Order": { gu: 'ગ્રાહકનો પરચેઝ ઓર્ડર', hi: 'ग्राहक का परचेज ऑर्डर' },
+  'Show Aggregate Value from Subsidiary Companies': { gu: 'સબસિડિયરી કંપનીઓનું કુલ મૂલ્ય બતાવો', hi: 'सहायक कंपनियों का कुल मूल्य दिखाएं' },
+  'Show Ledger View': { gu: 'લેજર વ્યૂ બતાવો', hi: 'लेजर व्यू दिखाएं' },
+  'Report Date': { gu: 'રિપોર્ટ તારીખ', hi: 'रिपोर्ट तिथि' },
+  'Finance Book': { gu: 'ફાઇનાન્સ બુક', hi: 'फाइनेंस बुक' },
+  'Party Type': { gu: 'પાર્ટી પ્રકાર', hi: 'पार्टी प्रकार' },
+  'Receivable Account': { gu: 'લેણાં ખાતું', hi: 'प्राप्य खाता' },
+  'Group By Customer': { gu: 'ગ્રાહક મુજબ જૂથબદ્ધ કરો', hi: 'ग्राहक के अनुसार समूहीकृत करें' },
+  'Based On Payment Terms': { gu: 'ચુકવણી શરતો મુજબ', hi: 'भुगतान शर्तों के आधार पर' },
+  'Show Future Payments': { gu: 'ભવિષ્યની ચુકવણીઓ બતાવો', hi: 'भविष्य के भुगतान दिखाएं' },
+  'Show Linked Delivery Notes': { gu: 'જોડાયેલ ડિલિવરી નોટ્સ બતાવો', hi: 'जुड़े डिलीवरी नोट दिखाएं' },
+  'Show Sales Person': { gu: 'સેલ્સ પર્સન બતાવો', hi: 'सेल्स पर्सन दिखाएं' },
+  'Show Remarks': { gu: 'નોંધ બતાવો', hi: 'टिप्पणी दिखाएं' },
+  'In Party Currency': { gu: 'પાર્ટી ચલણમાં', hi: 'पार्टी मुद्रा में' },
+  'Include Revaluation Journals': { gu: 'પુનઃમૂલ્યાંકન જર્નલ સામેલ કરો', hi: 'पुनर्मूल्यांकन जर्नल शामिल करें' },
+  'Group by Voucher': { gu: 'વાઉચર મુજબ જૂથબદ્ધ કરો', hi: 'वाउचर के अनुसार समूहीकृत करें' },
+  'Show GL Balance': { gu: 'GL બેલેન્સ બતાવો', hi: 'GL बैलेंस दिखाएं' },
+  'Include Returned Invoices (Stand-alone)': { gu: 'રિટર્ન ઇન્વોઇસ સામેલ કરો', hi: 'रिटर्न इनवॉइस शामिल करें' },
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

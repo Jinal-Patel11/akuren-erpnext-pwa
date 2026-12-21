@@ -1,10 +1,29 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { Download, Play, RefreshCw } from 'lucide-react';
+import {
+  ChevronsUpDown,
+  Download,
+  ExternalLink,
+  MoreHorizontal,
+  Play,
+  Printer,
+  RefreshCw,
+  Search,
+  Table2,
+  X,
+} from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
+import LinkPickerModal from '../components/LinkPickerModal';
+import ReportPrintView from '../components/ReportPrintView';
 import { getReportMeta, runQueryReport } from '../api/reports';
+import { fetchPrintMetadata } from '../api/listTools';
+import {
+  SELLING_REPORT_CONFIGS,
+  buildSellingFilterPayload,
+  getInitialSellingFilters,
+} from '../config/sellingReportConfigs';
 import { useAuth } from '../hooks/useAuth';
 import { translateErpLabel } from '../utils/erpLabels';
 import { getTodayIso } from '../utils/formatters';
@@ -43,7 +62,16 @@ function formatCellDisplay(val, fieldtype) {
   }
   if (fieldtype === 'Currency') {
     const n = Number(val);
-    if (!Number.isNaN(n)) return n.toFixed(2);
+    if (!Number.isNaN(n)) {
+      return `₹ ${n.toLocaleString('en-IN', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })}`;
+    }
+  }
+  if (fieldtype === 'Percent') {
+    const n = Number(val);
+    if (!Number.isNaN(n)) return `${n}%`;
   }
   return String(val);
 }
@@ -94,6 +122,7 @@ export default function QueryReportPage() {
   const companyNameRef = useRef(company?.name || '');
   companyNameRef.current = company?.name || '';
 
+  const sellingCfg = SELLING_REPORT_CONFIGS[reportName] || null;
   const initialUser = searchParams.get('user') || '';
   const initialDoctype = searchParams.get('doctype') || '';
   const isUserReport =
@@ -113,41 +142,113 @@ export default function QueryReportPage() {
   const [analyticsReportFilter, setAnalyticsReportFilter] = useState('');
   const [top10Only, setTop10Only] = useState(false);
   const [inMinutes, setInMinutes] = useState(false);
+  const [sellingFilters, setSellingFilters] = useState(() =>
+    getInitialSellingFilters(reportName, company?.name || 'AKUREN MHE INDIA LLP') || {}
+  );
   const [colFilters, setColFilters] = useState({});
+  const [extraCols, setExtraCols] = useState([]);
 
   const [columns, setColumns] = useState([]);
   const [rows, setRows] = useState([]);
   const [summary, setSummary] = useState([]);
+  const [chartData, setChartData] = useState(null);
   const [addTotalRow, setAddTotalRow] = useState(false);
   const [executionTime, setExecutionTime] = useState(null);
+  const [generatedNote, setGeneratedNote] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [infoMsg, setInfoMsg] = useState('');
+
+  // Frappe Desk Actions / More menu / Modals / Print View
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [printMode, setPrintMode] = useState(false);
+  const [letterHeads, setLetterHeads] = useState(['Company Letterhead', 'No Letterhead']);
+  const [noDataModalOpen, setNoDataModalOpen] = useState(false);
+  const [chartModalOpen, setChartModalOpen] = useState(false);
+  const [addColModalOpen, setAddColModalOpen] = useState(false);
+  const [newColLabel, setNewColLabel] = useState('');
+  const [newColType, setNewColType] = useState('Data');
+  const [linkModal, setLinkModal] = useState({
+    open: false,
+    targetDoctype: '',
+    label: '',
+    onPick: null,
+  });
+
+  const actionsRef = useRef(null);
+  const moreRef = useRef(null);
 
   const noTopFilters =
-    NO_FILTER_REPORTS.has(reportName) ||
-    Boolean(
-      meta &&
-        !isUserReport &&
-        !isPreparedAnalytics &&
-        Array.isArray(meta.filters) &&
-        meta.filters.length === 0 &&
-        meta.module === 'Core'
-    );
+    !sellingCfg &&
+    (NO_FILTER_REPORTS.has(reportName) ||
+      Boolean(
+        meta &&
+          !isUserReport &&
+          !isPreparedAnalytics &&
+          Array.isArray(meta.filters) &&
+          meta.filters.length === 0 &&
+          meta.module === 'Core'
+      ));
 
   useEffect(() => {
     setMeta(null);
     setAddTotalRow(false);
     setExecutionTime(null);
+    setGeneratedNote(false);
     setColFilters({});
+    setExtraCols([]);
+    setPrintMode(false);
+    setActionsMenuOpen(false);
+    setMoreMenuOpen(false);
+    setInfoMsg('');
     setUserFilter(searchParams.get('user') || '');
     setDoctypeFilter(
       searchParams.get('doctype') || (reportName === 'Permitted Documents For User' ? 'Item' : '')
     );
+    const nextSelling = getInitialSellingFilters(
+      reportName,
+      companyNameRef.current || 'AKUREN MHE INDIA LLP'
+    );
+    setSellingFilters(nextSelling || {});
   }, [reportName, searchParams]);
 
   useEffect(() => {
     if (company?.name && !companyFilter) setCompanyFilter(company.name);
-  }, [company?.name, companyFilter]);
+    if (company?.name && sellingCfg) {
+      setSellingFilters((prev) =>
+        prev.company ? prev : { ...prev, company: company.name }
+      );
+    }
+  }, [company?.name, companyFilter, sellingCfg]);
+
+  useEffect(() => {
+    const closeMenus = (e) => {
+      if (actionsRef.current && !actionsRef.current.contains(e.target)) {
+        setActionsMenuOpen(false);
+      }
+      if (moreRef.current && !moreRef.current.contains(e.target)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', closeMenus);
+    document.addEventListener('touchstart', closeMenus);
+    return () => {
+      document.removeEventListener('mousedown', closeMenus);
+      document.removeEventListener('touchstart', closeMenus);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!sellingCfg?.hasPrint) return;
+    fetchPrintMetadata('Sales Invoice')
+      .then((res) => {
+        if (Array.isArray(res?.letterHeads) && res.letterHeads.length > 0) {
+          setLetterHeads(res.letterHeads);
+        }
+      })
+      .catch(() => {});
+  }, [sellingCfg?.hasPrint]);
 
   const execute = useCallback(async () => {
     setLoading(true);
@@ -156,8 +257,14 @@ export default function QueryReportPage() {
       const rMeta = await getReportMeta(reportName);
       setMeta(rMeta);
 
-      const filters = {};
-      if (isUserReport) {
+      let filters = {};
+      if (sellingCfg) {
+        filters = buildSellingFilterPayload(
+          reportName,
+          sellingFilters,
+          companyNameRef.current || 'AKUREN MHE INDIA LLP'
+        );
+      } else if (isUserReport) {
         if (userFilter) filters.user = userFilter;
         if (doctypeFilter) filters.doctype = doctypeFilter;
       } else if (isPreparedAnalytics) {
@@ -175,8 +282,10 @@ export default function QueryReportPage() {
       setColumns(data.columns || []);
       setRows(Array.isArray(data.result) ? data.result : []);
       setSummary(Array.isArray(data.report_summary) ? data.report_summary : []);
+      setChartData(data.chart || null);
       setAddTotalRow(Boolean(data.addTotalRow || rMeta?.add_total_row));
       setExecutionTime(data.executionTime ?? null);
+      setGeneratedNote(Boolean(sellingCfg));
     } catch (err) {
       setError(err?.message || `Failed to run report: ${reportName}`);
     } finally {
@@ -184,6 +293,8 @@ export default function QueryReportPage() {
     }
   }, [
     reportName,
+    sellingCfg,
+    sellingFilters,
     isUserReport,
     isPreparedAnalytics,
     userFilter,
@@ -197,13 +308,27 @@ export default function QueryReportPage() {
   ]);
 
   useEffect(() => {
-    execute();
+    const timer = setTimeout(() => {
+      execute();
+    }, 150);
+    return () => clearTimeout(timer);
   }, [execute]);
 
-  const parsedColumns = useMemo(
-    () => columns.map((c, idx) => getColMeta(c, idx)),
-    [columns]
-  );
+  const parsedColumns = useMemo(() => {
+    const baseCols = columns.map((c, idx) => getColMeta(c, idx));
+    return [...baseCols, ...extraCols];
+  }, [columns, extraCols]);
+
+  const serverTotalRow = useMemo(() => {
+    if (!Array.isArray(rows) || rows.length === 0 || parsedColumns.length === 0) return null;
+    const hit = rows.find((r) => {
+      if (!r) return false;
+      const firstKey = parsedColumns[0]?.key;
+      const firstVal = Array.isArray(r) ? r[0] : r[firstKey];
+      return String(firstVal || '').trim().toLowerCase() === 'total';
+    });
+    return hit || null;
+  }, [rows, parsedColumns]);
 
   const dataRowsWithoutServerTotal = useMemo(() => {
     return rows.filter((r) => {
@@ -228,6 +353,17 @@ export default function QueryReportPage() {
     );
   }, [dataRowsWithoutServerTotal, colFilters, parsedColumns]);
 
+  const displayRows = useMemo(() => {
+    if (
+      filteredRows.length === 0 &&
+      serverTotalRow &&
+      Object.values(colFilters).every((v) => !String(v || '').trim())
+    ) {
+      return [serverTotalRow];
+    }
+    return filteredRows;
+  }, [filteredRows, serverTotalRow, colFilters]);
+
   const totalRow = useMemo(() => {
     if (!addTotalRow || parsedColumns.length === 0 || filteredRows.length === 0) return null;
     return parsedColumns.map((col, cIdx) => {
@@ -248,11 +384,11 @@ export default function QueryReportPage() {
       if (col.fieldtype === 'Currency') return sum.toFixed(2);
       return sum.toFixed(3);
     });
-  }, [addTotalRow, filteredRows, parsedColumns]);
+  }, [addTotalRow, filteredRows, parsedColumns, t]);
 
   const exportCsv = () => {
     const header = parsedColumns.map((c) => `"${String(c.label).replace(/"/g, '""')}"`).join(',');
-    const bodyRows = totalRow ? [...filteredRows, totalRow] : filteredRows;
+    const bodyRows = totalRow ? [...displayRows, totalRow] : displayRows;
     const body = bodyRows
       .map((r) =>
         parsedColumns
@@ -273,167 +409,382 @@ export default function QueryReportPage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleSetChartOrCard = (mode) => {
+    setActionsMenuOpen(false);
+    if (filteredRows.length === 0) {
+      setNoDataModalOpen(true);
+      return;
+    }
+    if (mode === 'chart') {
+      setChartModalOpen(true);
+    } else {
+      setInfoMsg(t('queryReport.cardReadyMsg', { name: translatedReportName, count: filteredRows.length }));
+    }
+  };
+
+  if (printMode) {
+    return (
+      <AppShell title={translatedReportName} showBack>
+        <ReportPrintView
+          reportName={reportName}
+          company={company}
+          filterDefs={sellingCfg?.filters || []}
+          filterValues={sellingFilters}
+          columns={parsedColumns}
+          rows={displayRows}
+          totalRow={totalRow}
+          formatCellDisplay={formatCellDisplay}
+          isNumericFieldtype={isNumericFieldtype}
+          onRefresh={execute}
+          onBackToReport={() => setPrintMode(false)}
+          letterHeads={letterHeads}
+        />
+      </AppShell>
+    );
+  }
+
   return (
-    <AppShell
-      title={translatedReportName}
-      showBack
-    >
+    <AppShell title={translatedReportName} showBack>
       <div className="stack-md">
-        {/* Top filters ONLY for reports that define report-level filters */}
-        {!noTopFilters && (
-          <div className="erp-card erp-card-amber">
-            {isUserReport ? (
-              <div className="grid-2" style={{ marginBottom: 12 }}>
-                <div>
-                  <label className="form-label">{t('queryReport.user')}</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={userFilter}
-                    onChange={(e) => setUserFilter(e.target.value)}
-                    placeholder={t('queryReport.userPlaceholder')}
-                  />
+        {infoMsg && <div className="banner banner-success">{infoMsg}</div>}
+        {error && <div className="banner banner-danger">{error}</div>}
+
+        {sellingCfg ? (
+          <div className="qrp-desk-card">
+            {/* Top Report Header + Frappe Toolbar */}
+            <div className="qrp-desk-header">
+              <h2 className="qrp-desk-title">{translatedReportName}</h2>
+              <div className="qrp-toolbar">
+                {sellingCfg.shortcutReport && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => navigate(sellingCfg.shortcutReport.route)}
+                  >
+                    {translateErpLabel(sellingCfg.shortcutReport.label, i18n.language)}
+                  </button>
+                )}
+
+                <div className="dlv-dropdown-wrap" ref={actionsRef}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => {
+                      setMoreMenuOpen(false);
+                      setActionsMenuOpen((v) => !v);
+                    }}
+                  >
+                    <span>{t('queryReport.actions')}</span>
+                    <ChevronsUpDown size={13} />
+                  </button>
+                  {actionsMenuOpen && (
+                    <div className="dlv-popover qrp-menu-popover">
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => handleSetChartOrCard('chart')}
+                      >
+                        <span>{t('queryReport.setChart')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => handleSetChartOrCard('card')}
+                      >
+                        <span>{t('queryReport.createCard')}</span>
+                      </button>
+                    </div>
+                  )}
                 </div>
-                {reportName === 'Permitted Documents For User' && (
-                  <div>
-                    <label className="form-label">{t('queryReport.doctype')}</label>
+
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm qrp-icon-btn"
+                  onClick={execute}
+                  disabled={loading}
+                  title={t('common.refresh')}
+                  aria-label={t('common.refresh')}
+                >
+                  <RefreshCw size={15} className={loading ? 'spin' : undefined} />
+                </button>
+
+                {sellingCfg.hasPrint && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm qrp-icon-btn"
+                    onClick={() => setPrintMode(true)}
+                    title={t('common.print')}
+                    aria-label={t('common.print')}
+                  >
+                    <Printer size={15} />
+                  </button>
+                )}
+
+                <div className="dlv-dropdown-wrap" ref={moreRef}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm qrp-icon-btn"
+                    onClick={() => {
+                      setActionsMenuOpen(false);
+                      setMoreMenuOpen((v) => !v);
+                    }}
+                    title={t('common.moreOptions')}
+                    aria-label={t('common.moreOptions')}
+                  >
+                    <MoreHorizontal size={15} />
+                  </button>
+                  {moreMenuOpen && (
+                    <div className="dlv-popover qrp-menu-popover">
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          navigate(`/doctype/Report/${encodeURIComponent(reportName)}`);
+                        }}
+                      >
+                        <span>{t('queryReport.edit')}</span>
+                      </button>
+                      {sellingCfg.hasPrint ? (
+                        <button
+                          type="button"
+                          className="dlv-menu-row"
+                          onClick={() => {
+                            setMoreMenuOpen(false);
+                            setPrintMode(true);
+                          }}
+                        >
+                          <span>{t('common.print')}</span>
+                        </button>
+                      ) : (
+                        sellingCfg.docsUrl && (
+                          <a
+                            href={sellingCfg.docsUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="dlv-menu-row"
+                            onClick={() => setMoreMenuOpen(false)}
+                          >
+                            <span>{t('quotation.documentationBtn')}</span>
+                            <ExternalLink size={12} />
+                          </a>
+                        )
+                      )}
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          if (displayRows.length === 0) {
+                            setNoDataModalOpen(true);
+                          } else {
+                            exportCsv();
+                          }
+                        }}
+                      >
+                        <span>{t('queryReport.export')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          navigate('/doctype/Auto%20Email%20Report/new', {
+                            state: { prefill: { report: reportName } },
+                          });
+                        }}
+                      >
+                        <span>{t('queryReport.setupAutoEmail')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          setAddColModalOpen(true);
+                        }}
+                      >
+                        <span>{t('queryReport.addColumn')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          navigate('/page/permission-manager');
+                        }}
+                      >
+                        <span>{t('queryReport.userPermissions')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setMoreMenuOpen(false);
+                          setInfoMsg(t('queryReport.savedReportMsg', { name: translatedReportName }));
+                        }}
+                      >
+                        <span>{t('queryReport.save')}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Frappe Report Filters Grid */}
+            <div className="qrp-filters-grid">
+              {sellingCfg.filters.map((f) => {
+                const val = sellingFilters[f.fieldname] ?? '';
+                const label = translateErpLabel(f.label, i18n.language);
+
+                if (f.fieldtype === 'Check') {
+                  return (
+                    <label key={f.fieldname} className="qrp-check-pill">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(Number(val))}
+                        onChange={(e) =>
+                          setSellingFilters((prev) => ({
+                            ...prev,
+                            [f.fieldname]: e.target.checked ? 1 : 0,
+                          }))
+                        }
+                      />
+                      <span>{label}</span>
+                    </label>
+                  );
+                }
+
+                if (f.fieldtype === 'Select') {
+                  return (
+                    <div key={f.fieldname} className="qrp-filter-cell">
+                      <select
+                        className={`qrp-pill-select ${val ? 'has-val' : ''}`}
+                        value={val}
+                        onChange={(e) =>
+                          setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                        }
+                        aria-label={label}
+                      >
+                        {(f.options || []).map((opt) => (
+                          <option key={opt || '__empty'} value={opt}>
+                            {opt ? translateErpLabel(opt, i18n.language) : label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  );
+                }
+
+                if (f.fieldtype === 'Date') {
+                  return (
+                    <div key={f.fieldname} className="qrp-filter-cell">
+                      <input
+                        type={val ? 'date' : 'text'}
+                        className="qrp-pill-input"
+                        placeholder={label}
+                        title={label}
+                        value={val}
+                        onFocus={(e) => {
+                          e.currentTarget.type = 'date';
+                        }}
+                        onBlur={(e) => {
+                          if (!e.currentTarget.value) e.currentTarget.type = 'text';
+                        }}
+                        onChange={(e) =>
+                          setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                        }
+                      />
+                    </div>
+                  );
+                }
+
+                if (f.fieldtype === 'Link') {
+                  return (
+                    <div key={f.fieldname} className="qrp-filter-cell qrp-link-cell">
+                      <input
+                        type="text"
+                        className={`qrp-pill-input ${val ? 'bold-val' : ''}`}
+                        placeholder={label}
+                        value={val}
+                        onChange={(e) =>
+                          setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="qrp-link-pick-btn"
+                        title={`${t('common.select')} ${label}`}
+                        onClick={() =>
+                          setLinkModal({
+                            open: true,
+                            targetDoctype: f.options,
+                            label,
+                            onPick: (picked) =>
+                              setSellingFilters((prev) => ({ ...prev, [f.fieldname]: picked })),
+                          })
+                        }
+                      >
+                        <Search size={12} />
+                      </button>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div key={f.fieldname} className="qrp-filter-cell">
                     <input
                       type="text"
-                      className="form-input"
-                      value={doctypeFilter}
-                      onChange={(e) => setDoctypeFilter(e.target.value)}
-                      placeholder={t('queryReport.doctypePlaceholder')}
+                      className="qrp-pill-input"
+                      placeholder={f.placeholder || label}
+                      value={val}
+                      onChange={(e) =>
+                        setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                      }
                     />
                   </div>
-                )}
-              </div>
-            ) : isPreparedAnalytics ? (
-              <div className="grid-3" style={{ marginBottom: 12, alignItems: 'end' }}>
-                <div>
-                  <label className="form-label">{t('queryReport.report')}</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={analyticsReportFilter}
-                    onChange={(e) => setAnalyticsReportFilter(e.target.value)}
-                    placeholder={t('queryReport.reportPlaceholder')}
-                  />
-                </div>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={top10Only}
-                    onChange={(e) => setTop10Only(e.target.checked)}
-                  />
-                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>{t('queryReport.top10')}</span>
-                </label>
-                <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
-                  <input
-                    type="checkbox"
-                    checked={inMinutes}
-                    onChange={(e) => setInMinutes(e.target.checked)}
-                  />
-                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>{t('queryReport.inMinutes')}</span>
-                </label>
-              </div>
-            ) : (
-              <div className="grid-3" style={{ marginBottom: 12 }}>
-                <div>
-                  <label className="form-label">{t('queryReport.company')}</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    value={companyFilter}
-                    onChange={(e) => setCompanyFilter(e.target.value)}
-                    placeholder={t('queryReport.companyPlaceholder')}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">{t('queryReport.fromDate')}</label>
-                  <input
-                    type="date"
-                    className="form-input"
-                    value={fromDate}
-                    onChange={(e) => setFromDate(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="form-label">{t('queryReport.toDate')}</label>
-                  <input
-                    type="date"
-                    className="form-input"
-                    value={toDate}
-                    onChange={(e) => setToDate(e.target.value)}
-                  />
-                </div>
+                );
+              })}
+            </div>
+
+            {/* Subtle Generated Notice */}
+            {generatedNote && !loading && (
+              <div className="qrp-generated-line">
+                <span className="qrp-dot" />
+                <span>{t('queryReport.generatedJustNow')}</span>
               </div>
             )}
 
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <button type="button" className="btn btn-primary btn-sm" onClick={execute} disabled={loading}>
-                <Play size={15} />
-                <span>{t('queryReport.runReport')}</span>
-              </button>
-              {filteredRows.length > 0 && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
-                  <Download size={15} />
-                  <span>{t('queryReport.exportCsv')}</span>
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Summary Cards */}
-        {summary.length > 0 && (
-          <div className="grid-auto">
-            {summary.map((s, i) => (
-              <div key={i} className="erp-card">
-                <div className="kpi-value" style={{ fontSize: 18 }}>
-                  {String(s.value ?? '—')}
-                </div>
-                <div className="kpi-label">{translateErpLabel(s.label, i18n.language)}</div>
+            {/* Report Summary Cards if present */}
+            {summary.length > 0 && (
+              <div className="grid-auto" style={{ marginTop: 10, marginBottom: 6 }}>
+                {summary.map((s, i) => (
+                  <div key={i} className="erp-card">
+                    <div className="kpi-value" style={{ fontSize: 18 }}>
+                      {String(s.value ?? '—')}
+                    </div>
+                    <div className="kpi-label">{translateErpLabel(s.label, i18n.language)}</div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-        )}
+            )}
 
-        {error && <div className="banner banner-danger">{error}</div>}
-
-        {/* Exact Frappe DataTable Card matching Image 1 */}
-        <div className="fdt-card">
-          <div className="fdt-topbar">
-            <h2 className="fdt-title">{translatedReportName}</h2>
-            <div className="fdt-actions">
-              <button
-                type="button"
-                className="icon-btn"
-                onClick={execute}
-                disabled={loading}
-                title={t('common.refresh')}
-                aria-label={t('common.refresh')}
-              >
-                <RefreshCw size={15} className={loading ? 'spin' : undefined} />
-              </button>
-              {filteredRows.length > 0 && (
-                <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
-                  <Download size={14} />
-                  <span>{t('queryReport.exportCsv')}</span>
-                </button>
-              )}
-            </div>
-          </div>
-
-          {loading ? (
-            <div style={{ padding: 24 }}>
-              <AkurenLoader size="md" label={t('queryReport.running', { name: translatedReportName })} />
-            </div>
-          ) : parsedColumns.length === 0 ? (
-            <div className="center-state">{t('queryReport.noColumns')}</div>
-          ) : (
-            <>
-              <div className="fdt-body-pad">
-                <div className="fdt-scroll-wrap">
+            {/* Table or Empty "Nothing to show" */}
+            {loading ? (
+              <div style={{ padding: 28 }}>
+                <AkurenLoader size="md" label={t('queryReport.running', { name: translatedReportName })} />
+              </div>
+            ) : displayRows.length === 0 ? (
+              <div className="qrp-empty-box">
+                <div className="qrp-empty-icon">
+                  <Table2 size={22} />
+                </div>
+                <div className="qrp-empty-text">{t('queryReport.nothingToShow')}</div>
+              </div>
+            ) : (
+              <div className="fdt-body-pad" style={{ paddingLeft: 0, paddingRight: 0 }}>
+                <div className="fdt-scroll-wrap" style={{ width: '100%' }}>
                   <table className="fdt-table">
                     <thead>
                       <tr className="fdt-head-row">
@@ -470,54 +821,51 @@ export default function QueryReportPage() {
                     </thead>
 
                     <tbody>
-                      {filteredRows.length === 0 ? (
-                        <tr>
-                          <td colSpan={parsedColumns.length + 1} className="fdt-empty-cell">
-                            {t('queryReport.noMatchingRows')}
-                          </td>
+                      {displayRows.map((r, rIdx) => (
+                        <tr key={rIdx}>
+                          <td className="fdt-idx-col">{rIdx + 1}</td>
+                          {parsedColumns.map((c, cIdx) => {
+                            const raw = Array.isArray(r) ? r[cIdx] : r[c.key];
+                            const display = formatCellDisplay(raw, c.fieldtype);
+                            const isLink = c.fieldtype === 'Link' && c.options && raw;
+                            const isNum = isNumericFieldtype(c.fieldtype);
+                            const isTotalRowLine =
+                              cIdx === 0 && String(raw || '').trim().toLowerCase() === 'total';
+                            return (
+                              <td
+                                key={cIdx}
+                                style={{
+                                  textAlign: isNum ? 'right' : 'left',
+                                  fontWeight: isTotalRowLine ? 700 : undefined,
+                                }}
+                              >
+                                {isLink ? (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      navigate(
+                                        `/doctype/${encodeURIComponent(c.options)}/${encodeURIComponent(raw)}`
+                                      )
+                                    }
+                                    style={{
+                                      background: 'none',
+                                      border: 'none',
+                                      padding: 0,
+                                      color: 'var(--akuren-maroon)',
+                                      fontWeight: 600,
+                                      cursor: 'pointer',
+                                    }}
+                                  >
+                                    {display}
+                                  </button>
+                                ) : (
+                                  display
+                                )}
+                              </td>
+                            );
+                          })}
                         </tr>
-                      ) : (
-                        filteredRows.map((r, rIdx) => (
-                          <tr key={rIdx}>
-                            <td className="fdt-idx-col">{rIdx + 1}</td>
-                            {parsedColumns.map((c, cIdx) => {
-                              const raw = Array.isArray(r) ? r[cIdx] : r[c.key];
-                              const display = formatCellDisplay(raw, c.fieldtype);
-                              const isLink = c.fieldtype === 'Link' && c.options && raw;
-                              const isNum = isNumericFieldtype(c.fieldtype);
-                              return (
-                                <td
-                                  key={cIdx}
-                                  style={{ textAlign: isNum ? 'right' : 'left' }}
-                                >
-                                  {isLink ? (
-                                    <button
-                                      type="button"
-                                      onClick={() =>
-                                        navigate(
-                                          `/doctype/${encodeURIComponent(c.options)}/${encodeURIComponent(raw)}`
-                                        )
-                                      }
-                                      style={{
-                                        background: 'none',
-                                        border: 'none',
-                                        padding: 0,
-                                        color: 'var(--akuren-maroon)',
-                                        fontWeight: 600,
-                                        cursor: 'pointer',
-                                      }}
-                                    >
-                                      {display}
-                                    </button>
-                                  ) : (
-                                    display
-                                  )}
-                                </td>
-                              );
-                            })}
-                          </tr>
-                        ))
-                      )}
+                      ))}
                     </tbody>
 
                     {totalRow && (
@@ -540,20 +888,452 @@ export default function QueryReportPage() {
                   </table>
                 </div>
               </div>
+            )}
 
-              <div className="fdt-footer-meta">
-                <span>{t('queryReport.comparisonHint')}</span>
-                <span>
-                  {filteredRows.length} {t('queryReport.rows')}
-                  {executionTime !== null && executionTime !== undefined
-                    ? ` · ${t('queryReport.executionTime')}: ${Number(executionTime).toFixed(6)} ${t('queryReport.sec')}`
-                    : ''}
-                </span>
+            <div className="fdt-footer-meta">
+              <span>{t('queryReport.comparisonHint')}</span>
+              <span>
+                {executionTime !== null && executionTime !== undefined
+                  ? `${t('queryReport.executionTime')}: ${Number(executionTime).toFixed(5)} ${t('queryReport.sec')}`
+                  : `${filteredRows.length} ${t('queryReport.rows')}`}
+              </span>
+            </div>
+          </div>
+        ) : (
+          <>
+            {!noTopFilters && (
+              <div className="erp-card erp-card-amber">
+                {isUserReport ? (
+                  <div className="grid-2" style={{ marginBottom: 12 }}>
+                    <div>
+                      <label className="form-label">{t('queryReport.user')}</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={userFilter}
+                        onChange={(e) => setUserFilter(e.target.value)}
+                        placeholder={t('queryReport.userPlaceholder')}
+                      />
+                    </div>
+                    {reportName === 'Permitted Documents For User' && (
+                      <div>
+                        <label className="form-label">{t('queryReport.doctype')}</label>
+                        <input
+                          type="text"
+                          className="form-input"
+                          value={doctypeFilter}
+                          onChange={(e) => setDoctypeFilter(e.target.value)}
+                          placeholder={t('queryReport.doctypePlaceholder')}
+                        />
+                      </div>
+                    )}
+                  </div>
+                ) : isPreparedAnalytics ? (
+                  <div className="grid-3" style={{ marginBottom: 12, alignItems: 'end' }}>
+                    <div>
+                      <label className="form-label">{t('queryReport.report')}</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={analyticsReportFilter}
+                        onChange={(e) => setAnalyticsReportFilter(e.target.value)}
+                        placeholder={t('queryReport.reportPlaceholder')}
+                      />
+                    </div>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={top10Only}
+                        onChange={(e) => setTop10Only(e.target.checked)}
+                      />
+                      <span style={{ fontSize: 13.5, fontWeight: 500 }}>{t('queryReport.top10')}</span>
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 38, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={inMinutes}
+                        onChange={(e) => setInMinutes(e.target.checked)}
+                      />
+                      <span style={{ fontSize: 13.5, fontWeight: 500 }}>{t('queryReport.inMinutes')}</span>
+                    </label>
+                  </div>
+                ) : (
+                  <div className="grid-3" style={{ marginBottom: 12 }}>
+                    <div>
+                      <label className="form-label">{t('queryReport.company')}</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={companyFilter}
+                        onChange={(e) => setCompanyFilter(e.target.value)}
+                        placeholder={t('queryReport.companyPlaceholder')}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">{t('queryReport.fromDate')}</label>
+                      <input
+                        type="date"
+                        className="form-input"
+                        value={fromDate}
+                        onChange={(e) => setFromDate(e.target.value)}
+                      />
+                    </div>
+                    <div>
+                      <label className="form-label">{t('queryReport.toDate')}</label>
+                      <input
+                        type="date"
+                        className="form-input"
+                        value={toDate}
+                        onChange={(e) => setToDate(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <button type="button" className="btn btn-primary btn-sm" onClick={execute} disabled={loading}>
+                    <Play size={15} />
+                    <span>{t('queryReport.runReport')}</span>
+                  </button>
+                  {filteredRows.length > 0 && (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
+                      <Download size={15} />
+                      <span>{t('queryReport.exportCsv')}</span>
+                    </button>
+                  )}
+                </div>
               </div>
-            </>
-          )}
-        </div>
+            )}
+
+            {summary.length > 0 && (
+              <div className="grid-auto">
+                {summary.map((s, i) => (
+                  <div key={i} className="erp-card">
+                    <div className="kpi-value" style={{ fontSize: 18 }}>
+                      {String(s.value ?? '—')}
+                    </div>
+                    <div className="kpi-label">{translateErpLabel(s.label, i18n.language)}</div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="fdt-card">
+              <div className="fdt-topbar">
+                <h2 className="fdt-title">{translatedReportName}</h2>
+                <div className="fdt-actions">
+                  <button
+                    type="button"
+                    className="icon-btn"
+                    onClick={execute}
+                    disabled={loading}
+                    title={t('common.refresh')}
+                    aria-label={t('common.refresh')}
+                  >
+                    <RefreshCw size={15} className={loading ? 'spin' : undefined} />
+                  </button>
+                  {filteredRows.length > 0 && (
+                    <button type="button" className="btn btn-secondary btn-sm" onClick={exportCsv}>
+                      <Download size={14} />
+                      <span>{t('queryReport.exportCsv')}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {loading ? (
+                <div style={{ padding: 24 }}>
+                  <AkurenLoader size="md" label={t('queryReport.running', { name: translatedReportName })} />
+                </div>
+              ) : parsedColumns.length === 0 ? (
+                <div className="center-state">{t('queryReport.noColumns')}</div>
+              ) : (
+                <>
+                  <div className="fdt-body-pad">
+                    <div className="fdt-scroll-wrap">
+                      <table className="fdt-table">
+                        <thead>
+                          <tr className="fdt-head-row">
+                            <th className="fdt-idx-col" aria-label={t('systemHealth.noCol')} />
+                            {parsedColumns.map((c, idx) => (
+                              <th
+                                key={c.key + idx}
+                                style={{
+                                  textAlign: isNumericFieldtype(c.fieldtype) ? 'right' : 'left',
+                                }}
+                              >
+                                {translateErpLabel(c.label, i18n.language)}
+                              </th>
+                            ))}
+                          </tr>
+                          <tr className="fdt-filter-row">
+                            <th className="fdt-idx-col">
+                              <span className="fdt-filter-pill" aria-hidden="true" />
+                            </th>
+                            {parsedColumns.map((c, idx) => (
+                              <th key={`f-${c.key}-${idx}`}>
+                                <input
+                                  type="text"
+                                  className={`fdt-filter-input ${idx === 0 ? 'fdt-filter-wide' : ''}`}
+                                  value={colFilters[c.key] || ''}
+                                  onChange={(e) =>
+                                    setColFilters((prev) => ({ ...prev, [c.key]: e.target.value }))
+                                  }
+                                  aria-label={`${t('desk.filter')} ${translateErpLabel(c.label, i18n.language)}`}
+                                />
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+
+                        <tbody>
+                          {filteredRows.length === 0 ? (
+                            <tr>
+                              <td colSpan={parsedColumns.length + 1} className="fdt-empty-cell">
+                                {t('queryReport.noMatchingRows')}
+                              </td>
+                            </tr>
+                          ) : (
+                            filteredRows.map((r, rIdx) => (
+                              <tr key={rIdx}>
+                                <td className="fdt-idx-col">{rIdx + 1}</td>
+                                {parsedColumns.map((c, cIdx) => {
+                                  const raw = Array.isArray(r) ? r[cIdx] : r[c.key];
+                                  const display = formatCellDisplay(raw, c.fieldtype);
+                                  const isLink = c.fieldtype === 'Link' && c.options && raw;
+                                  const isNum = isNumericFieldtype(c.fieldtype);
+                                  return (
+                                    <td
+                                      key={cIdx}
+                                      style={{ textAlign: isNum ? 'right' : 'left' }}
+                                    >
+                                      {isLink ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            navigate(
+                                              `/doctype/${encodeURIComponent(c.options)}/${encodeURIComponent(raw)}`
+                                            )
+                                          }
+                                          style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            padding: 0,
+                                            color: 'var(--akuren-maroon)',
+                                            fontWeight: 600,
+                                            cursor: 'pointer',
+                                          }}
+                                        >
+                                          {display}
+                                        </button>
+                                      ) : (
+                                        display
+                                      )}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+
+                        {totalRow && (
+                          <tfoot>
+                            <tr>
+                              <td className="fdt-idx-col" />
+                              {parsedColumns.map((c, cIdx) => (
+                                <td
+                                  key={cIdx}
+                                  style={{
+                                    textAlign: isNumericFieldtype(c.fieldtype) ? 'right' : 'left',
+                                  }}
+                                >
+                                  {String(totalRow[cIdx] ?? '')}
+                                </td>
+                              ))}
+                            </tr>
+                          </tfoot>
+                        )}
+                      </table>
+                    </div>
+                  </div>
+
+                  <div className="fdt-footer-meta">
+                    <span>{t('queryReport.comparisonHint')}</span>
+                    <span>
+                      {filteredRows.length} {t('queryReport.rows')}
+                      {executionTime !== null && executionTime !== undefined
+                        ? ` · ${t('queryReport.executionTime')}: ${Number(executionTime).toFixed(6)} ${t('queryReport.sec')}`
+                        : ''}
+                    </span>
+                  </div>
+                </>
+              )}
+            </div>
+          </>
+        )}
       </div>
+
+      {/* Image 5: No data to perform this action Modal */}
+      {noDataModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setNoDataModalOpen(false)}
+        >
+          <div className="modal-sheet qrp-nodata-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="section-header" style={{ marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="qrp-nodata-dot" />
+                <strong>{t('queryReport.noDataActionTitle')}</strong>
+              </div>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ width: 28, height: 28, padding: 0 }}
+                onClick={() => setNoDataModalOpen(false)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', paddingBottom: 6 }}>
+              {t('queryReport.noDataActionSub')}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Set Chart Preview Modal when rows exist */}
+      {chartModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setChartModalOpen(false)}
+        >
+          <div className="modal-sheet grid-import-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="section-header" style={{ marginBottom: 10 }}>
+              <strong>
+                {t('queryReport.setChart')} — {translatedReportName}
+              </strong>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ width: 28, height: 28, padding: 0 }}
+                onClick={() => setChartModalOpen(false)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="stack-sm">
+              {(chartData?.data?.labels || []).length > 0 ? (
+                <div style={{ fontSize: 13 }}>
+                  {(chartData.data.labels || []).slice(0, 10).map((lbl, idx) => (
+                    <div key={idx} className="row-between" style={{ padding: '4px 0' }}>
+                      <span>{lbl}</span>
+                      <strong>{chartData.data.datasets?.[0]?.values?.[idx] ?? '—'}</strong>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+                  {t('queryReport.chartReadyRows', { count: filteredRows.length })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Add Column Modal */}
+      {addColModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setAddColModalOpen(false)}
+        >
+          <div className="modal-sheet grid-import-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="section-header" style={{ marginBottom: 10 }}>
+              <strong>{t('queryReport.addColumnTitle')}</strong>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ width: 28, height: 28, padding: 0 }}
+                onClick={() => setAddColModalOpen(false)}
+              >
+                <X size={15} />
+              </button>
+            </div>
+            <div className="stack-sm">
+              <div className="form-group">
+                <label className="form-label">{t('queryReport.columnLabel')}</label>
+                <input
+                  type="text"
+                  className="form-input"
+                  value={newColLabel}
+                  onChange={(e) => setNewColLabel(e.target.value)}
+                />
+              </div>
+              <div className="form-group">
+                <label className="form-label">{t('queryReport.columnType')}</label>
+                <select
+                  className="form-select"
+                  value={newColType}
+                  onChange={(e) => setNewColType(e.target.value)}
+                >
+                  <option value="Data">Data</option>
+                  <option value="Currency">Currency</option>
+                  <option value="Float">Float</option>
+                  <option value="Int">Int</option>
+                </select>
+              </div>
+              <div className="grid-import-footer">
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setAddColModalOpen(false)}
+                >
+                  {t('common.cancel')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={!newColLabel.trim()}
+                  onClick={() => {
+                    const clean = newColLabel.trim();
+                    setExtraCols((prev) => [
+                      ...prev,
+                      {
+                        key: clean.toLowerCase().replace(/\s+/g, '_'),
+                        label: clean,
+                        fieldtype: newColType,
+                        options: null,
+                      },
+                    ]);
+                    setNewColLabel('');
+                    setAddColModalOpen(false);
+                  }}
+                >
+                  {t('common.add')}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <LinkPickerModal
+        isOpen={linkModal.open}
+        targetDoctype={linkModal.targetDoctype}
+        label={linkModal.label}
+        onClose={() => setLinkModal((prev) => ({ ...prev, open: false }))}
+        onSelect={(val) => {
+          linkModal.onPick?.(val);
+          setLinkModal((prev) => ({ ...prev, open: false }));
+        }}
+      />
     </AppShell>
   );
 }
