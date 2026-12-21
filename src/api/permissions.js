@@ -629,10 +629,28 @@ function mapFrappeSidebarItem(item, moduleDef, permissions) {
   }
 
   if (linkType === 'Page') {
+    const normalizedPage = String(linkTo || '').trim().toLowerCase();
+    if (normalizedPage === 'point-of-sale' || normalizedPage === 'point of sale' || label === 'POS') {
+      return {
+        label,
+        page: linkTo,
+        route: '/point-of-sale',
+        icon: mappedIcon || 'ShieldCheck',
+      };
+    }
     return {
       label,
       page: linkTo,
       route: `/page/${encodeURIComponent(linkTo)}`,
+      icon: mappedIcon || 'ShieldCheck',
+    };
+  }
+
+  if (linkType === 'URL' && String(item.url || '').toLowerCase().includes('point-of-sale')) {
+    return {
+      label,
+      page: 'point-of-sale',
+      route: '/point-of-sale',
       icon: mappedIcon || 'ShieldCheck',
     };
   }

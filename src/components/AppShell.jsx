@@ -370,6 +370,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     if (p.startsWith('/desk/contacts') && isAllowed('contacts')) return 'contacts';
     if (p.startsWith('/desk/automation') && isAllowed('automation')) return 'automation';
     if (p.startsWith('/desk/geo') && isAllowed('geo')) return 'geo';
+    if ((p.startsWith('/point-of-sale') || p.startsWith('/desk/point-of-sale') || p.toLowerCase() === '/page/point-of-sale' || p.toLowerCase() === '/page/point of sale') && isAllowed('selling')) return 'selling';
     if ((p.startsWith('/desk/system') || p === '/settings/System Health Report') && isAllowed('system')) return 'system';
     if (p.startsWith('/module/')) {
       const targetId = p.split('/module/')[1];

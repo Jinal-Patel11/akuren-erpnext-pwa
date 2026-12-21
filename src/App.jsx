@@ -62,6 +62,8 @@ function AppRoutes() {
       <Route path="/desk/query-report/:reportName" element={<ProtectedRoute><QueryReportPage /></ProtectedRoute>} />
       <Route path="/desk/point-of-sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
       <Route path="/point-of-sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
+      <Route path="/page/point-of-sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
+      <Route path="/page/Point%20of%20Sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
       <Route path="/desk/:slug" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
       <Route path="/desk/:slug/:sub" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
 
