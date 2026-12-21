@@ -756,6 +756,14 @@
     "barcodeNotFound": "No item found for barcode \"{{code}}\"",
     "termsPlaceholder": "Type something..."
   },
+  "salesOrder": {
+    "emptyTitle": "No Sales Order found",
+    "emptySubtitle": "Clear the filters to see all records.",
+    "createBtn": "Create Sales Order",
+    "getItemsFrom": "Get Items From",
+    "barcodeAdded": "Added {{item}} to Items",
+    "pulledFromQuotation": "Pulled {{count}} item(s) from Quotation {{name}}"
+  },
   "gridImport": {
     "noCol": "No.",
     "addRowBtn": "Add row",

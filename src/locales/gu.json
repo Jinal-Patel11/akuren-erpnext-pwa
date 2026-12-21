@@ -756,6 +756,14 @@
     "barcodeNotFound": "બારકોડ \"{{code}}\" માટે કોઈ આઇટમ મળી નથી",
     "termsPlaceholder": "કંઈક લખો..."
   },
+  "salesOrder": {
+    "emptyTitle": "કોઈ સેલ્સ ઓર્ડર મળ્યો નથી",
+    "emptySubtitle": "બધા રેકોર્ડ્સ જોવા માટે ફિલ્ટર્સ સાફ કરો.",
+    "createBtn": "સેલ્સ ઓર્ડર બનાવો",
+    "getItemsFrom": "અહીંથી આઇટમ્સ લાવો",
+    "barcodeAdded": "{{item}} આઇટમ્સમાં ઉમેરાયું",
+    "pulledFromQuotation": "ક્વોટેશન {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ"
+  },
   "gridImport": {
     "noCol": "ક્રમ",
     "addRowBtn": "રો ઉમેરો",

@@ -1174,6 +1174,14 @@ const ERP_TERM_TRANSLATIONS = {
   'Terms Details': { gu: 'શરતોની વિગતો', hi: 'शर्तों का विवरण' },
   'Sales Taxes and Charges': { gu: 'વેચાણ કર અને શુલ્ક', hi: 'बिक्री कर और शुल्क' },
   'Scan Barcode': { gu: 'બારકોડ સ્કેન કરો', hi: 'बारकोड स्कैन करें' },
+  'Delivery Status': { gu: 'ડિલિવરી સ્થિતિ', hi: 'डिलीवरी स्थिति' },
+  'Billing Status': { gu: 'બિલિંગ સ્થિતિ', hi: 'बिलिंग स्थिति' },
+  'Advance Payment Status': { gu: 'એડવાન્સ ચુકવણી સ્થિતિ', hi: 'अग्रिम भुगतान स्थिति' },
+  'Payment Schedule': { gu: 'ચુકવણી સમયપત્રક', hi: 'भुगतान अनुसूची' },
+  'Payment Term': { gu: 'ચુકવણીની શરત', hi: 'भुगतान शर्त' },
+  'Due Date': { gu: 'નિયત તારીખ', hi: 'देय तिथि' },
+  'Invoice Portion': { gu: 'ઇન્વોઇસ ભાગ', hi: 'चालान भाग' },
+  'Payment Amount': { gu: 'ચુકવણી રકમ', hi: 'भुगतान राशि' },
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

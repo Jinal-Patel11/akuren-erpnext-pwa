@@ -787,13 +787,19 @@ export default function DocListPage() {
         ) : loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
-          doctype === 'Quotation' ? (
+          doctype === 'Quotation' || doctype === 'Sales Order' ? (
             <div className="erp-card dlv-empty-state">
               <div className="dlv-empty-icon">
                 <FileText size={24} />
               </div>
-              <div className="dlv-empty-title">{t('quotation.emptyTitle')}</div>
-              <div className="dlv-empty-sub">{t('quotation.emptySubtitle')}</div>
+              <div className="dlv-empty-title">
+                {doctype === 'Sales Order' ? t('salesOrder.emptyTitle') : t('quotation.emptyTitle')}
+              </div>
+              <div className="dlv-empty-sub">
+                {doctype === 'Sales Order'
+                  ? t('salesOrder.emptySubtitle')
+                  : t('quotation.emptySubtitle')}
+              </div>
               <div className="dlv-empty-actions">
                 {allowCreate && (
                   <button
@@ -801,7 +807,10 @@ export default function DocListPage() {
                     className="btn btn-secondary btn-sm"
                     onClick={handlePrimaryAdd}
                   >
-                    <Plus size={14} /> {t('quotation.createBtn')}
+                    <Plus size={14} />{' '}
+                    {doctype === 'Sales Order'
+                      ? t('salesOrder.createBtn')
+                      : t('quotation.createBtn')}
                   </button>
                 )}
                 <button
@@ -812,7 +821,11 @@ export default function DocListPage() {
                   <Download size={14} /> {t('listTools.importAction')}
                 </button>
                 <a
-                  href="https://docs.erpnext.com/docs/user/manual/en/selling/quotation"
+                  href={
+                    doctype === 'Sales Order'
+                      ? 'https://docs.erpnext.com/docs/user/manual/en/selling/sales-order'
+                      : 'https://docs.erpnext.com/docs/user/manual/en/selling/quotation'
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn btn-secondary btn-sm"

@@ -335,6 +335,34 @@ export default function ListFilterBar({
         list.push(custField);
       }
     }
+    if (doctype === 'Sales Order') {
+      const requiredSoFilters = [
+        {
+          fieldname: 'delivery_status',
+          label: 'Delivery Status',
+          fieldtype: 'Select',
+          options: '\nNot Delivered\nFully Delivered\nPartly Delivered\nClosed\nNot Applicable',
+        },
+        {
+          fieldname: 'billing_status',
+          label: 'Billing Status',
+          fieldtype: 'Select',
+          options: '\nNot Billed\nFully Billed\nPartly Billed\nClosed',
+        },
+        {
+          fieldname: 'advance_payment_status',
+          label: 'Advance Payment Status',
+          fieldtype: 'Select',
+          options: '\nNot Requested\nRequested\nPartially Paid\nFully Paid',
+        },
+      ];
+      requiredSoFilters.forEach((fallback) => {
+        if (added.has(fallback.fieldname)) return;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        added.add(fallback.fieldname);
+        list.push(fromMeta ? { ...fallback, ...fromMeta } : fallback);
+      });
+    }
     return list;
   }, [meta, customQuickFields, normalizeField, doctype]);
 
@@ -388,11 +416,29 @@ export default function ListFilterBar({
     base.push({ fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true });
     seen.add('idx');
 
+    const soExcludedSortFields = new Set([
+      'delivery_status',
+      'billing_status',
+      'advance_payment_status',
+    ]);
+    const soExcludedSortLabels = new Set([
+      'delivery status',
+      'billing status',
+      'advance payment status',
+    ]);
+
     (meta?.fields || []).forEach((rawF) => {
       const f = normalizeField(rawF);
       if (!f?.fieldname || seen.has(f.fieldname)) return;
       if (!SORTABLE_FIELDTYPES.has(f.fieldtype)) return;
       if (!f.in_standard_filter && !f.in_list_view) return;
+      if (
+        doctype === 'Sales Order' &&
+        (soExcludedSortFields.has(f.fieldname) ||
+          soExcludedSortLabels.has(String(f.label || '').trim().toLowerCase()))
+      ) {
+        return;
+      }
       seen.add(f.fieldname);
       base.push({
         fieldname: f.fieldname,
@@ -413,6 +459,28 @@ export default function ListFilterBar({
         { fieldname: 'rounded_total', label: 'Rounded Total' },
       ];
       extraQuotationSorts.forEach(({ fieldname, label }) => {
+        if (seen.has(fieldname)) return;
+        seen.add(fieldname);
+        base.push({
+          fieldname,
+          label: translateErpLabel(label, i18n.language),
+          translated: true,
+        });
+      });
+    }
+
+    if (doctype === 'Sales Order') {
+      const extraSoSorts = [
+        { fieldname: 'naming_series', label: 'Series' },
+        { fieldname: 'order_type', label: 'Order Type' },
+        { fieldname: 'currency', label: 'Currency' },
+        { fieldname: 'conversion_rate', label: 'Exchange Rate' },
+        { fieldname: 'selling_price_list', label: 'Price List' },
+        { fieldname: 'price_list_currency', label: 'Price List Currency' },
+        { fieldname: 'plc_conversion_rate', label: 'Price List Exchange Rate' },
+        { fieldname: 'rounded_total', label: 'Rounded Total' },
+      ];
+      extraSoSorts.forEach(({ fieldname, label }) => {
         if (seen.has(fieldname)) return;
         seen.add(fieldname);
         base.push({

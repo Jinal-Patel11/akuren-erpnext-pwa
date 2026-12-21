@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import {
   Camera,
   Check,
+  ChevronDown,
   Image as ImageIcon,
   MessageSquare,
   Pencil,
@@ -185,7 +186,7 @@ function isPriceScheduleTable(doctype, field) {
 }
 
 function isSalesTaxesTable(doctype, field) {
-  if (doctype !== 'Quotation' || !field) return false;
+  if (!['Quotation', 'Sales Order'].includes(doctype) || !field) return false;
   return (
     field.fieldname === 'taxes' ||
     field.options === 'Sales Taxes and Charges' ||
@@ -193,7 +194,167 @@ function isSalesTaxesTable(doctype, field) {
   );
 }
 
-function getQuotationCurrencyLabel(field, currency, lang) {
+const SALES_ORDER_HIDDEN_FIELDNAMES = new Set([
+  'company',
+  'customer_name',
+  'transaction_time',
+  'time',
+  'tax_id',
+  'cost_center',
+  'project',
+  'skip_delivery_note',
+  'conversion_rate',
+  'price_list_currency',
+  'last_scanned_warehouse',
+  'reserve_stock',
+  'total_qty',
+  'total_net_weight',
+  'base_total',
+  'base_net_total',
+  'total',
+  'net_total',
+  'named_place',
+  'in_words',
+  'disable_rounded_total',
+  'base_grand_total',
+  'base_rounding_adjustment',
+  'base_rounded_total',
+  'base_in_words',
+  'other_charges_calculation',
+  'packed_items',
+  'pricing_rules',
+  'apply_additional_discount_on',
+  'additional_discount_amount',
+  'base_discount_amount',
+  'coupon_code',
+  'additional_discount_percentage',
+  'per_delivered',
+  'per_billed',
+  'per_picked',
+  'sales_partner',
+  'amount_eligible_for_commission',
+  'commission_rate',
+  'total_commission',
+  'sales_team',
+  'language',
+  'source',
+  'utm_source',
+  'medium',
+  'utm_medium',
+  'campaign',
+  'utm_campaign',
+  'content',
+  'utm_content',
+  'po_date',
+  'represents_company',
+  'inter_company_order_reference',
+]);
+
+const SALES_ORDER_HIDDEN_LABELS = new Set([
+  'company',
+  'customer name',
+  'time',
+  'tax id',
+  'cost center',
+  'project',
+  'skip delivery note',
+  'exchange rate',
+  'price list currency',
+  'last scanned warehouse',
+  'reserve stock',
+  'total quantity',
+  'total net weight',
+  'total (company currency)',
+  'net total (company currency)',
+  'total',
+  'net total',
+  'named place',
+  'in words',
+  'disable rounded total',
+  'totals (company currency)',
+  'tax breakup',
+  'packing list',
+  'pricing rules',
+  'apply additional discount on',
+  'additional discount amount',
+  'coupon code',
+  'additional discount percentage',
+  '% delivered',
+  '% amount billed',
+  '% picked',
+  'sales partner',
+  'amount eligible for commission',
+  'commission rate',
+  'total commission',
+  'sales team',
+  'print language',
+  'source',
+  'medium',
+  'campaign',
+  'content',
+  "customer's purchase order date",
+  'represents company',
+  'inter company order reference',
+  'grand total (company currency)',
+  'rounding adjustment (company currency)',
+  'rounded total (company currency)',
+  'in words (company currency)',
+]);
+
+const SALES_ORDER_HIDDEN_SECTIONS = new Set([
+  'totals (company currency)',
+  'tax breakup',
+  'packing list',
+  'pricing rules',
+  'commission',
+  'sales team',
+]);
+
+function isSalesOrderFieldHidden(f) {
+  if (!f) return true;
+  if (
+    f.fieldtype === 'Tab Break' ||
+    f.fieldtype === 'Section Break' ||
+    f.fieldtype === 'Column Break'
+  ) {
+    return false;
+  }
+  if (SALES_ORDER_HIDDEN_FIELDNAMES.has(f.fieldname)) return true;
+  const nl = normalizeLabelText(f.label);
+  return SALES_ORDER_HIDDEN_LABELS.has(nl);
+}
+
+function isSalesOrderItemsTable(doctype, field) {
+  if (doctype !== 'Sales Order' || !field) return false;
+  return field.fieldname === 'items' || normalizeLabelText(field.label) === 'items';
+}
+
+function isPaymentScheduleTable(doctype, field) {
+  if (doctype !== 'Sales Order' || !field) return false;
+  return (
+    field.fieldname === 'payment_schedule' ||
+    normalizeLabelText(field.label) === 'payment schedule'
+  );
+}
+
+function getGridTableConfig(doctype, field) {
+  if (isQuotationUploadTable(doctype, field)) {
+    return { isGrid: true, hasUpload: true, hasMultiple: true };
+  }
+  if (isSalesOrderItemsTable(doctype, field)) {
+    return { isGrid: true, hasUpload: true, hasMultiple: true };
+  }
+  if (isPaymentScheduleTable(doctype, field)) {
+    return { isGrid: true, hasUpload: false, hasMultiple: false };
+  }
+  return { isGrid: false, hasUpload: false, hasMultiple: false };
+}
+
+function isLineItemsTable(doctype, field) {
+  return isPriceScheduleTable(doctype, field) || isSalesOrderItemsTable(doctype, field);
+}
+
+function getDocCurrencyLabel(field, currency, lang) {
   const fn = field?.fieldname || '';
   const nl = normalizeLabelText(field?.label);
   const curr = currency || 'INR';
@@ -211,6 +372,9 @@ function getQuotationCurrencyLabel(field, currency, lang) {
   }
   if (fn === 'amount' || nl === 'amount') {
     return `${translateErpLabel('Amount', lang)} (${curr})`;
+  }
+  if (fn === 'total' || nl === 'total') {
+    return `${translateErpLabel('Total', lang)} (${curr})`;
   }
   return translateErpLabel(field?.label || fn, lang);
 }
@@ -257,6 +421,7 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [colConfigField, setColConfigField] = useState(null);
   const [selectedGridRows, setSelectedGridRows] = useState({});
   const [customGridCols, setCustomGridCols] = useState({});
+  const [getItemsOpen, setGetItemsOpen] = useState(false);
 
   const loadForm = useCallback(async () => {
     setLoading(true);
@@ -344,6 +509,9 @@ export default function DocFormPage({ isSingleMode = false }) {
       if (doctype === 'Quotation' && isQuotationFieldHidden(f)) {
         return false;
       }
+      if (doctype === 'Sales Order' && isSalesOrderFieldHidden(f)) {
+        return false;
+      }
       return true;
     });
     const tabs = [{ label: 'Details', sections: [{ label: '', fields: [] }] }];
@@ -385,6 +553,10 @@ export default function DocFormPage({ isSingleMode = false }) {
             doctype === 'Customer' &&
             isNew &&
             String(tb.label || '').trim().toLowerCase() === 'address & contact'
+          ) &&
+          !(
+            doctype === 'Sales Order' &&
+            normalizeLabelText(tb.label) === 'address & contact'
           )
       )
       .map((tb) => ({
@@ -400,6 +572,12 @@ export default function DocFormPage({ isSingleMode = false }) {
           if (
             doctype === 'Quotation' &&
             QUOTATION_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
+          ) {
+            return false;
+          }
+          if (
+            doctype === 'Sales Order' &&
+            SALES_ORDER_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
           ) {
             return false;
           }
@@ -567,8 +745,8 @@ export default function DocFormPage({ isSingleMode = false }) {
       ? '€'
       : `${docCurrency} `;
 
-  const withQuotationTotals = (prevDoc, itemsFieldname, nextItems) => {
-    if (doctype !== 'Quotation' || itemsFieldname !== 'items') {
+  const withSalesDocTotals = (prevDoc, itemsFieldname, nextItems) => {
+    if (!['Quotation', 'Sales Order'].includes(doctype) || itemsFieldname !== 'items') {
       return { ...prevDoc, [itemsFieldname]: nextItems };
     }
     const itemsTotal = (nextItems || []).reduce((sum, row) => {
@@ -597,12 +775,15 @@ export default function DocFormPage({ isSingleMode = false }) {
   const addChildRow = (tableField) => {
     const existing = Array.isArray(doc[tableField.fieldname]) ? doc[tableField.fieldname] : [];
     const blankRow = { doctype: tableField.options };
-    if (isPriceScheduleTable(doctype, tableField)) {
+    if (isLineItemsTable(doctype, tableField)) {
       blankRow.qty = 0;
       blankRow.rate = 0;
       blankRow.amount = 0;
+      if (doctype === 'Sales Order' && doc.delivery_date) {
+        blankRow.delivery_date = doc.delivery_date;
+      }
     }
-    setDoc((prev) => withQuotationTotals(prev, tableField.fieldname, [...existing, blankRow]));
+    setDoc((prev) => withSalesDocTotals(prev, tableField.fieldname, [...existing, blankRow]));
   };
 
   const addMultipleChildRows = (tableField, rowsToAdd) => {
@@ -610,21 +791,25 @@ export default function DocFormPage({ isSingleMode = false }) {
     setDoc((prev) => {
       const existing = Array.isArray(prev[tableField.fieldname]) ? prev[tableField.fieldname] : [];
       const prepared = rowsToAdd.map((r) => {
-        const qty = r.qty !== undefined ? Number(r.qty) || 0 : isPriceScheduleTable(doctype, tableField) ? 1 : r.qty;
+        const isLine = isLineItemsTable(doctype, tableField);
+        const qty = r.qty !== undefined ? Number(r.qty) || 0 : isLine ? 1 : r.qty;
         const rate = r.rate !== undefined ? Number(r.rate) || 0 : 0;
         return {
           doctype: tableField.options,
           ...r,
-          ...(isPriceScheduleTable(doctype, tableField)
+          ...(isLine
             ? {
                 qty,
                 rate,
                 amount: r.amount !== undefined ? Number(r.amount) || 0 : Number((qty * rate).toFixed(2)),
+                ...(doctype === 'Sales Order' && !r.delivery_date && prev.delivery_date
+                  ? { delivery_date: prev.delivery_date }
+                  : {}),
               }
             : {}),
         };
       });
-      return withQuotationTotals(prev, tableField.fieldname, [...existing, ...prepared]);
+      return withSalesDocTotals(prev, tableField.fieldname, [...existing, ...prepared]);
     });
   };
 
@@ -648,7 +833,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       } else {
         const prepared = importedRows.map((imp) => {
           const copy = { doctype: tableField.options, ...imp };
-          if (isPriceScheduleTable(doctype, tableField)) {
+          if (isLineItemsTable(doctype, tableField)) {
             const q = Number(copy.qty) || 0;
             const rt = Number(copy.rate) || 0;
             if (copy.amount === undefined) copy.amount = Number((q * rt).toFixed(2));
@@ -657,7 +842,7 @@ export default function DocFormPage({ isSingleMode = false }) {
         });
         nextRows = [...existing, ...prepared];
       }
-      return withQuotationTotals(prev, tableField.fieldname, nextRows);
+      return withSalesDocTotals(prev, tableField.fieldname, nextRows);
     });
     setSuccess(t('gridImport.rowsImported', { count: importedRows.length }));
   };
@@ -667,7 +852,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       const rows = Array.isArray(prev[tableFieldname]) ? [...prev[tableFieldname]] : [];
       const updated = { ...rows[rowIdx], [cellName]: val };
       if (
-        doctype === 'Quotation' &&
+        ['Quotation', 'Sales Order'].includes(doctype) &&
         tableFieldname === 'items' &&
         (cellName === 'qty' || cellName === 'rate')
       ) {
@@ -676,14 +861,14 @@ export default function DocFormPage({ isSingleMode = false }) {
         updated.amount = Number((q * r).toFixed(2));
       }
       rows[rowIdx] = updated;
-      return withQuotationTotals(prev, tableFieldname, rows);
+      return withSalesDocTotals(prev, tableFieldname, rows);
     });
   };
 
   const removeChildRow = (tableFieldname, rowIdx) => {
     setDoc((prev) => {
       const rows = Array.isArray(prev[tableFieldname]) ? prev[tableFieldname] : [];
-      return withQuotationTotals(
+      return withSalesDocTotals(
         prev,
         tableFieldname,
         rows.filter((_, idx) => idx !== rowIdx)
@@ -715,7 +900,7 @@ export default function DocFormPage({ isSingleMode = false }) {
     if (picked.size === 0) return;
     setDoc((prev) => {
       const rows = Array.isArray(prev[fieldname]) ? prev[fieldname] : [];
-      return withQuotationTotals(
+      return withSalesDocTotals(
         prev,
         fieldname,
         rows.filter((_, idx) => !picked.has(idx))
@@ -741,6 +926,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       const itemName = match.item_name || itemDoc?.item_name || match.item_code;
       const uom = match.uom || match.stock_uom || itemDoc?.stock_uom || 'Nos';
       const rate = Number(match.rate ?? itemDoc?.standard_rate ?? 0) || 0;
+      const rowDoctype = doctype === 'Sales Order' ? 'Sales Order Item' : 'Quotation Item';
 
       setDoc((prev) => {
         const rows = Array.isArray(prev.items) ? [...prev.items] : [];
@@ -758,23 +944,74 @@ export default function DocFormPage({ isSingleMode = false }) {
           };
         } else {
           rows.push({
-            doctype: 'Quotation Item',
+            doctype: rowDoctype,
             item_code: match.item_code,
             item_name: itemName,
             uom,
+            ...(doctype === 'Sales Order'
+              ? { delivery_date: prev.delivery_date || getTodayIso() }
+              : {}),
             qty: 1,
             rate,
             amount: Number(rate.toFixed(2)),
           });
         }
         return {
-          ...withQuotationTotals(prev, 'items', rows),
+          ...withSalesDocTotals(prev, 'items', rows),
           scan_barcode: '',
         };
       });
-      setSuccess(t('quotation.barcodeAdded', { item: itemName }));
+      setSuccess(
+        t(doctype === 'Sales Order' ? 'salesOrder.barcodeAdded' : 'quotation.barcodeAdded', {
+          item: itemName,
+        })
+      );
     } catch (err) {
       setError(err?.message || t('quotation.barcodeNotFound', { code }));
+    }
+  };
+
+  const handlePullItemsFromQuotation = async (quotationName) => {
+    if (!quotationName) return;
+    setError('');
+    setSaving(true);
+    try {
+      const qtn = await getDoc('Quotation', quotationName);
+      const qItems = Array.isArray(qtn?.items) ? qtn.items : [];
+      const mappedItems = qItems.map((it) => {
+        const qty = Number(it.qty) || 0;
+        const rate = Number(it.rate) || 0;
+        return {
+          doctype: 'Sales Order Item',
+          item_code: it.item_code || '',
+          item_name: it.item_name || '',
+          description: it.description || '',
+          uom: it.uom || '',
+          qty,
+          rate,
+          amount: Number((it.amount !== undefined ? Number(it.amount) || 0 : qty * rate).toFixed(2)),
+          delivery_date: doc.delivery_date || qtn.valid_till || getTodayIso(),
+          prevdoc_docname: qtn.name,
+        };
+      });
+      setDoc((prev) => {
+        const nextDoc = {
+          ...prev,
+          ...(qtn.quotation_to === 'Customer' && qtn.party_name ? { customer: qtn.party_name } : {}),
+          ...(qtn.currency ? { currency: qtn.currency } : {}),
+          ...(qtn.selling_price_list ? { selling_price_list: qtn.selling_price_list } : {}),
+          ...(qtn.taxes_and_charges ? { taxes_and_charges: qtn.taxes_and_charges } : {}),
+          ...(Array.isArray(qtn.taxes) && qtn.taxes.length > 0 ? { taxes: qtn.taxes } : {}),
+          ...(qtn.tc_name ? { tc_name: qtn.tc_name } : {}),
+          ...(qtn.terms ? { terms: qtn.terms } : {}),
+        };
+        return withSalesDocTotals(nextDoc, 'items', mappedItems);
+      });
+      setSuccess(t('salesOrder.pulledFromQuotation', { name: quotationName, count: mappedItems.length }));
+    } catch (err) {
+      setError(err?.message || t('common.loadError'));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -818,6 +1055,59 @@ export default function DocFormPage({ isSingleMode = false }) {
         }
       });
       return ordered;
+    }
+
+    if (isSalesOrderItemsTable(doctype, tableField)) {
+      const excluded = new Set(['item_name', 'uom', 'conversion_factor']);
+      const excludedLabels = new Set(['item name', 'uom', 'uom conversion factor']);
+      const visiblePool = allFields.filter(
+        (cf) =>
+          !excluded.has(cf.fieldname) &&
+          !excludedLabels.has(normalizeLabelText(cf.label))
+      );
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return visiblePool.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = ['item_code', 'delivery_date', 'qty', 'rate', 'amount'];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = visiblePool.find((cf) => cf.fieldname === fn);
+        if (found) ordered.push(found);
+        else if (fn === 'item_code') {
+          ordered.push({ fieldname: 'item_code', label: 'Item Code', fieldtype: 'Link', options: 'Item', reqd: 1 });
+        } else if (fn === 'delivery_date') {
+          ordered.push({ fieldname: 'delivery_date', label: 'Delivery Date', fieldtype: 'Date' });
+        } else if (fn === 'qty') {
+          ordered.push({ fieldname: 'qty', label: 'Quantity', fieldtype: 'Float', reqd: 1 });
+        } else if (fn === 'rate') {
+          ordered.push({ fieldname: 'rate', label: 'Rate', fieldtype: 'Currency' });
+        } else if (fn === 'amount') {
+          ordered.push({
+            fieldname: 'amount',
+            label: 'Amount',
+            fieldtype: 'Currency',
+            read_only: 1,
+          });
+        }
+      });
+      return ordered;
+    }
+
+    if (isPaymentScheduleTable(doctype, tableField)) {
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return allFields.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = ['payment_term', 'description', 'due_date', 'invoice_portion', 'payment_amount'];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = allFields.find((cf) => cf.fieldname === fn);
+        if (found) ordered.push(found);
+      });
+      return ordered.length > 0
+        ? ordered
+        : allFields.filter((cf) => cf.in_list_view || cf.reqd).slice(0, 5);
     }
 
     if (isSalesTaxesTable(doctype, tableField)) {
@@ -935,7 +1225,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
-    if (doctype === 'Quotation' && (field.fieldname === 'scan_barcode' || normalizeLabelText(field.label) === 'scan barcode')) {
+    if (['Quotation', 'Sales Order'].includes(doctype) && (field.fieldname === 'scan_barcode' || normalizeLabelText(field.label) === 'scan barcode')) {
       return (
         <div style={{ display: 'flex', gap: 6 }}>
           <input
@@ -1076,6 +1366,39 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               )}
 
+              {doctype === 'Sales Order' && !isSubmitted && !isCancelled && (
+                <div style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    disabled={saving}
+                    onClick={() => setGetItemsOpen((v) => !v)}
+                  >
+                    <span>{t('salesOrder.getItemsFrom')}</span>
+                    <ChevronDown size={14} />
+                  </button>
+                  {getItemsOpen && (
+                    <div className="dlv-popover" style={{ minWidth: 160, right: 0, left: 'auto' }}>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setGetItemsOpen(false);
+                          setLinkModal({
+                            open: true,
+                            targetDoctype: 'Quotation',
+                            label: translateErpLabel('Quotation', i18n.language),
+                            onPick: (pickedQtn) => handlePullItemsFromQuotation(pickedQtn),
+                          });
+                        }}
+                      >
+                        <span>{translateErpLabel('Quotation', i18n.language)}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {!isSubmitted && !isCancelled && (
                 <button
                   type="button"
@@ -1160,7 +1483,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                         <div key={field.fieldname} className="form-group" style={{ marginBottom: 0 }}>
                           {field.fieldtype !== 'Check' && (
                             <label className="form-label">
-                              {getQuotationCurrencyLabel(field, docCurrency, i18n.language)}
+                              {getDocCurrencyLabel(field, docCurrency, i18n.language)}
                               {field.reqd ? ' *' : ''}
                             </label>
                           )}
@@ -1194,7 +1517,8 @@ export default function DocFormPage({ isSingleMode = false }) {
                     const childFields = getChildTableColumns(field, cMeta);
                     const rows = Array.isArray(doc[field.fieldname]) ? doc[field.fieldname] : [];
 
-                    if (isQuotationUploadTable(doctype, field)) {
+                    const gridCfg = getGridTableConfig(doctype, field);
+                    if (gridCfg.isGrid) {
                       const pickedSet = new Set(selectedGridRows[field.fieldname] || []);
                       const allChecked = rows.length > 0 && pickedSet.size === rows.length;
                       const tableDisplayTitle = translateErpLabel(
@@ -1220,7 +1544,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                                   {childFields.map((cf) => (
                                     <th key={cf.fieldname}>
                                       <span>
-                                        {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
+                                        {getDocCurrencyLabel(cf, docCurrency, i18n.language)}
                                       </span>
                                       {cf.reqd ? <span className="grid-req-star"> *</span> : null}
                                     </th>
@@ -1380,13 +1704,15 @@ export default function DocFormPage({ isSingleMode = false }) {
                                 >
                                   {t('gridImport.addRowBtn')}
                                 </button>
-                                <button
-                                  type="button"
-                                  className="grid-action-btn"
-                                  onClick={() => setAddMultipleField(field)}
-                                >
-                                  {t('gridImport.addMultipleBtn')}
-                                </button>
+                                {gridCfg.hasMultiple && (
+                                  <button
+                                    type="button"
+                                    className="grid-action-btn"
+                                    onClick={() => setAddMultipleField(field)}
+                                  >
+                                    {t('gridImport.addMultipleBtn')}
+                                  </button>
+                                )}
                                 {pickedSet.size > 0 && (
                                   <button
                                     type="button"
@@ -1398,14 +1724,16 @@ export default function DocFormPage({ isSingleMode = false }) {
                                   </button>
                                 )}
                               </div>
-                              <button
-                                type="button"
-                                className="grid-action-btn"
-                                onClick={() => setGridImportField(field)}
-                              >
-                                <Upload size={13} />
-                                {t('gridImport.uploadBtn')}
-                              </button>
+                              {gridCfg.hasUpload && (
+                                <button
+                                  type="button"
+                                  className="grid-action-btn"
+                                  onClick={() => setGridImportField(field)}
+                                >
+                                  <Upload size={13} />
+                                  {t('gridImport.uploadBtn')}
+                                </button>
+                              )}
                             </div>
                           )}
                         </div>
@@ -1459,7 +1787,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                                     <div key={cf.fieldname}>
                                       {cf.fieldtype !== 'Check' && (
                                         <label className="form-label" style={{ fontSize: 11.5 }}>
-                                          {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
+                                          {getDocCurrencyLabel(cf, docCurrency, i18n.language)}
                                         </label>
                                       )}
                                       {renderFieldInput(
@@ -1483,8 +1811,8 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <div key={field.fieldname} className="form-group">
                       {field.fieldtype !== 'Check' && (
                         <label className="form-label">
-                          {doctype === 'Quotation'
-                            ? getQuotationCurrencyLabel(field, docCurrency, i18n.language)
+                          {['Quotation', 'Sales Order'].includes(doctype)
+                            ? getDocCurrencyLabel(field, docCurrency, i18n.language)
                             : translateErpLabel(
                                 doctype === 'Customer' && field.fieldname === 'default_currency'
                                   ? 'Billing Currency'
@@ -1669,7 +1997,7 @@ export default function DocFormPage({ isSingleMode = false }) {
         }
         linkField={
           addMultipleField
-            ? isPriceScheduleTable(doctype, addMultipleField)
+            ? isLineItemsTable(doctype, addMultipleField)
               ? { fieldname: 'item_code', options: 'Item' }
               : (childMetas[addMultipleField.options]?.fields || []).find(
                   (cf) => cf.fieldtype === 'Link' && !cf.hidden && cf.options
@@ -1696,6 +2024,17 @@ export default function DocFormPage({ isSingleMode = false }) {
             (cf.fieldname === 'item_code' ||
               cf.fieldname === 'conversion_factor' ||
               normalizeLabelText(cf.label) === 'item code' ||
+              normalizeLabelText(cf.label) === 'uom conversion factor')
+          ) {
+            return false;
+          }
+          if (
+            isSalesOrderItemsTable(doctype, tf) &&
+            (cf.fieldname === 'item_name' ||
+              cf.fieldname === 'uom' ||
+              cf.fieldname === 'conversion_factor' ||
+              normalizeLabelText(cf.label) === 'item name' ||
+              normalizeLabelText(cf.label) === 'uom' ||
               normalizeLabelText(cf.label) === 'uom conversion factor')
           ) {
             return false;
@@ -1731,7 +2070,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                   <div key={cf.fieldname} className="form-group">
                     {cf.fieldtype !== 'Check' && (
                       <label className="form-label">
-                        {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
+                        {getDocCurrencyLabel(cf, docCurrency, i18n.language)}
                         {cf.reqd ? ' *' : ''}
                       </label>
                     )}
@@ -1782,6 +2121,17 @@ export default function DocFormPage({ isSingleMode = false }) {
           ) {
             return false;
           }
+          if (
+            isSalesOrderItemsTable(doctype, colConfigField) &&
+            (cf.fieldname === 'item_name' ||
+              cf.fieldname === 'uom' ||
+              cf.fieldname === 'conversion_factor' ||
+              normalizeLabelText(cf.label) === 'item name' ||
+              normalizeLabelText(cf.label) === 'uom' ||
+              normalizeLabelText(cf.label) === 'uom conversion factor')
+          ) {
+            return false;
+          }
           return true;
         });
         const currentVisible = getChildTableColumns(colConfigField, cMeta).map((c) => c.fieldname);
@@ -1818,7 +2168,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                         }}
                       />
                       <span style={{ fontSize: 13 }}>
-                        {getQuotationCurrencyLabel(cf, docCurrency, i18n.language)}
+                        {getDocCurrencyLabel(cf, docCurrency, i18n.language)}
                       </span>
                     </label>
                   );
