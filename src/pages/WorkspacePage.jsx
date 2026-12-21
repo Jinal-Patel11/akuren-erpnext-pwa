@@ -645,7 +645,10 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
   };
 
   const homeSubtitle =
-    rawTitle && fallbackMod?.label && rawTitle.toLowerCase() === fallbackMod.label.toLowerCase()
+    rawTitle &&
+    rawTitle.toLowerCase() !== 'home' &&
+    fallbackMod?.label &&
+    rawTitle.toLowerCase() === fallbackMod.label.toLowerCase()
       ? translateErpLabel('Home', i18n.language)
       : undefined;
 

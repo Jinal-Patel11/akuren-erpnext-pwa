@@ -1471,7 +1471,28 @@ const ERP_TERM_TRANSLATIONS = {
   'Experimental': { gu: 'પ્રાયોગિક', hi: 'प्रायोगिक' },
   'Use Legacy (Client side) Reactivity': { gu: 'લેગસી (ક્લાયન્ટ સાઇડ) રિએક્ટિવિટી વાપરો', hi: 'लीगेसी (क्लाइंट साइड) रिएक्टिविटी उपयोग करें' },
   'Allow delivery of overproduced quantity': { gu: 'વધારાના ઉત્પાદિત જથ્થાની ડિલિવરીની મંજૂરી આપો', hi: 'अतिरिक्त उत्पादित मात्रा की डिलीवरी की अनुमति दें' },
-  'Deliver secondary Items': { gu: 'સેકન્ડરી આઇટમ્સ ડિલિવર કરો', hi: 'सेकेंडरी आइटम वितरित करें' }
+  'Deliver secondary Items': { gu: 'સેકન્ડરી આઇટમ્સ ડિલિવર કરો', hi: 'सेकेंडरी आइटम वितरित करें' },
+  'New Sales Invoice': { gu: 'નવું સેલ્સ ઇન્વોઇસ', hi: 'नया सेल्स चालान' },
+  'New Purchase Invoice': { gu: 'નવું પરચેઝ ઇન્વોઇસ', hi: 'नया परचेज चालान' },
+  'New Payment Entry': { gu: 'નવી ચુકવણી એન્ટ્રી', hi: 'नई भुगतान प्रविष्टि' },
+  'New Journal Entry': { gu: 'નવી જર્નલ એન્ટ્રી', hi: 'नई जर्नल प्रविष्टि' },
+  'New Customer': { gu: 'નવો ગ્રાહક', hi: 'नया ग्राहक' },
+  'Bank Balance': { gu: 'બેંક બેલેન્સ', hi: 'बैंक बैलेंस' },
+  'Sales Invoiced': { gu: 'વેચાણ બિલ થયેલ', hi: 'बिक्री चालान' },
+  'Payments Received': { gu: 'મળેલ ચુકવણીઓ', hi: 'प्राप्त भुगतान' },
+  'Purchases Billed': { gu: 'ખરીદી બિલ થયેલ', hi: 'खरीद बिल' },
+  'Payments Made': { gu: 'કરેલ ચુકવણીઓ', hi: 'किए गए भुगतान' },
+  'Orders to Deliver': { gu: 'ડિલિવર કરવાના ઓર્ડર્સ', hi: 'डिलीवर करने के लिए ऑर्डर' },
+  'Orders to Bill': { gu: 'બિલ કરવાના ઓર્ડર્સ', hi: 'बिल करने के लिए ऑर्डर' },
+  'Purchases to Receive': { gu: 'મેળવવાની ખરીદી', hi: 'प्राप्त करने के लिए खरीद' },
+  'Purchases to Bill': { gu: 'બિલ કરવાની ખરીદી', hi: 'बिल करने के लिए खरीद' },
+  'Active Suppliers': { gu: 'સક્રિય સપ્લાયર્સ', hi: 'सक्रिय आपूर्तिकर्ता' },
+  'Total Active Items': { gu: 'કુલ સક્રિય આઇટમ્સ', hi: 'कुल सक्रिय आइटम' },
+  'Total Stock Value': { gu: 'કુલ સ્ટોક મૂલ્ય', hi: 'कुल स्टॉक मूल्य' },
+  'Error Logs': { gu: 'ભૂલ લોગ્સ', hi: 'त्रुटि लॉग' },
+  'Failed Scheduled Jobs': { gu: 'નિષ્ફળ શેડ્યૂલ જોબ્સ', hi: 'विफल शेड्यूल कार्य' },
+  'Expense': { gu: 'ખર્ચ', hi: 'व्यय' },
+  'Net Profit/Loss': { gu: 'ચોખ્ખો નફો/નુકસાન', hi: 'शुद्ध लाभ/हानि' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

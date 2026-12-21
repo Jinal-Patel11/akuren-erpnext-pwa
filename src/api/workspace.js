@@ -259,6 +259,70 @@ function parseWorkspaceContent(rawContent) {
   }
 }
 
+function buildHomeWorkspaceFallback() {
+  const shortcuts = [
+    { label: 'New Sales Invoice', type: 'DocType', link_to: 'Sales Invoice', doc_view: 'New' },
+    { label: 'New Purchase Invoice', type: 'DocType', link_to: 'Purchase Invoice', doc_view: 'New' },
+    { label: 'New Payment Entry', type: 'DocType', link_to: 'Payment Entry', doc_view: 'New' },
+    { label: 'New Journal Entry', type: 'DocType', link_to: 'Journal Entry', doc_view: 'New' },
+    { label: 'New Customer', type: 'DocType', link_to: 'Customer', doc_view: 'New' },
+    { label: 'New Item', type: 'DocType', link_to: 'Item', doc_view: 'New' },
+  ];
+  const charts = [
+    { chart_name: 'Profit and Loss', label: 'Profit and Loss', width: 'Half' },
+    { chart_name: 'Bank Balance', label: 'Bank Balance', width: 'Half' },
+  ];
+  const midNumberCards = [
+    { number_card_name: 'Sales Invoiced', label: 'Sales Invoiced' },
+    { number_card_name: 'Payments Received', label: 'Payments Received' },
+    { number_card_name: 'Purchases Billed', label: 'Purchases Billed' },
+    { number_card_name: 'Payments Made', label: 'Payments Made' },
+    { number_card_name: 'Orders to Deliver', label: 'Orders to Deliver' },
+    { number_card_name: 'Orders to Bill', label: 'Orders to Bill' },
+    { number_card_name: 'Purchases to Receive', label: 'Purchases to Receive' },
+    { number_card_name: 'Purchases to Bill', label: 'Purchases to Bill' },
+    { number_card_name: 'Active Customers', label: 'Active Customers' },
+    { number_card_name: 'Active Suppliers', label: 'Active Suppliers' },
+    { number_card_name: 'Total Active Items', label: 'Total Active Items' },
+    { number_card_name: 'Total Stock Value', label: 'Total Stock Value' },
+  ];
+  const quickLists = [
+    {
+      label: 'Overdue Sales Invoices',
+      document_type: 'Sales Invoice',
+      quick_list_filter: '[["Sales Invoice","status","=","Overdue"]]',
+    },
+    {
+      label: 'Open ToDos',
+      document_type: 'ToDo',
+      quick_list_filter: '[["ToDo","status","=","Open"]]',
+    },
+  ];
+  const bottomNumberCards = [
+    { number_card_name: 'Users', label: 'Users' },
+    { number_card_name: 'Error Logs', label: 'Error Logs' },
+    { number_card_name: 'Failed Scheduled Jobs', label: 'Failed Scheduled Jobs' },
+  ];
+
+  const contentBlocks = [
+    ...shortcuts.map((s, idx) => ({ id: `home-sc-${idx}`, type: 'shortcut', data: { shortcut_name: s.label, col: 4 } })),
+    ...charts.map((c, idx) => ({ id: `home-ch-${idx}`, type: 'chart', data: { chart_name: c.chart_name, col: 6 } })),
+    ...midNumberCards.map((n, idx) => ({ id: `home-nc-${idx}`, type: 'number_card', data: { number_card_name: n.label, col: 3 } })),
+    ...quickLists.map((q, idx) => ({ id: `home-ql-${idx}`, type: 'quick_list', data: { quick_list_name: q.label, col: 6 } })),
+    ...bottomNumberCards.map((n, idx) => ({ id: `home-sys-${idx}`, type: 'number_card', data: { number_card_name: n.label, col: 4 } })),
+  ];
+
+  return {
+    workspace: { name: 'Home', title: 'Home', label: 'Home', slug: 'home', module: 'Setup' },
+    contentBlocks,
+    shortcuts,
+    cards: [],
+    charts,
+    quickLists,
+    numberCards: [...midNumberCards, ...bottomNumberCards],
+  };
+}
+
 export async function fetchWorkspacePage(workspaceNameOrSlug) {
   const list = await fetchWorkspaces();
   const targetSlug = slugifyDesk(workspaceNameOrSlug || 'home');
@@ -267,11 +331,9 @@ export async function fetchWorkspacePage(workspaceNameOrSlug) {
       (w) =>
         w.slug === targetSlug ||
         w.name.toLowerCase() === String(workspaceNameOrSlug).toLowerCase()
-    ) ||
-    list.find((w) => w.slug === 'home') ||
-    list[0];
+    ) || null;
 
-  const pageName = match?.name || workspaceNameOrSlug || 'Home';
+  const pageName = match?.name || (targetSlug === 'home' ? 'Home' : workspaceNameOrSlug || 'Home');
   let contentBlocks = parseWorkspaceContent(match?.content);
 
   try {
@@ -292,7 +354,14 @@ export async function fetchWorkspacePage(workspaceNameOrSlug) {
       contentBlocks = parseWorkspaceContent(docContentRes.data.content);
     }
     const msg = desktopRes?.message;
-    if (msg && typeof msg === 'object') {
+    const hasServerWidgets =
+      msg &&
+      typeof msg === 'object' &&
+      ((msg.charts?.items?.length || 0) > 0 ||
+        (msg.number_cards?.items?.length || 0) > 0 ||
+        (msg.shortcuts?.items?.length || 0) > 0 ||
+        (msg.cards?.items?.length || 0) > 0);
+    if (hasServerWidgets) {
       return {
         workspace: match || { name: pageName, title: pageName, slug: targetSlug },
         contentBlocks,
@@ -334,26 +403,39 @@ export async function fetchWorkspacePage(workspaceNameOrSlug) {
         }
       });
 
-      return {
-        workspace: match || { name: doc.name, title: doc.title || doc.name, slug: targetSlug },
-        contentBlocks,
-        shortcuts: (doc.shortcuts || []).map((s) => ({
-          label: s.label || s.link_to,
-          type: s.type,
-          link_to: s.link_to,
-          doc_view: s.doc_view,
-          url: s.url,
-          color: s.color,
-          stats_filter: s.stats_filter,
-        })),
-        cards,
-        charts: doc.charts || [],
-        quickLists: doc.quick_lists || [],
-        numberCards: doc.number_cards || [],
-      };
+      const hasResourceWidgets =
+        contentBlocks.length > 0 ||
+        (doc.shortcuts?.length || 0) > 0 ||
+        (doc.charts?.length || 0) > 0 ||
+        (doc.number_cards?.length || 0) > 0 ||
+        cards.length > 0;
+
+      if (hasResourceWidgets) {
+        return {
+          workspace: match || { name: doc.name, title: doc.title || doc.name, slug: targetSlug },
+          contentBlocks,
+          shortcuts: (doc.shortcuts || []).map((s) => ({
+            label: s.label || s.link_to,
+            type: s.type,
+            link_to: s.link_to,
+            doc_view: s.doc_view,
+            url: s.url,
+            color: s.color,
+            stats_filter: s.stats_filter,
+          })),
+          cards,
+          charts: doc.charts || [],
+          quickLists: doc.quick_lists || [],
+          numberCards: doc.number_cards || [],
+        };
+      }
     }
   } catch {
     // Ignore
+  }
+
+  if (targetSlug === 'home') {
+    return buildHomeWorkspaceFallback();
   }
 
   return null;
@@ -850,8 +932,25 @@ export async function resetWorkspaceCustomization(workspaceName) {
 
 export async function fetchNumberCardWidgetData(cardName, displayLabel = '') {
   const ctx = await fetchDashboardContext();
-  const cardRes = await apiRequest(`/api/resource/Number Card/${encodeURIComponent(cardName)}`);
-  const doc = cardRes?.data;
+  let doc = null;
+  try {
+    const cardRes = await apiRequest(`/api/resource/Number Card/${encodeURIComponent(cardName)}`);
+    doc = cardRes?.data || null;
+  } catch {
+    const targetLabel = displayLabel || cardName;
+    const foundRes = await apiRequest('/api/resource/Number Card', {
+      params: {
+        fields: JSON.stringify(['name']),
+        filters: JSON.stringify([['label', '=', targetLabel]]),
+        limit_page_length: 1,
+      },
+    }).catch(() => null);
+    const matchedName = foundRes?.data?.[0]?.name;
+    if (matchedName) {
+      const cardRes2 = await apiRequest(`/api/resource/Number Card/${encodeURIComponent(matchedName)}`).catch(() => null);
+      doc = cardRes2?.data || null;
+    }
+  }
   if (!doc) throw new Error(`Number Card ${cardName} not found`);
 
   const cardType = doc.type || 'Document Type';
