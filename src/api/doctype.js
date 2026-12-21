@@ -71,6 +71,26 @@ export function pickListFields(meta) {
     customerPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Item') {
+    const itemPreferred = [
+      'item_name',
+      'item_group',
+      'stock_uom',
+      'valuation_rate',
+      'brand',
+      'disabled',
+      'has_variants',
+      'variant_of',
+      'image',
+    ];
+    itemPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
+  } else if (meta?.name === 'Price List') {
+    const priceListPreferred = ['enabled', 'currency', 'buying', 'selling'];
+    priceListPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

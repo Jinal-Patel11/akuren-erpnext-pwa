@@ -409,6 +409,48 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (doctype === 'Item') {
+      const itemOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'item_name', label: 'Item Name', fieldtype: 'Data' },
+        { fieldname: 'item_group', label: 'Item Group', fieldtype: 'Link', options: 'Item Group' },
+        { fieldname: 'variant_of', label: 'Variant Of', fieldtype: 'Link', options: 'Item' },
+        { fieldname: 'has_variants', label: 'Has Variants', fieldtype: 'Check', isCheckboxPill: true },
+      ];
+      return itemOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fromMeta, ...fallback, label: fallback.label } : fallback;
+      });
+    }
+    if (doctype === 'Price List') {
+      const plOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'currency', label: 'Currency', fieldtype: 'Link', options: 'Currency' },
+      ];
+      return plOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
+    if (doctype === 'Pricing Rule') {
+      const prOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'title', label: 'Title', fieldtype: 'Data' },
+        {
+          fieldname: 'apply_on',
+          label: 'Apply On',
+          fieldtype: 'Select',
+          options: '\nItem Code\nItem Group\nBrand\nTransaction',
+        },
+      ];
+      return prOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     return list;
   }, [meta, customQuickFields, normalizeField, doctype]);
 
@@ -772,6 +814,21 @@ export default function ListFilterBar({
     }
 
     if (field.fieldtype === 'Check') {
+      if (field.isCheckboxPill) {
+        const checked = val === '1' || val === 1 || val === true;
+        return (
+          <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
+            <label className={`flb-check-pill ${checked ? 'has-value' : ''}`}>
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={(e) => onStdChange(field.fieldname, e.target.checked ? { value: '1', op: '=' } : { value: '', op: '=' })}
+              />
+              <span>{localizedLabel}</span>
+            </label>
+          </div>
+        );
+      }
       return (
         <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
           <select

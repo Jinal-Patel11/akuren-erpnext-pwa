@@ -33,7 +33,7 @@ export const ERP_MODULES = [
         icon: 'Package',
         defaultOpen: true,
         items: [
-          { label: 'Item', route: '/parts', doctype: 'Item' },
+          { label: 'Item', route: '/doctype/Item', doctype: 'Item' },
           { label: 'Price List', route: '/doctype/Price%20List', doctype: 'Price List' },
           { label: 'Pricing Rule', route: '/doctype/Pricing%20Rule', doctype: 'Pricing Rule' },
         ],
