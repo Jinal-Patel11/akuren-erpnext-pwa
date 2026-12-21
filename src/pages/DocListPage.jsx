@@ -8,6 +8,7 @@ import {
   Heart,
   MessageSquare,
   Plus,
+  ReceiptText,
   RefreshCw,
   Truck,
   X,
@@ -788,16 +789,24 @@ export default function DocListPage() {
         ) : loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
-          ['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) ? (
+          ['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) ? (
             <div className="erp-card dlv-empty-state">
               <div className="dlv-empty-icon">
-                {doctype === 'Delivery Note' ? <Truck size={24} /> : <FileText size={24} />}
+                {doctype === 'Delivery Note' ? (
+                  <Truck size={24} />
+                ) : doctype === 'Sales Invoice' ? (
+                  <ReceiptText size={24} />
+                ) : (
+                  <FileText size={24} />
+                )}
               </div>
               <div className="dlv-empty-title">
                 {doctype === 'Sales Order'
                   ? t('salesOrder.emptyTitle')
                   : doctype === 'Delivery Note'
                   ? t('deliveryNote.emptyTitle')
+                  : doctype === 'Sales Invoice'
+                  ? t('salesInvoice.emptyTitle')
                   : t('quotation.emptyTitle')}
               </div>
               <div className="dlv-empty-sub">
@@ -805,6 +814,8 @@ export default function DocListPage() {
                   ? t('salesOrder.emptySubtitle')
                   : doctype === 'Delivery Note'
                   ? t('deliveryNote.emptySubtitle')
+                  : doctype === 'Sales Invoice'
+                  ? t('salesInvoice.emptySubtitle')
                   : t('quotation.emptySubtitle')}
               </div>
               <div className="dlv-empty-actions">
@@ -833,6 +844,8 @@ export default function DocListPage() {
                       ? 'https://docs.erpnext.com/docs/user/manual/en/selling/sales-order'
                       : doctype === 'Delivery Note'
                       ? 'https://docs.erpnext.com/docs/user/manual/en/stock/delivery-note'
+                      : doctype === 'Sales Invoice'
+                      ? 'https://docs.erpnext.com/docs/user/manual/en/accounts/sales-invoice'
                       : 'https://docs.erpnext.com/docs/user/manual/en/selling/quotation'
                   }
                   target="_blank"

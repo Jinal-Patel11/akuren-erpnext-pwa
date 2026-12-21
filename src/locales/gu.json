@@ -771,6 +771,16 @@
     "pulledFromSalesOrder": "સેલ્સ ઓર્ડર {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ",
     "pulledFromPickList": "પિક લિસ્ટ {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ"
   },
+  "salesInvoice": {
+    "emptyTitle": "કોઈ સેલ્સ ઇન્વોઇસ બનાવેલ નથી",
+    "emptySubtitle": "તમે વેચેલ વસ્તુ માટે ગ્રાહકનું બિલ.",
+    "barcodeAdded": "{{item}} આઇટમ્સમાં ઉમેરાયું",
+    "pulledFromDeliveryNote": "ડિલિવરી નોટ {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ",
+    "pulledFromTimesheet": "ટાઇમશીટ {{name}} સેલ્સ ઇન્વોઇસમાં ઉમેરાઈ",
+    "selectCustomerFirst": "કૃપા કરીને પહેલા ગ્રાહક પસંદ કરો.",
+    "noAdvancesFound": "આ ગ્રાહક માટે કોઈ બાકી એડવાન્સ ચુકવણી મળી નથી.",
+    "advancesFetched": "{{count}} એડવાન્સ એન્ટ્રી(ઓ) મળી."
+  },
   "gridImport": {
     "noCol": "ક્રમ",
     "addRowBtn": "રો ઉમેરો",

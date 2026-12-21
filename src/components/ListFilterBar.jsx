@@ -388,6 +388,27 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (doctype === 'Sales Invoice') {
+      const siOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+        { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer' },
+        { fieldname: 'customer_name', label: 'Customer Name', fieldtype: 'Data' },
+        { fieldname: 'posting_date', label: 'Posting Date', fieldtype: 'Date' },
+        {
+          fieldname: 'status',
+          label: 'Status',
+          fieldtype: 'Select',
+          options:
+            '\nDraft\nReturn\nCredit Note Issued\nSubmitted\nPaid\nPartly Paid\nUnpaid\nUnpaid and Discounted\nPartly Paid and Discounted\nOverdue and Discounted\nOverdue\nCancelled\nInternal Transfer',
+        },
+      ];
+      return siOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     return list;
   }, [meta, customQuickFields, normalizeField, doctype]);
 

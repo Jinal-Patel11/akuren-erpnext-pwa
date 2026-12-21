@@ -38,7 +38,7 @@ import {
   submitDoc,
   uploadDocFile,
 } from '../api/doctype';
-import { buildApiUrl, resolveFileUrl } from '../api/client';
+import { apiRequest, buildApiUrl, resolveFileUrl } from '../api/client';
 import { docStatusBadge, getTodayIso } from '../utils/formatters';
 import { compressImageFile, isImageUrl } from '../utils/image';
 import { useAuth } from '../hooks/useAuth';
@@ -186,7 +186,7 @@ function isPriceScheduleTable(doctype, field) {
 }
 
 function isSalesTaxesTable(doctype, field) {
-  if (!['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) || !field) return false;
+  if (!['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) || !field) return false;
   return (
     field.fieldname === 'taxes' ||
     field.options === 'Sales Taxes and Charges' ||
@@ -476,8 +476,200 @@ function isDeliveryNoteFieldHidden(f) {
   return false;
 }
 
+function isSalesInvoiceItemsTable(doctype, field) {
+  if (doctype !== 'Sales Invoice' || !field) return false;
+  return field.fieldname === 'items' || normalizeLabelText(field.label) === 'items';
+}
+
+function isSalesInvoiceAdvancesTable(doctype, field) {
+  if (doctype !== 'Sales Invoice' || !field) return false;
+  return (
+    field.fieldname === 'advances' ||
+    field.options === 'Sales Invoice Advance' ||
+    normalizeLabelText(field.label) === 'advances'
+  );
+}
+
+const SALES_INVOICE_HIDDEN_FIELDNAMES = new Set([
+  'customer_name',
+  'company',
+  'tax_id',
+  'amended_from',
+  'cost_center',
+  'project',
+  'last_scanned_warehouse',
+  'set_warehouse',
+  'set_target_warehouse',
+  'total_net_weight',
+  'base_total',
+  'base_net_total',
+  'net_total',
+  'named_place',
+  'other_charges_calculation',
+  'packed_items',
+  'pricing_rules',
+  'in_words',
+  'disable_rounded_total',
+  'base_grand_total',
+  'base_rounding_adjustment',
+  'base_rounded_total',
+  'base_in_words',
+  'currency',
+  'conversion_rate',
+  'selling_price_list',
+  'price_list_currency',
+  'plc_conversion_rate',
+  'ignore_pricing_rule',
+  'apply_discount_on',
+  'base_discount_amount',
+  'additional_discount_percentage',
+  'discount_amount',
+  'coupon_code',
+  'is_cash_or_non_trade_discount',
+  'additional_discount_account',
+  'address_display',
+  'contact_display',
+  'contact_mobile',
+  'contact_email',
+  'shipping_address',
+  'dispatch_address',
+  'company_address_display',
+  'company_tax_id',
+  'status',
+  'inter_company_invoice_reference',
+  'represents_company',
+  'is_internal_customer',
+  'sales_partner',
+  'amount_eligible_for_commission',
+  'commission_rate',
+  'total_commission',
+  'sales_team',
+  'language',
+  'source',
+  'utm_source',
+  'medium',
+  'utm_medium',
+  'campaign',
+  'utm_campaign',
+  'content',
+  'utm_content',
+  'is_opening',
+  'unrealized_profit_loss_account',
+  'against_income_account',
+  'remarks',
+  'cash_bank_account',
+  'paid_amount',
+  'base_paid_amount',
+  'payments',
+  'write_off_amount',
+  'base_write_off_amount',
+  'write_off_outstanding_amount_automatically',
+  'write_off_account',
+  'write_off_cost_center',
+  'redeem_loyalty_points',
+  'loyalty_points',
+  'loyalty_amount',
+  'loyalty_program',
+  'loyalty_redemption_account',
+  'loyalty_redemption_cost_center',
+  'account_for_change_amount',
+  'change_amount',
+  'base_change_amount',
+  'pos_profile',
+  'return_against',
+  'update_outstanding_for_self',
+  'update_billed_amount_in_sales_order',
+  'update_billed_amount_in_delivery_note',
+]);
+
+const SALES_INVOICE_HIDDEN_LABELS = new Set([
+  'customer name',
+  'company',
+  'tax id',
+  'amended from',
+  'cost center',
+  'project',
+  'last scanned warehouse',
+  'total net weight',
+  'total (company currency)',
+  'net total (company currency)',
+  'net total',
+  'named place',
+  'tax breakup',
+  'packing list',
+  'pricing rules',
+  'in words',
+  'disable rounded total',
+  'totals (company currency)',
+  'grand total (company currency)',
+  'rounding adjustment (company currency)',
+  'rounded total (company currency)',
+  'in words (company currency)',
+  'currency and price list',
+  'mobile no',
+  'print language',
+  'sales partner',
+  'amount eligible for commission',
+  'commission rate',
+  'total commission',
+  'sales team',
+  'source',
+  'medium',
+  'campaign',
+  'content',
+  'represents company',
+  'is internal customer',
+  'is opening entry',
+  'unrealized profit / loss account',
+  'remarks',
+  'status',
+  'loyalty points redemption',
+  'write off',
+]);
+
+const SALES_INVOICE_NONLINK_HIDDEN_LABELS = new Set([
+  'address',
+  'contact',
+  'shipping address',
+  'dispatch address',
+  'company address',
+]);
+
+const SALES_INVOICE_HIDDEN_SECTIONS = new Set([
+  'currency and price list',
+  'totals (company currency)',
+  'tax breakup',
+  'packing list',
+  'pricing rules',
+  'additional discount',
+  'accounting dimensions',
+  'loyalty points redemption',
+  'write off',
+  'payments',
+  'status',
+  'commission',
+  'sales team',
+  'additional info',
+]);
+
+function isSalesInvoiceFieldHidden(f) {
+  if (!f) return true;
+  if (
+    f.fieldtype === 'Tab Break' ||
+    f.fieldtype === 'Section Break' ||
+    f.fieldtype === 'Column Break'
+  ) {
+    return false;
+  }
+  if (SALES_INVOICE_HIDDEN_FIELDNAMES.has(f.fieldname)) return true;
+  const nl = normalizeLabelText(f.label);
+  if (SALES_INVOICE_HIDDEN_LABELS.has(nl)) return true;
+  if (f.fieldtype !== 'Link' && SALES_INVOICE_NONLINK_HIDDEN_LABELS.has(nl)) return true;
+  return false;
+}
+
 function isPaymentScheduleTable(doctype, field) {
-  if (doctype !== 'Sales Order' || !field) return false;
+  if (!['Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) || !field) return false;
   return (
     field.fieldname === 'payment_schedule' ||
     normalizeLabelText(field.label) === 'payment schedule'
@@ -488,13 +680,20 @@ function getGridTableConfig(doctype, field) {
   if (isQuotationUploadTable(doctype, field)) {
     return { isGrid: true, hasUpload: true, hasMultiple: true };
   }
-  if (isSalesOrderItemsTable(doctype, field) || isDeliveryNoteItemsTable(doctype, field)) {
+  if (
+    isSalesOrderItemsTable(doctype, field) ||
+    isDeliveryNoteItemsTable(doctype, field) ||
+    isSalesInvoiceItemsTable(doctype, field)
+  ) {
     return { isGrid: true, hasUpload: true, hasMultiple: true };
   }
   if (isPaymentScheduleTable(doctype, field)) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
-  if (doctype === 'Delivery Note' && isSalesTaxesTable(doctype, field)) {
+  if (['Delivery Note', 'Sales Invoice'].includes(doctype) && isSalesTaxesTable(doctype, field)) {
+    return { isGrid: true, hasUpload: false, hasMultiple: false };
+  }
+  if (isSalesInvoiceAdvancesTable(doctype, field)) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
   return { isGrid: false, hasUpload: false, hasMultiple: false };
@@ -504,7 +703,8 @@ function isLineItemsTable(doctype, field) {
   return (
     isPriceScheduleTable(doctype, field) ||
     isSalesOrderItemsTable(doctype, field) ||
-    isDeliveryNoteItemsTable(doctype, field)
+    isDeliveryNoteItemsTable(doctype, field) ||
+    isSalesInvoiceItemsTable(doctype, field)
   );
 }
 
@@ -538,6 +738,9 @@ function getDocCurrencyLabel(field, currency, lang) {
     nl === 'total taxes and charges (company currency)'
   ) {
     return `${translateErpLabel('Total Taxes and Charges (Company Currency)', lang)} (${curr})`;
+  }
+  if (fn === 'payment_amount' || nl === 'payment amount') {
+    return `${translateErpLabel('Payment Amount', lang)} (${curr})`;
   }
   return translateErpLabel(field?.label || fn, lang);
 }
@@ -678,6 +881,9 @@ export default function DocFormPage({ isSingleMode = false }) {
       if (doctype === 'Delivery Note' && isDeliveryNoteFieldHidden(f)) {
         return false;
       }
+      if (doctype === 'Sales Invoice' && isSalesInvoiceFieldHidden(f)) {
+        return false;
+      }
       return true;
     });
     const tabs = [{ label: 'Details', sections: [{ label: '', fields: [] }] }];
@@ -692,7 +898,10 @@ export default function DocFormPage({ isSingleMode = false }) {
         curTab.sections.push({ label: f.label || '', fields: [] });
         return;
       }
-      if (SKIP_FIELDTYPES.has(f.fieldtype)) return;
+      const allowGetAdvancesBtn =
+        doctype === 'Sales Invoice' &&
+        (f.fieldname === 'get_advances' || normalizeLabelText(f.label) === 'get advances received');
+      if (SKIP_FIELDTYPES.has(f.fieldtype) && !allowGetAdvancesBtn) return;
 
       const hasVal =
         doc[f.fieldname] !== undefined && doc[f.fieldname] !== null && doc[f.fieldname] !== '';
@@ -750,6 +959,12 @@ export default function DocFormPage({ isSingleMode = false }) {
           if (
             doctype === 'Delivery Note' &&
             DELIVERY_NOTE_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
+          ) {
+            return false;
+          }
+          if (
+            doctype === 'Sales Invoice' &&
+            SALES_INVOICE_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
           ) {
             return false;
           }
@@ -918,7 +1133,10 @@ export default function DocFormPage({ isSingleMode = false }) {
       : `${docCurrency} `;
 
   const withSalesDocTotals = (prevDoc, itemsFieldname, nextItems) => {
-    if (!['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) || itemsFieldname !== 'items') {
+    if (
+      !['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) ||
+      itemsFieldname !== 'items'
+    ) {
       return { ...prevDoc, [itemsFieldname]: nextItems };
     }
     const totalQty = (nextItems || []).reduce((sum, row) => sum + (Number(row.qty) || 0), 0);
@@ -1028,7 +1246,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       const rows = Array.isArray(prev[tableFieldname]) ? [...prev[tableFieldname]] : [];
       const updated = { ...rows[rowIdx], [cellName]: val };
       if (
-        ['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) &&
+        ['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) &&
         tableFieldname === 'items' &&
         (cellName === 'qty' || cellName === 'rate')
       ) {
@@ -1107,6 +1325,8 @@ export default function DocFormPage({ isSingleMode = false }) {
           ? 'Sales Order Item'
           : doctype === 'Delivery Note'
           ? 'Delivery Note Item'
+          : doctype === 'Sales Invoice'
+          ? 'Sales Invoice Item'
           : 'Quotation Item';
 
       setDoc((prev) => {
@@ -1132,7 +1352,7 @@ export default function DocFormPage({ isSingleMode = false }) {
             ...(doctype === 'Sales Order'
               ? { delivery_date: prev.delivery_date || getTodayIso() }
               : {}),
-            ...(doctype === 'Delivery Note' && prev.set_warehouse
+            ...(['Delivery Note', 'Sales Invoice'].includes(doctype) && prev.set_warehouse
               ? { warehouse: prev.set_warehouse }
               : {}),
             qty: 1,
@@ -1151,6 +1371,8 @@ export default function DocFormPage({ isSingleMode = false }) {
             ? 'salesOrder.barcodeAdded'
             : doctype === 'Delivery Note'
             ? 'deliveryNote.barcodeAdded'
+            : doctype === 'Sales Invoice'
+            ? 'salesInvoice.barcodeAdded'
             : 'quotation.barcodeAdded',
           { item: itemName }
         )
@@ -1167,11 +1389,12 @@ export default function DocFormPage({ isSingleMode = false }) {
     try {
       const qtn = await getDoc('Quotation', quotationName);
       const qItems = Array.isArray(qtn?.items) ? qtn.items : [];
+      const rowDoctype = doctype === 'Sales Invoice' ? 'Sales Invoice Item' : 'Sales Order Item';
       const mappedItems = qItems.map((it) => {
         const qty = Number(it.qty) || 0;
         const rate = Number(it.rate) || 0;
         return {
-          doctype: 'Sales Order Item',
+          doctype: rowDoctype,
           item_code: it.item_code || '',
           item_name: it.item_name || '',
           description: it.description || '',
@@ -1179,8 +1402,12 @@ export default function DocFormPage({ isSingleMode = false }) {
           qty,
           rate,
           amount: Number((it.amount !== undefined ? Number(it.amount) || 0 : qty * rate).toFixed(2)),
-          delivery_date: doc.delivery_date || qtn.valid_till || getTodayIso(),
-          prevdoc_docname: qtn.name,
+          ...(doctype === 'Sales Order'
+            ? {
+                delivery_date: doc.delivery_date || qtn.valid_till || getTodayIso(),
+                prevdoc_docname: qtn.name,
+              }
+            : {}),
         };
       });
       setDoc((prev) => {
@@ -1211,11 +1438,12 @@ export default function DocFormPage({ isSingleMode = false }) {
     try {
       const so = await getDoc('Sales Order', salesOrderName);
       const soItems = Array.isArray(so?.items) ? so.items : [];
+      const rowDoctype = doctype === 'Sales Invoice' ? 'Sales Invoice Item' : 'Delivery Note Item';
       const mappedItems = soItems.map((it) => {
         const qty = Number(it.qty) || 0;
         const rate = Number(it.rate) || 0;
         return {
-          doctype: 'Delivery Note Item',
+          doctype: rowDoctype,
           item_code: it.item_code || '',
           item_name: it.item_name || '',
           description: it.description || '',
@@ -1224,8 +1452,9 @@ export default function DocFormPage({ isSingleMode = false }) {
           rate,
           amount: Number((it.amount !== undefined ? Number(it.amount) || 0 : qty * rate).toFixed(2)),
           warehouse: it.warehouse || doc.set_warehouse || so.set_warehouse || '',
-          against_sales_order: so.name,
-          so_detail: it.name,
+          ...(doctype === 'Delivery Note'
+            ? { against_sales_order: so.name, so_detail: it.name }
+            : { sales_order: so.name, so_detail: it.name }),
         };
       });
       setDoc((prev) => {
@@ -1243,6 +1472,125 @@ export default function DocFormPage({ isSingleMode = false }) {
         return withSalesDocTotals(nextDoc, 'items', mappedItems);
       });
       setSuccess(t('deliveryNote.pulledFromSalesOrder', { name: salesOrderName, count: mappedItems.length }));
+    } catch (err) {
+      setError(err?.message || t('common.loadError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePullItemsFromDeliveryNote = async (deliveryNoteName) => {
+    if (!deliveryNoteName) return;
+    setError('');
+    setSaving(true);
+    try {
+      const dn = await getDoc('Delivery Note', deliveryNoteName);
+      const dnItems = Array.isArray(dn?.items) ? dn.items : [];
+      const mappedItems = dnItems.map((it) => {
+        const qty = Number(it.qty) || 0;
+        const rate = Number(it.rate) || 0;
+        return {
+          doctype: 'Sales Invoice Item',
+          item_code: it.item_code || '',
+          item_name: it.item_name || '',
+          description: it.description || '',
+          uom: it.uom || '',
+          qty,
+          rate,
+          amount: Number((it.amount !== undefined ? Number(it.amount) || 0 : qty * rate).toFixed(2)),
+          warehouse: it.warehouse || dn.set_warehouse || '',
+          delivery_note: dn.name,
+          dn_detail: it.name,
+        };
+      });
+      setDoc((prev) => {
+        const nextDoc = {
+          ...prev,
+          ...(dn.customer ? { customer: dn.customer } : {}),
+          ...(dn.currency ? { currency: dn.currency } : {}),
+          ...(dn.selling_price_list ? { selling_price_list: dn.selling_price_list } : {}),
+          ...(dn.taxes_and_charges ? { taxes_and_charges: dn.taxes_and_charges } : {}),
+          ...(Array.isArray(dn.taxes) && dn.taxes.length > 0 ? { taxes: dn.taxes } : {}),
+          ...(dn.tc_name ? { tc_name: dn.tc_name } : {}),
+          ...(dn.terms ? { terms: dn.terms } : {}),
+        };
+        return withSalesDocTotals(nextDoc, 'items', mappedItems);
+      });
+      setSuccess(t('salesInvoice.pulledFromDeliveryNote', { name: deliveryNoteName, count: mappedItems.length }));
+    } catch (err) {
+      setError(err?.message || t('common.loadError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePullItemsFromTimesheet = async (timesheetName) => {
+    if (!timesheetName) return;
+    setError('');
+    setSaving(true);
+    try {
+      const ts = await getDoc('Timesheet', timesheetName);
+      const hrs = Number(ts.total_hours) || 0;
+      const billAmt = Number(ts.total_billable_amount) || 0;
+      setDoc((prev) => {
+        const existingTs = Array.isArray(prev.timesheets) ? prev.timesheets : [];
+        return {
+          ...prev,
+          ...(ts.customer ? { customer: ts.customer } : {}),
+          timesheets: [
+            ...existingTs,
+            {
+              doctype: 'Sales Invoice Timesheet',
+              time_sheet: ts.name,
+              billing_hours: hrs,
+              billing_amount: billAmt,
+            },
+          ],
+        };
+      });
+      setSuccess(t('salesInvoice.pulledFromTimesheet', { name: timesheetName }));
+    } catch (err) {
+      setError(err?.message || t('common.loadError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleGetAdvances = async () => {
+    if (!doc.customer) {
+      setError(t('salesInvoice.selectCustomerFirst'));
+      return;
+    }
+    setError('');
+    setSaving(true);
+    try {
+      const res = await apiRequest(
+        '/api/method/erpnext.controllers.accounts_controller.get_advance_entries',
+        {
+          method: 'POST',
+          body: {
+            party_type: 'Customer',
+            party: doc.customer,
+            account: doc.debit_to || '',
+            order_doctype: 'Sales Order',
+          },
+        }
+      ).catch(() => null);
+      const entries = Array.isArray(res?.message) ? res.message : [];
+      if (entries.length === 0) {
+        setSuccess(t('salesInvoice.noAdvancesFound'));
+      } else {
+        const mapped = entries.map((e) => ({
+          doctype: 'Sales Invoice Advance',
+          reference_type: e.reference_type || 'Payment Entry',
+          reference_name: e.reference_name || '',
+          remarks: e.remarks || '',
+          advance_amount: Number(e.amount || 0),
+          allocated_amount: Number(e.amount || 0),
+        }));
+        setField('advances', mapped);
+        setSuccess(t('salesInvoice.advancesFetched', { count: mapped.length }));
+      }
     } catch (err) {
       setError(err?.message || t('common.loadError'));
     } finally {
@@ -1399,6 +1747,60 @@ export default function DocFormPage({ isSingleMode = false }) {
       return ordered;
     }
 
+    if (isSalesInvoiceItemsTable(doctype, tableField)) {
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return allFields.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = ['item_code', 'qty', 'rate', 'amount', 'warehouse'];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = allFields.find((cf) => cf.fieldname === fn);
+        if (found) {
+          ordered.push(fn === 'item_code' ? { ...found, label: 'Item' } : found);
+        } else if (fn === 'item_code') {
+          ordered.push({ fieldname: 'item_code', label: 'Item', fieldtype: 'Link', options: 'Item' });
+        } else if (fn === 'qty') {
+          ordered.push({ fieldname: 'qty', label: 'Quantity', fieldtype: 'Float' });
+        } else if (fn === 'rate') {
+          ordered.push({ fieldname: 'rate', label: 'Rate', fieldtype: 'Currency', reqd: 1 });
+        } else if (fn === 'amount') {
+          ordered.push({
+            fieldname: 'amount',
+            label: 'Amount',
+            fieldtype: 'Currency',
+            reqd: 1,
+            read_only: 1,
+          });
+        } else if (fn === 'warehouse') {
+          ordered.push({ fieldname: 'warehouse', label: 'Warehouse', fieldtype: 'Link', options: 'Warehouse' });
+        }
+      });
+      return ordered;
+    }
+
+    if (isSalesInvoiceAdvancesTable(doctype, tableField)) {
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return allFields.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = [
+        'reference_name',
+        'remarks',
+        'advance_amount',
+        'allocated_amount',
+        'difference_posting_date',
+      ];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = allFields.find((cf) => cf.fieldname === fn);
+        if (found) ordered.push(found);
+      });
+      return ordered.length > 0
+        ? ordered
+        : allFields.filter((cf) => cf.in_list_view || cf.reqd).slice(0, 5);
+    }
+
     if (isPaymentScheduleTable(doctype, tableField)) {
       if (Array.isArray(customGridCols[tableField.fieldname])) {
         const picked = customGridCols[tableField.fieldname];
@@ -1530,7 +1932,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
-    if (['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) && (field.fieldname === 'scan_barcode' || normalizeLabelText(field.label) === 'scan barcode')) {
+    if (['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) && (field.fieldname === 'scan_barcode' || normalizeLabelText(field.label) === 'scan barcode')) {
       return (
         <div style={{ display: 'flex', gap: 6 }}>
           <input
@@ -1576,7 +1978,7 @@ export default function DocFormPage({ isSingleMode = false }) {
     }
 
     if (
-      ['Quotation', 'Delivery Note'].includes(doctype) &&
+      ['Quotation', 'Delivery Note', 'Sales Invoice'].includes(doctype) &&
       (field.fieldtype === 'Text Editor' ||
         field.fieldname === 'terms' ||
         normalizeLabelText(field.label) === 'term details' ||
@@ -1590,6 +1992,24 @@ export default function DocFormPage({ isSingleMode = false }) {
           placeholder={t('quotation.termsPlaceholder')}
           onChange={onChange}
         />
+      );
+    }
+
+    if (
+      doctype === 'Sales Invoice' &&
+      (field.fieldname === 'get_advances' || normalizeLabelText(field.label) === 'get advances received')
+    ) {
+      return (
+        <div>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            disabled={disabled || saving}
+            onClick={handleGetAdvances}
+          >
+            {translateErpLabel(field.label || 'Get Advances Received', i18n.language)}
+          </button>
+        </div>
       );
     }
 
@@ -1672,7 +2092,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               )}
 
-              {['Sales Order', 'Delivery Note'].includes(doctype) && !isSubmitted && !isCancelled && (
+              {['Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) && !isSubmitted && !isCancelled && (
                 <div style={{ position: 'relative' }}>
                   <button
                     type="button"
@@ -1684,7 +2104,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <ChevronDown size={14} />
                   </button>
                   {getItemsOpen && (
-                    <div className="dlv-popover" style={{ minWidth: 160, right: 0, left: 'auto' }}>
+                    <div className="dlv-popover" style={{ minWidth: 165, right: 0, left: 'auto' }}>
                       {doctype === 'Sales Order' ? (
                         <button
                           type="button"
@@ -1701,7 +2121,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                         >
                           <span>{translateErpLabel('Quotation', i18n.language)}</span>
                         </button>
-                      ) : (
+                      ) : doctype === 'Delivery Note' ? (
                         <>
                           <button
                             type="button"
@@ -1732,6 +2152,69 @@ export default function DocFormPage({ isSingleMode = false }) {
                             }}
                           >
                             <span>{translateErpLabel('Pick List', i18n.language)}</span>
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="dlv-menu-row"
+                            onClick={() => {
+                              setGetItemsOpen(false);
+                              setLinkModal({
+                                open: true,
+                                targetDoctype: 'Sales Order',
+                                label: translateErpLabel('Sales Order', i18n.language),
+                                onPick: (pickedSo) => handlePullItemsFromSalesOrder(pickedSo),
+                              });
+                            }}
+                          >
+                            <span>{translateErpLabel('Sales Order', i18n.language)}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="dlv-menu-row"
+                            onClick={() => {
+                              setGetItemsOpen(false);
+                              setLinkModal({
+                                open: true,
+                                targetDoctype: 'Quotation',
+                                label: translateErpLabel('Quotation', i18n.language),
+                                onPick: (pickedQtn) => handlePullItemsFromQuotation(pickedQtn),
+                              });
+                            }}
+                          >
+                            <span>{translateErpLabel('Quotation', i18n.language)}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="dlv-menu-row"
+                            onClick={() => {
+                              setGetItemsOpen(false);
+                              setLinkModal({
+                                open: true,
+                                targetDoctype: 'Timesheet',
+                                label: translateErpLabel('Timesheet', i18n.language),
+                                onPick: (pickedTs) => handlePullItemsFromTimesheet(pickedTs),
+                              });
+                            }}
+                          >
+                            <span>{translateErpLabel('Timesheet', i18n.language)}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="dlv-menu-row"
+                            onClick={() => {
+                              setGetItemsOpen(false);
+                              setLinkModal({
+                                open: true,
+                                targetDoctype: 'Delivery Note',
+                                label: translateErpLabel('Delivery Note', i18n.language),
+                                onPick: (pickedDn) => handlePullItemsFromDeliveryNote(pickedDn),
+                              });
+                            }}
+                          >
+                            <span>{translateErpLabel('Delivery Note', i18n.language)}</span>
                           </button>
                         </>
                       )}
@@ -1809,7 +2292,7 @@ export default function DocFormPage({ isSingleMode = false }) {
           {/* Dynamic Sections & Fields */}
           {((doctype === 'Quotation' &&
             normalizeLabelText(currentTabObj?.label) === 'address & contact') ||
-            (doctype === 'Delivery Note' &&
+            (['Delivery Note', 'Sales Invoice'].includes(doctype) &&
               ['address & contact', 'more info'].includes(
                 normalizeLabelText(currentTabObj?.label)
               ))) ? (
@@ -1852,7 +2335,8 @@ export default function DocFormPage({ isSingleMode = false }) {
                 {section.label && (
                   <div className="section-header">
                     <h3 className="section-title">
-                      {doctype === 'Delivery Note' && normalizeLabelText(section.label) === 'totals'
+                      {['Delivery Note', 'Sales Invoice'].includes(doctype) &&
+                      normalizeLabelText(section.label) === 'totals'
                         ? `${translateErpLabel('Totals', i18n.language)} (${docCurrency})`
                         : translateErpLabel(section.label, i18n.language)}
                     </h3>
@@ -2160,7 +2644,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <div key={field.fieldname} className="form-group">
                       {field.fieldtype !== 'Check' && (
                         <label className="form-label">
-                          {['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype)
+                          {['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype)
                             ? getDocCurrencyLabel(field, docCurrency, i18n.language)
                             : translateErpLabel(
                                 doctype === 'Customer' && field.fieldname === 'default_currency'

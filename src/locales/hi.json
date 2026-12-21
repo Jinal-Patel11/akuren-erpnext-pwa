@@ -771,6 +771,16 @@
     "pulledFromSalesOrder": "सेल्स ऑर्डर {{name}} से {{count}} आइटम लाए गए",
     "pulledFromPickList": "पिक लिस्ट {{name}} से {{count}} आइटम लाए गए"
   },
+  "salesInvoice": {
+    "emptyTitle": "कोई सेल्स इनवॉइस नहीं बनाया गया",
+    "emptySubtitle": "ग्राहक को बेचे गए माल का बिल।",
+    "barcodeAdded": "{{item}} आइटम्स में जोड़ा गया",
+    "pulledFromDeliveryNote": "डिलीवरी नोट {{name}} से {{count}} आइटम लाए गए",
+    "pulledFromTimesheet": "टाइमशीट {{name}} सेल्स इनवॉइस में जोड़ी गई",
+    "selectCustomerFirst": "कृपया पहले ग्राहक चुनें।",
+    "noAdvancesFound": "इस ग्राहक के लिए कोई लंबित अग्रिम भुगतान नहीं मिला।",
+    "advancesFetched": "{{count}} अग्रिम प्रविष्टि(याँ) प्राप्त हुईं।"
+  },
   "gridImport": {
     "noCol": "क्र.",
     "addRowBtn": "पंक्ति जोड़ें",

@@ -771,6 +771,16 @@
     "pulledFromSalesOrder": "Pulled {{count}} item(s) from Sales Order {{name}}",
     "pulledFromPickList": "Pulled {{count}} item(s) from Pick List {{name}}"
   },
+  "salesInvoice": {
+    "emptyTitle": "No Sales Invoice created",
+    "emptySubtitle": "A bill to a customer for what you sold.",
+    "barcodeAdded": "Added {{item}} to Items",
+    "pulledFromDeliveryNote": "Pulled {{count}} item(s) from Delivery Note {{name}}",
+    "pulledFromTimesheet": "Added Timesheet {{name}} to Sales Invoice",
+    "selectCustomerFirst": "Please select a Customer first.",
+    "noAdvancesFound": "No pending advance payments found for this customer.",
+    "advancesFetched": "Fetched {{count}} advance entry(ies)."
+  },
   "gridImport": {
     "noCol": "No.",
     "addRowBtn": "Add row",
