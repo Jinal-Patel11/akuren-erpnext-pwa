@@ -476,28 +476,78 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = []) {
       ],
     };
 
-    const extraTabs = (metaDerivedTabs || []).filter(
-      (tb) => String(tb.label || '').trim().toLowerCase() !== 'details'
-    );
-    const wantedNames = ['Dynamic Condition', 'Advanced Settings', 'Help Article'];
-    const extraResult = [];
-    wantedNames.forEach((tabName) => {
-      const found = extraTabs.find(
-        (tb) => String(tb.label || '').trim().toLowerCase() === tabName.toLowerCase()
-      );
-      if (found) {
-        extraResult.push(found);
-      }
-    });
-    if (extraResult.length === 0) {
-      return [
-        detailsTab,
-        { label: 'Dynamic Condition', sections: [] },
-        { label: 'Advanced Settings', sections: [] },
-        { label: 'Help Article', sections: [] },
-      ];
-    }
-    return [detailsTab, ...extraResult];
+    const dynamicConditionTab = {
+      label: 'Dynamic Condition',
+      isDividedCard: true,
+      sections: [
+        buildSection(metaMap, {
+          full: [
+            {
+              fieldname: 'condition',
+              label: 'Condition',
+              fieldtype: 'Code',
+              isCodeEditor: true,
+              helperKey: 'itemsModule.conditionPythonHelp',
+            },
+          ],
+        }),
+      ],
+    };
+
+    const advancedSettingsTab = {
+      label: 'Advanced Settings',
+      isDividedCard: true,
+      sections: [
+        buildSection(metaMap, {
+          left: [
+            {
+              fieldname: 'apply_multiple_pricing_rules',
+              label: 'Apply Multiple Pricing Rules',
+              fieldtype: 'Check',
+            },
+          ],
+          right: [
+            {
+              fieldname: 'threshold_for_suggestion',
+              label: 'Threshold for Suggestion (In Percentage)',
+              fieldtype: 'Percent',
+              helperKey: 'itemsModule.thresholdSuggestionHelp',
+            },
+          ],
+        }),
+        buildSection(metaMap, {
+          label: 'Validate Pricing Rule',
+          left: [
+            {
+              fieldname: 'validate_applied_rule',
+              label: 'Validate Applied Rule',
+              fieldtype: 'Check',
+              helperKey: 'itemsModule.validateAppliedRuleHelp',
+            },
+          ],
+        }),
+        buildSection(metaMap, {
+          label: 'Priority',
+          left: [
+            {
+              fieldname: 'has_priority',
+              label: 'Has Priority',
+              fieldtype: 'Check',
+              helperKey: 'itemsModule.hasPriorityHelp',
+            },
+          ],
+        }),
+      ],
+    };
+
+    const helpArticleTab = {
+      label: 'Help Article',
+      isDividedCard: true,
+      isPricingRuleHelpArticle: true,
+      sections: [],
+    };
+
+    return [detailsTab, dynamicConditionTab, advancedSettingsTab, helpArticleTab];
   }
 
   return metaDerivedTabs;

@@ -799,6 +799,7 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [selectedGridRows, setSelectedGridRows] = useState({});
   const [customGridCols, setCustomGridCols] = useState({});
   const [getItemsOpen, setGetItemsOpen] = useState(false);
+  const [expandedCodeFields, setExpandedCodeFields] = useState({});
 
   const loadForm = useCallback(async () => {
     setLoading(true);
@@ -2036,6 +2037,47 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
+    if (field.isCodeEditor) {
+      const codeStr = String(value ?? '');
+      const lineCount = Math.max(1, codeStr.split('\n').length);
+      const isExpanded = Boolean(expandedCodeFields[field.fieldname]);
+      return (
+        <div className="pr-code-editor-wrap">
+          <div className={`pr-code-box ${isExpanded ? 'expanded' : ''}`}>
+            <div className="pr-code-gutter" aria-hidden="true">
+              {Array.from({ length: lineCount }, (_, idx) => (
+                <div key={idx + 1} className="pr-code-line-no">
+                  {idx + 1}
+                </div>
+              ))}
+            </div>
+            <textarea
+              className="pr-code-textarea"
+              value={codeStr}
+              disabled={disabled}
+              spellCheck={false}
+              onChange={(e) => onChange(e.target.value)}
+            />
+          </div>
+          {field.helperKey && <p className="items-field-help">{t(field.helperKey)}</p>}
+          <div style={{ marginTop: 8 }}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm pr-expand-btn"
+              onClick={() =>
+                setExpandedCodeFields((prev) => ({
+                  ...prev,
+                  [field.fieldname]: !prev[field.fieldname],
+                }))
+              }
+            >
+              {isExpanded ? t('itemsModule.collapseBtn') : t('itemsModule.expandBtn')}
+            </button>
+          </div>
+        </div>
+      );
+    }
+
     if (
       doctype === 'Sales Invoice' &&
       (field.fieldname === 'get_advances' || normalizeLabelText(field.label) === 'get advances received')
@@ -2690,10 +2732,51 @@ export default function DocFormPage({ isSingleMode = false }) {
                       disabled
                     )
                   )}
-                  {field.helperKey && <p className="items-field-help">{t(field.helperKey)}</p>}
+                  {field.helperKey && !field.isCodeEditor && <p className="items-field-help">{t(field.helperKey)}</p>}
                 </div>
               );
             };
+
+            if (currentTabObj?.isPricingRuleHelpArticle) {
+              return (
+                <div className="erp-card qtn-addr-card">
+                  <div className="qtn-addr-section">
+                    <div className="pr-help-article-box">
+                      <h4 className="pr-help-heading">
+                        <span className="pr-help-badge">i</span>
+                        <span>{t('itemsModule.helpNotesHeading')}</span>
+                      </h4>
+                      <ul className="pr-help-ul">
+                        <li>{t('itemsModule.helpNote1')}</li>
+                        <li>{t('itemsModule.helpNote2')}</li>
+                        <li>{t('itemsModule.helpNote3')}</li>
+                        <li>{t('itemsModule.helpNote4')}</li>
+                      </ul>
+
+                      <h4 className="pr-help-heading" style={{ marginTop: 18 }}>
+                        <span className="pr-help-badge">?</span>
+                        <span>{t('itemsModule.helpHowHeading')}</span>
+                      </h4>
+                      <ol className="pr-help-ol">
+                        <li>{t('itemsModule.helpStep1')}</li>
+                        <li>{t('itemsModule.helpStep2')}</li>
+                        <li>{t('itemsModule.helpStep3')}</li>
+                        <li>{t('itemsModule.helpStep4')}</li>
+                        <li>
+                          {t('itemsModule.helpStep5')}
+                          <ul className="pr-help-sub-ul">
+                            <li>{t('itemsModule.helpStep5a')}</li>
+                            <li>{t('itemsModule.helpStep5b')}</li>
+                            <li>{t('itemsModule.helpStep5c')}</li>
+                          </ul>
+                        </li>
+                        <li>{t('itemsModule.helpStep6')}</li>
+                      </ol>
+                    </div>
+                  </div>
+                </div>
+              );
+            }
 
             if (currentTabObj?.isDividedCard) {
               return (

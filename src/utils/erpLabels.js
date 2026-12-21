@@ -1362,7 +1362,14 @@ const ERP_TERM_TRANSLATIONS = {
   'Dynamic Condition': { gu: 'ડાયનેમિક શરત', hi: 'डायनामिक शर्त' },
   'Advanced Settings': { gu: 'એડવાન્સ સેટિંગ્સ', hi: 'उन्नत सेटिंग्स' },
   'Help Article': { gu: 'મદદ લેખ', hi: 'सहायता लेख' },
-  'Add / Edit Prices': { gu: 'કિંમતો ઉમેરો / બદલો', hi: 'कीमतें जोड़ें / संपादित करें' }
+  'Add / Edit Prices': { gu: 'કિંમતો ઉમેરો / બદલો', hi: 'कीमतें जोड़ें / संपादित करें' },
+  'Condition': { gu: 'શરત', hi: 'शर्त' },
+  'Apply Multiple Pricing Rules': { gu: 'બહુવિધ પ્રાઇસિંગ નિયમો લાગુ કરો', hi: 'एकाधिक प्राइसिंग नियम लागू करें' },
+  'Threshold for Suggestion (In Percentage)': { gu: 'સૂચન માટે મર્યાદા (ટકાવારીમાં)', hi: 'सुझाव के लिए सीमा (प्रतिशत में)' },
+  'Validate Pricing Rule': { gu: 'પ્રાઇસિંગ નિયમ ચકાસો', hi: 'प्राइसिंग नियम सत्यापित करें' },
+  'Validate Applied Rule': { gu: 'લાગુ કરેલ નિયમ ચકાસો', hi: 'लागू नियम सत्यापित करें' },
+  'Priority': { gu: 'અગ્રતા', hi: 'प्राथमिकता' },
+  'Has Priority': { gu: 'અગ્રતા છે', hi: 'प्राथमिकता है' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
