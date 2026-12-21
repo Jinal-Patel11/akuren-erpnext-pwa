@@ -1492,7 +1492,25 @@ const ERP_TERM_TRANSLATIONS = {
   'Error Logs': { gu: 'ભૂલ લોગ્સ', hi: 'त्रुटि लॉग' },
   'Failed Scheduled Jobs': { gu: 'નિષ્ફળ શેડ્યૂલ જોબ્સ', hi: 'विफल शेड्यूल कार्य' },
   'Expense': { gu: 'ખર્ચ', hi: 'व्यय' },
-  'Net Profit/Loss': { gu: 'ચોખ્ખો નફો/નુકસાન', hi: 'शुद्ध लाभ/हानि' }
+  'Net Profit/Loss': { gu: 'ચોખ્ખો નફો/નુકસાન', hi: 'शुद्ध लाभ/हानि' },
+  'Select Date Range': { gu: 'તારીખ શ્રેણી પસંદ કરો', hi: 'तिथि सीमा चुनें' },
+  'Finance Book': { gu: 'ફાઇનાન્સ બુક', hi: 'फाइनेंस बुक' },
+  'Filter Based On': { gu: 'ફિલ્ટર આધાર', hi: 'फ़िल्टर आधार' },
+  'Start Year': { gu: 'શરૂઆતનું વર્ષ', hi: 'प्रारंभ वर्ष' },
+  'End Year': { gu: 'અંતિમ વર્ષ', hi: 'अंतिम वर्ष' },
+  'Periodicity': { gu: 'સમયાવધિ', hi: 'आवधिकता' },
+  'Group by Dimension': { gu: 'ડાયમેન્શન મુજબ જૂથ', hi: 'आयाम के अनुसार समूहीकृत करें' },
+  'Report Template': { gu: 'રિપોર્ટ ટેમ્પલેટ', hi: 'रिपोर्ट टेम्पलेट' },
+  'Select View': { gu: 'વ્યૂ પસંદ કરો', hi: 'व्यू चुनें' },
+  'Accumulated Values': { gu: 'સંચિત મૂલ્યો', hi: 'संचित मूल्य' },
+  'Include Default FB Entries': { gu: 'ડિફોલ્ટ FB એન્ટ્રીઓ સામેલ કરો', hi: 'डिफ़ॉल्ट FB प्रविष्टियाँ शामिल करें' },
+  'Show zero values': { gu: 'શૂન્ય મૂલ્યો બતાવો', hi: 'शून्य मूल्य दिखाएँ' },
+  'Growth View': { gu: 'ગ્રોથ વ્યૂ', hi: 'विकास दृश्य' },
+  'Margin View': { gu: 'માર્જિન વ્યૂ', hi: 'मार्जिन दृश्य' },
+  'Full Name': { gu: 'પૂરું નામ', hi: 'पूरा नाम' },
+  'Username': { gu: 'યુઝરનેમ', hi: 'उपयोगकर्ता नाम' },
+  'User Type': { gu: 'યુઝર પ્રકાર', hi: 'उपयोगकर्ता प्रकार' },
+  'System User': { gu: 'સિસ્ટમ યુઝર', hi: 'सिस्टम उपयोगकर्ता' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

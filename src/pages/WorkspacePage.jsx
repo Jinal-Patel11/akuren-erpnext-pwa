@@ -107,10 +107,51 @@ function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navi
       return;
     }
     if (doc.document_type) {
-      navigate(
+      let rawFilters = Array.isArray(info?.filters) ? info.filters : [];
+      if (rawFilters.length === 0 && doc.filters_json) {
+        try {
+          const parsed = JSON.parse(doc.filters_json);
+          if (Array.isArray(parsed)) rawFilters = parsed;
+        } catch {
+          rawFilters = [];
+        }
+      }
+      if (
+        rawFilters.length === 0 &&
+        doc.document_type === 'User' &&
+        (cardName === 'Users' || label === 'Users')
+      ) {
+        rawFilters = [
+          ['User', 'user_type', '=', 'System User'],
+          ['User', 'enabled', '=', 1],
+        ];
+      }
+
+      const advFilters = [];
+      const stdValues = {};
+      rawFilters.forEach((tuple) => {
+        if (!Array.isArray(tuple)) return;
+        const fieldname = tuple.length >= 4 ? tuple[1] : tuple[0];
+        const op = tuple.length >= 4 ? tuple[2] : tuple[1];
+        const rawVal = tuple.length >= 4 ? tuple[3] : tuple[2];
+        if (!fieldname) return;
+        let val = rawVal;
+        if (typeof rawVal === 'boolean') val = rawVal ? '1' : '0';
+        else if (rawVal === 1 || rawVal === 0) val = String(rawVal);
+
+        advFilters.push({ fieldname, op: op || '=', value: val ?? '' });
+        if (op === '=' && ['user_type', 'company', 'status', 'customer', 'item_group'].includes(fieldname)) {
+          stdValues[fieldname] = { value: val ?? '', op: '=' };
+        }
+      });
+
+      const targetRoute =
         doc.document_type === 'Item'
           ? '/parts'
-          : `/doctype/${encodeURIComponent(doc.document_type)}`
+          : `/doctype/${encodeURIComponent(doc.document_type)}`;
+      navigate(
+        targetRoute,
+        advFilters.length > 0 ? { state: { advFilters, stdValues } } : undefined
       );
     }
   };

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   BadgePercent,
   ChevronDown,
@@ -109,6 +109,7 @@ export default function DocListPage() {
   const { permissions, user } = useAuth();
   const { prefs, updateSection } = useUserPreferences();
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [meta, setMeta] = useState(null);
@@ -165,8 +166,13 @@ export default function DocListPage() {
   useEffect(() => {
     setDocs([]);
     setTotalCount(null);
-    setStdValues({});
-    setAdvFilters([]);
+    const navAdv = Array.isArray(location.state?.advFilters) ? location.state.advFilters : [];
+    const navStd =
+      location.state?.stdValues && typeof location.state.stdValues === 'object'
+        ? location.state.stdValues
+        : {};
+    setStdValues(navStd);
+    setAdvFilters(navAdv);
     setDocstatusFilter('ALL');
     setUserSort(null);
     setViewMode(doctype === 'Customer Group' ? 'tree' : 'list');
@@ -181,7 +187,7 @@ export default function DocListPage() {
     setActionNotice('');
     setCustomQuickFields(getSavedQuickFilters(doctype));
     fetchListViewSettings(doctype).then(setListSettings).catch(() => setListSettings({}));
-  }, [doctype]);
+  }, [doctype, location.key]);
 
   useEffect(() => {
     if (!addDropdownOpen) return undefined;

@@ -82,6 +82,7 @@ export function buildApiFiltersFromBar({ meta, stdValues = {}, advFilters = [] }
 
   const filters = [];
 
+  const stdMap = new Map();
   Object.entries(stdValues || {}).forEach(([fieldname, entry]) => {
     const rawVal = typeof entry === 'object' ? entry?.value : entry;
     const op = (typeof entry === 'object' ? entry?.op : '=') || '=';
@@ -90,14 +91,20 @@ export function buildApiFiltersFromBar({ meta, stdValues = {}, advFilters = [] }
 
     const field = fieldsByName.get(fieldname);
     if (field?.fieldtype === 'Check') {
-      filters.push([fieldname, '=', Number(strVal) ? 1 : 0]);
+      const tuple = [fieldname, '=', Number(strVal) ? 1 : 0];
+      stdMap.set(`${fieldname}|=`, true);
+      filters.push(tuple);
       return;
     }
     if (op === 'like') {
-      filters.push([fieldname, 'like', strVal.includes('%') ? strVal : `%${strVal}%`]);
+      const tuple = [fieldname, 'like', strVal.includes('%') ? strVal : `%${strVal}%`];
+      stdMap.set(`${fieldname}|like`, true);
+      filters.push(tuple);
       return;
     }
-    filters.push([fieldname, '=', coerceAdvValue(strVal, field)]);
+    const tuple = [fieldname, '=', coerceAdvValue(strVal, field)];
+    stdMap.set(`${fieldname}|=`, true);
+    filters.push(tuple);
   });
 
   (advFilters || []).forEach((row) => {
@@ -106,6 +113,7 @@ export function buildApiFiltersFromBar({ meta, stdValues = {}, advFilters = [] }
     const rawVal = row?.value === undefined || row?.value === null ? '' : String(row.value).trim();
     const rawValTo = row?.valueTo === undefined || row?.valueTo === null ? '' : String(row.valueTo).trim();
     if (!fn) return;
+    if (op === '=' && stdMap.has(`${fn}|=`)) return;
 
     const field = fieldsByName.get(fn);
     if (op === 'is') {
@@ -477,6 +485,19 @@ export default function ListFilterBar({
     if (['Territory', 'Sales Person', 'Customer Group'].includes(doctype)) {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'User') {
+      const userOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'full_name', label: 'Full Name', fieldtype: 'Data' },
+        { fieldname: 'username', label: 'Username', fieldtype: 'Data' },
+        { fieldname: 'user_type', label: 'User Type', fieldtype: 'Select', options: '\nSystem User\nWebsite User' },
+      ];
+      return userOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     return list;
   }, [meta, customQuickFields, normalizeField, doctype]);
 
@@ -707,10 +728,16 @@ export default function ListFilterBar({
       );
     }
     if (field?.fieldtype === 'Check') {
+      const normalizedCheckVal =
+        row.value === true || row.value === 1 || row.value === '1'
+          ? '1'
+          : row.value === false || row.value === 0 || row.value === '0'
+          ? '0'
+          : '';
       return (
         <select
           className="flb-adv-select flb-adv-val"
-          value={row.value}
+          value={normalizedCheckVal}
           onChange={(e) => updateAdvRow(idx, { value: e.target.value })}
         >
           <option value="">{t('listFilter.value')}</option>

@@ -817,6 +817,35 @@ export async function fetchChartFilterSchema(chartDoc, currentFilters) {
   const ctx = await fetchDashboardContext();
   if (!chartDoc) return { mode: 'none', fields: [] };
 
+  if (
+    chartDoc.report_name === 'Profit and Loss Statement' ||
+    chartDoc.chart_name === 'Profit and Loss' ||
+    chartDoc.name === 'Profit and Loss'
+  ) {
+    const fy = ctx.fiscalYear || `${ctx.today.slice(0, 4)}-${Number(ctx.today.slice(0, 4)) + 1}`;
+    return {
+      mode: 'report',
+      dividerBefore: 'project',
+      hasMidSetButton: true,
+      fields: [
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', default: ctx.company, reqd: true },
+        { fieldname: 'finance_book', label: 'Finance Book', fieldtype: 'Link', options: 'Finance Book', default: '' },
+        { fieldname: 'filter_based_on', label: 'Filter Based On', fieldtype: 'Select', options: 'Fiscal Year\nDate Range', default: 'Fiscal Year', reqd: true },
+        { fieldname: 'from_fiscal_year', label: 'Start Year', fieldtype: 'Link', options: 'Fiscal Year', default: fy, reqd: true },
+        { fieldname: 'to_fiscal_year', label: 'End Year', fieldtype: 'Link', options: 'Fiscal Year', default: fy, reqd: true },
+        { fieldname: 'periodicity', label: 'Periodicity', fieldtype: 'Select', options: 'Monthly\nQuarterly\nHalf-Yearly\nYearly', default: 'Yearly', reqd: true },
+        { fieldname: 'presentation_currency', label: 'Currency', fieldtype: 'Link', options: 'Currency', default: '' },
+        { fieldname: 'project', label: 'Project', fieldtype: 'Link', options: 'Project', default: '' },
+        { fieldname: 'group_by_dimension', label: 'Group by Dimension', fieldtype: 'Select', options: '\nCost Center\nProject', default: '' },
+        { fieldname: 'report_template', label: 'Report Template', fieldtype: 'Link', options: 'Report Template', default: '' },
+        { fieldname: 'selected_view', label: 'Select View', fieldtype: 'Select', options: 'Report View\nGrowth View\nMargin View', default: 'Report View', reqd: true },
+        { fieldname: 'accumulated_values', label: 'Accumulated Values', fieldtype: 'Check', default: 0 },
+        { fieldname: 'include_default_book_entries', label: 'Include Default FB Entries', fieldtype: 'Check', default: 1 },
+        { fieldname: 'show_zero_values', label: 'Show zero values', fieldtype: 'Check', default: 0 },
+      ],
+    };
+  }
+
   if (chartDoc.chart_type !== 'Report' && chartDoc.chart_type !== 'Custom' && chartDoc.document_type) {
     const fields = await getDoctypeFieldsMeta(chartDoc.document_type);
     return { mode: 'doctype', doctype: chartDoc.document_type, fields };

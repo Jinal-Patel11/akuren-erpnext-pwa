@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import {
   AlertTriangle,
   BarChart2,
+  Calendar,
+  ChevronsUpDown,
   Download,
   Filter,
   MoreHorizontal,
@@ -19,7 +21,7 @@ import { formatCurrency } from '../utils/formatters';
 import { translateErpLabel } from '../utils/erpLabels';
 import ChartFilterModal from './ChartFilterModal';
 
-const TIMESPAN_OPTIONS = ['Last Year', 'Last Quarter', 'Last Month', 'Last Week'];
+const TIMESPAN_OPTIONS = ['Select Date Range', 'Last Year', 'Last Quarter', 'Last Month', 'Last Week'];
 const INTERVAL_OPTIONS = ['Yearly', 'Quarterly', 'Monthly', 'Weekly', 'Daily'];
 
 // Classic Frappe / ERPNext palette matching Desk charts
@@ -497,18 +499,26 @@ export default function WorkspaceChart({
   const [timeInterval, setTimeInterval] = useState('');
   const [activeFilters, setActiveFilters] = useState(undefined);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [timespanMenuOpen, setTimespanMenuOpen] = useState(false);
+  const [intervalMenuOpen, setIntervalMenuOpen] = useState(false);
   const [filterModalOpen, setFilterModalOpen] = useState(false);
   const menuWrapRef = useRef(null);
 
   useEffect(() => {
-    if (!menuOpen) return undefined;
+    if (!menuOpen && !timespanMenuOpen && !intervalMenuOpen) return undefined;
     const onPointerDown = (e) => {
       if (menuWrapRef.current && !menuWrapRef.current.contains(e.target)) {
         setMenuOpen(false);
+        setTimespanMenuOpen(false);
+        setIntervalMenuOpen(false);
       }
     };
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setMenuOpen(false);
+      if (e.key === 'Escape') {
+        setMenuOpen(false);
+        setTimespanMenuOpen(false);
+        setIntervalMenuOpen(false);
+      }
     };
     document.addEventListener('mousedown', onPointerDown);
     document.addEventListener('touchstart', onPointerDown);
@@ -518,7 +528,7 @@ export default function WorkspaceChart({
       document.removeEventListener('touchstart', onPointerDown);
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [menuOpen]);
+  }, [menuOpen, timespanMenuOpen, intervalMenuOpen]);
 
   const load = async (opts = {}) => {
     const isSilent = Boolean(opts.silent);
@@ -662,37 +672,91 @@ export default function WorkspaceChart({
 
           {isTimeseries && (
             <>
-              <select
-                className="ws-select-pill"
-                aria-label="Timespan"
-                value={timespan || 'Last Year'}
-                onChange={(e) => handleTimespanChange(e.target.value)}
-              >
-                {TIMESPAN_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {translateErpLabel(opt, i18n.language)}
-                  </option>
-                ))}
-              </select>
-              <select
-                className="ws-select-pill"
-                aria-label="Interval"
-                value={timeInterval || 'Monthly'}
-                onChange={(e) => handleIntervalChange(e.target.value)}
-              >
-                {INTERVAL_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {translateErpLabel(opt, i18n.language)}
-                  </option>
-                ))}
-              </select>
+              <div style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  className="ws-select-pill ws-select-pill-btn"
+                  aria-label="Timespan"
+                  aria-expanded={timespanMenuOpen}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setIntervalMenuOpen(false);
+                    setTimespanMenuOpen((v) => !v);
+                  }}
+                >
+                  <span>{translateErpLabel(timespan || 'Last Year', i18n.language)}</span>
+                  <ChevronsUpDown size={12} className="ws-pill-caret" />
+                </button>
+                {timespanMenuOpen && (
+                  <div className="ws-dropdown-menu ws-pill-popover" role="menu">
+                    {TIMESPAN_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        className={`ws-dropdown-item ${(timespan || 'Last Year') === opt ? 'active' : ''}`}
+                        role="menuitem"
+                        onClick={() => {
+                          setTimespanMenuOpen(false);
+                          if (opt === 'Select Date Range') {
+                            setFilterModalOpen(true);
+                          } else {
+                            handleTimespanChange(opt);
+                          }
+                        }}
+                      >
+                        <span>{translateErpLabel(opt, i18n.language)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div style={{ position: 'relative' }}>
+                <button
+                  type="button"
+                  className="ws-select-pill ws-select-pill-btn"
+                  aria-label="Interval"
+                  aria-expanded={intervalMenuOpen}
+                  onClick={() => {
+                    setMenuOpen(false);
+                    setTimespanMenuOpen(false);
+                    setIntervalMenuOpen((v) => !v);
+                  }}
+                >
+                  <Calendar size={13} />
+                  <span>{translateErpLabel(timeInterval || 'Monthly', i18n.language)}</span>
+                  <ChevronsUpDown size={12} className="ws-pill-caret" />
+                </button>
+                {intervalMenuOpen && (
+                  <div className="ws-dropdown-menu ws-pill-popover" role="menu">
+                    {INTERVAL_OPTIONS.map((opt) => (
+                      <button
+                        key={opt}
+                        type="button"
+                        className={`ws-dropdown-item ${(timeInterval || 'Monthly') === opt ? 'active' : ''}`}
+                        role="menuitem"
+                        onClick={() => {
+                          setIntervalMenuOpen(false);
+                          handleIntervalChange(opt);
+                        }}
+                      >
+                        <span>{translateErpLabel(opt, i18n.language)}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             </>
           )}
 
           <button
             type="button"
             className="ws-icon-pill"
-            onClick={() => setMenuOpen((v) => !v)}
+            onClick={() => {
+              setTimespanMenuOpen(false);
+              setIntervalMenuOpen(false);
+              setMenuOpen((v) => !v);
+            }}
             title={t('desk.chartOptions')}
             aria-expanded={menuOpen}
           >
@@ -743,7 +807,22 @@ export default function WorkspaceChart({
                 <Download size={13} />
                 <span>{t('workspace.export')}</span>
               </button>
-              {doc?.document_type ? (
+              {doc?.report_name ? (
+                <button
+                  type="button"
+                  className="ws-dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate(`/desk/query-report/${encodeURIComponent(doc.report_name)}`);
+                  }}
+                >
+                  <BarChart2 size={13} style={{ flexShrink: 0 }} />
+                  <span>
+                    {`${translateErpLabel(doc.report_name, i18n.language)} ${t('workspace.reportSuffix')}`}
+                  </span>
+                </button>
+              ) : doc?.document_type ? (
                 <button
                   type="button"
                   className="ws-dropdown-item"
@@ -757,24 +836,9 @@ export default function WorkspaceChart({
                     );
                   }}
                 >
-                  <BarChart2 size={13} />
+                  <BarChart2 size={13} style={{ flexShrink: 0 }} />
                   <span>
                     {`${translateErpLabel(doc.document_type, i18n.language)} ${t('workspace.listSuffix')}`}
-                  </span>
-                </button>
-              ) : doc?.report_name ? (
-                <button
-                  type="button"
-                  className="ws-dropdown-item"
-                  role="menuitem"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    navigate(`/desk/query-report/${encodeURIComponent(doc.report_name)}`);
-                  }}
-                >
-                  <BarChart2 size={13} />
-                  <span>
-                    {`${translateErpLabel(doc.report_name, i18n.language)} ${t('workspace.reportSuffix')}`}
                   </span>
                 </button>
               ) : null}

@@ -175,6 +175,8 @@ export default function ChartFilterModal({
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState('report');
   const [schemaFields, setSchemaFields] = useState([]);
+  const [dividerBefore, setDividerBefore] = useState('');
+  const [hasMidSetButton, setHasMidSetButton] = useState(false);
   const [formValues, setFormValues] = useState({});
   const [docRows, setDocRows] = useState([]);
   const [error, setError] = useState('');
@@ -190,6 +192,8 @@ export default function ChartFilterModal({
         if (!active) return;
         setMode(res.mode);
         setSchemaFields(res.fields || []);
+        setDividerBefore(res.dividerBefore || '');
+        setHasMidSetButton(Boolean(res.hasMidSetButton));
 
         if (res.mode === 'doctype') {
           const existing = Array.isArray(currentFilters)
@@ -408,72 +412,85 @@ export default function ChartFilterModal({
                 }
 
                 return (
-                  <div key={f.fieldname} className="ws-cf-field">
-                    <label className="ws-cf-label">
-                      <span>{lbl}</span>
-                      {f.reqd && <span className="ws-cf-req">*</span>}
-                    </label>
-
-                    {f.fieldtype === 'Link' ? (
-                      <LinkFilterInput
-                        doctype={typeof f.options === 'string' ? f.options : ''}
-                        value={val}
-                        placeholder=""
-                        onChange={(nextVal) =>
-                          setFormValues((prev) => ({ ...prev, [f.fieldname]: nextVal }))
-                        }
-                      />
-                    ) : f.fieldtype === 'MultiSelectList' ? (
-                      <MultiSelectFilterInput
-                        field={f}
-                        values={val}
-                        t={t}
-                        lang={i18n.language}
-                        onChange={(nextArr) =>
-                          setFormValues((prev) => ({ ...prev, [f.fieldname]: nextArr }))
-                        }
-                      />
-                    ) : f.fieldtype === 'Select' ? (
-                      <select
-                        className="ws-cf-input"
-                        value={val ?? ''}
-                        onChange={(e) =>
-                          setFormValues((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
-                        }
-                      >
-                        <option value="">{t('common.select')}</option>
-                        {(Array.isArray(f.options)
-                          ? f.options
-                          : String(f.options || '').split('\n')
-                        )
-                          .map((o) => String(o).trim())
-                          .filter(Boolean)
-                          .map((opt) => (
-                            <option key={opt} value={opt}>
-                              {translateErpLabel(opt, i18n.language)}
-                            </option>
-                          ))}
-                      </select>
-                    ) : f.fieldtype === 'Date' ? (
-                      <input
-                        type="date"
-                        className="ws-cf-input"
-                        value={String(val || '').slice(0, 10)}
-                        onChange={(e) =>
-                          setFormValues((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
-                        }
-                      />
-                    ) : (
-                      <input
-                        type={['Int', 'Float', 'Currency'].includes(f.fieldtype) ? 'number' : 'text'}
-                        className="ws-cf-input"
-                        value={val ?? ''}
-                        onChange={(e) =>
-                          setFormValues((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
-                        }
-                      />
+                  <React.Fragment key={f.fieldname}>
+                    {dividerBefore && f.fieldname === dividerBefore && (
+                      <div className="ws-cf-mid-divider">
+                        {hasMidSetButton && (
+                          <div className="ws-cf-mid-set">
+                            <button type="submit" className="btn btn-primary btn-sm">
+                              {t('workspace.set')}
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     )}
-                  </div>
+                    <div className="ws-cf-field">
+                      <label className="ws-cf-label">
+                        <span>{lbl}</span>
+                        {f.reqd && <span className="ws-cf-req">*</span>}
+                      </label>
+
+                      {f.fieldtype === 'Link' ? (
+                        <LinkFilterInput
+                          doctype={typeof f.options === 'string' ? f.options : ''}
+                          value={val}
+                          placeholder=""
+                          onChange={(nextVal) =>
+                            setFormValues((prev) => ({ ...prev, [f.fieldname]: nextVal }))
+                          }
+                        />
+                      ) : f.fieldtype === 'MultiSelectList' ? (
+                        <MultiSelectFilterInput
+                          field={f}
+                          values={val}
+                          t={t}
+                          lang={i18n.language}
+                          onChange={(nextArr) =>
+                            setFormValues((prev) => ({ ...prev, [f.fieldname]: nextArr }))
+                          }
+                        />
+                      ) : f.fieldtype === 'Select' ? (
+                        <select
+                          className="ws-cf-input"
+                          value={val ?? ''}
+                          onChange={(e) =>
+                            setFormValues((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                          }
+                        >
+                          <option value="">{t('common.select')}</option>
+                          {(Array.isArray(f.options)
+                            ? f.options
+                            : String(f.options || '').split('\n')
+                          )
+                            .map((o) => String(o).trim())
+                            .filter(Boolean)
+                            .map((opt) => (
+                              <option key={opt} value={opt}>
+                                {translateErpLabel(opt, i18n.language)}
+                              </option>
+                            ))}
+                        </select>
+                      ) : f.fieldtype === 'Date' ? (
+                        <input
+                          type="date"
+                          className="ws-cf-input"
+                          value={String(val || '').slice(0, 10)}
+                          onChange={(e) =>
+                            setFormValues((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                          }
+                        />
+                      ) : (
+                        <input
+                          type={['Int', 'Float', 'Currency'].includes(f.fieldtype) ? 'number' : 'text'}
+                          className="ws-cf-input"
+                          value={val ?? ''}
+                          onChange={(e) =>
+                            setFormValues((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                          }
+                        />
+                      )}
+                    </div>
+                  </React.Fragment>
                 );
               })}
             </div>
