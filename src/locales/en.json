@@ -939,6 +939,21 @@
     "cartEmpty": "Select items to add to cart.",
     "addItemsToCart": "Please add at least one item to the cart.",
     "completeOrderBtn": "Complete Order",
-    "invoiceCreated": "POS Invoice created"
+    "invoiceCreated": "POS Invoice created",
+    "writeOffLimitHelp": "Auto write off precision loss while consolidation",
+    "disableRoundedHelp": "If enabled, the consolidated invoices will have rounded total disabled",
+    "allowPartialPaymentHelp": "Applicable on POS Invoice",
+    "itemGroupsHelp": "Only show Items from these Item Groups",
+    "customerGroupsHelp": "Only show Customer of these Customer Groups",
+    "invoiceTypeHelp": "The system will create a Sales Invoice or a POS Invoice from the POS interface based on this setting. For high-volume transactions, it is recommended to use POS Invoice.",
+    "changeLedgerHelp": "If enabled, ledger entries will be posted for change amount in POS transactions"
+  },
+  "posProfile": {
+    "emptyTitle": "No POS Profile created",
+    "emptySubtitle": "Settings for a point of sale, like its warehouse, price list and payment methods."
+  },
+  "posInvoice": {
+    "emptyTitle": "No POS Invoice created",
+    "emptySubtitle": "A sale made at the point of sale."
   }
 }

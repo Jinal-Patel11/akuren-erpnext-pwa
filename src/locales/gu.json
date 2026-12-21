@@ -939,6 +939,21 @@
     "cartEmpty": "કાર્ટમાં ઉમેરવા માટે આઇટમ્સ પસંદ કરો.",
     "addItemsToCart": "કૃપા કરીને કાર્ટમાં ઓછામાં ઓછી એક આઇટમ ઉમેરો.",
     "completeOrderBtn": "ઓર્ડર પૂર્ણ કરો",
-    "invoiceCreated": "POS ઇન્વોઇસ બનાવાયું"
+    "invoiceCreated": "POS ઇન્વોઇસ બનાવાયું",
+    "writeOffLimitHelp": "એકત્રીકરણ દરમિયાન ઓટો રાઇટ-ઓફ પ્રિસિઝન નુકસાન",
+    "disableRoundedHelp": "જો ચાલુ હોય, તો એકત્રિત ઇન્વોઇસમાં રાઉન્ડેડ ટોટલ બંધ રહેશે",
+    "allowPartialPaymentHelp": "POS ઇન્વોઇસ પર લાગુ",
+    "itemGroupsHelp": "ફક્ત આ આઇટમ ગ્રુપ્સની આઇટમ્સ બતાવો",
+    "customerGroupsHelp": "ફક્ત આ ગ્રાહક ગ્રુપ્સના ગ્રાહકો બતાવો",
+    "invoiceTypeHelp": "આ સેટિંગના આધારે POS માંથી Sales Invoice અથવા POS Invoice બનશે. વધુ વ્યવહારો માટે POS Invoice વાપરવાની ભલામણ છે.",
+    "changeLedgerHelp": "જો ચાલુ હોય, તો POS વ્યવહારોમાં ચેન્જ રકમ માટે લેજર એન્ટ્રી પોસ્ટ થશે"
+  },
+  "posProfile": {
+    "emptyTitle": "કોઈ POS પ્રોફાઇલ બનાવેલ નથી",
+    "emptySubtitle": "પોઇન્ટ ઓફ સેલ માટેની સેટિંગ્સ, જેમ કે વેરહાઉસ, પ્રાઇસ લિસ્ટ અને ચુકવણી પદ્ધતિઓ."
+  },
+  "posInvoice": {
+    "emptyTitle": "કોઈ POS ઇન્વોઇસ બનાવેલ નથી",
+    "emptySubtitle": "પોઇન્ટ ઓફ સેલ પર થયેલું વેચાણ."
   }
 }

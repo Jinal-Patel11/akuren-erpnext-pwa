@@ -6890,6 +6890,20 @@ textarea {
   align-items: start;
 }
 
+.items-divided-cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 20px;
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .items-divided-cols-3 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
 .items-divided-single {
   display: grid;
   grid-template-columns: minmax(0, 1fr);

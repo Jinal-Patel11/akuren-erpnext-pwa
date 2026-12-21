@@ -939,6 +939,21 @@
     "cartEmpty": "कार्ट में जोड़ने के लिए आइटम चुनें।",
     "addItemsToCart": "कृपया कार्ट में कम से कम एक आइटम जोड़ें।",
     "completeOrderBtn": "ऑर्डर पूरा करें",
-    "invoiceCreated": "POS चालान बनाया गया"
+    "invoiceCreated": "POS चालान बनाया गया",
+    "writeOffLimitHelp": "समेकन के दौरान ऑटो राइट-ऑफ प्रिसिजन हानि",
+    "disableRoundedHelp": "यदि सक्षम है, तो समेकित चालान में राउंडेड टोटल अक्षम रहेगा",
+    "allowPartialPaymentHelp": "POS चालान पर लागू",
+    "itemGroupsHelp": "केवल इन आइटम समूहों के आइटम दिखाएँ",
+    "customerGroupsHelp": "केवल इन ग्राहक समूहों के ग्राहक दिखाएँ",
+    "invoiceTypeHelp": "इस सेटिंग के आधार पर POS से Sales Invoice या POS Invoice बनेगा। उच्च लेनदेन के लिए POS Invoice अनुशंसित है।",
+    "changeLedgerHelp": "यदि सक्षम है, तो POS लेनदेन में चेंज राशि के लिए लेजर प्रविष्टियाँ पोस्ट की जाएँगी"
+  },
+  "posProfile": {
+    "emptyTitle": "कोई POS प्रोफ़ाइल नहीं बनाई गई",
+    "emptySubtitle": "पॉइंट ऑफ़ सेल की सेटिंग्स, जैसे इसका वेयरहाउस, प्राइस लिस्ट और भुगतान के तरीके।"
+  },
+  "posInvoice": {
+    "emptyTitle": "कोई POS चालान नहीं बनाया गया",
+    "emptySubtitle": "पॉइंट ऑफ़ सेल पर की गई बिक्री।"
   }
 }

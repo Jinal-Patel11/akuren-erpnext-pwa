@@ -823,11 +823,11 @@ export default function DocFormPage({ isSingleMode = false }) {
         });
         if (ITEMS_MODULE_DOCTYPES.has(doctype)) {
           Object.entries(getItemsModuleDefaults(doctype, getTodayIso())).forEach(([k, v]) => {
-            if (initial[k] === undefined || initial[k] === null || initial[k] === '') {
+            if (initial[k] === undefined || initial[k] === null || initial[k] === '' || Array.isArray(v)) {
               initial[k] = v;
             }
           });
-          if (doctype === 'Pricing Rule' && defaultCompanyRef.current && !initial.company) {
+          if (['Pricing Rule', 'POS Profile'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
             initial.company = defaultCompanyRef.current;
           }
         }
@@ -997,7 +997,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       .filter((tb) => tb.sections.length > 0);
 
     if (ITEMS_MODULE_DOCTYPES.has(doctype)) {
-      return buildItemsModuleTabs(doctype, meta, nonEmptyTabs);
+      return buildItemsModuleTabs(doctype, meta, nonEmptyTabs, isNew);
     }
 
     return nonEmptyTabs.length > 0 ? nonEmptyTabs : [{ label: 'Details', sections: [] }];
@@ -1866,6 +1866,19 @@ export default function DocFormPage({ isSingleMode = false }) {
       return cols;
     }
 
+    if (Array.isArray(tableField?.gridColumns) && tableField.gridColumns.length > 0) {
+      const resolved = tableField.gridColumns.map((spec) => {
+        const fromMeta = allFields.find((cf) => cf.fieldname === spec.fieldname);
+        return fromMeta ? { ...fromMeta, ...spec, options: spec.options ?? fromMeta.options } : spec;
+      });
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        const pool = [...resolved, ...allFields.filter((cf) => !resolved.some((r) => r.fieldname === cf.fieldname))];
+        return pool.filter((cf) => picked.includes(cf.fieldname));
+      }
+      return resolved;
+    }
+
     if (ITEMS_MODULE_DOCTYPES.has(doctype) && ITEMS_CHILD_TABLE_COLUMNS[tableField?.fieldname]) {
       const specCols = ITEMS_CHILD_TABLE_COLUMNS[tableField.fieldname];
       const resolved = specCols.map((spec) => {
@@ -2404,6 +2417,11 @@ export default function DocFormPage({ isSingleMode = false }) {
                 return (
                   <div key={field.fieldname} className="grid-import-section">
                     {tableDisplayTitle && <div className="grid-import-title">{tableDisplayTitle}</div>}
+                    {field.subtitleKey && (
+                      <p className="items-section-sub" style={{ marginTop: 0, marginBottom: 8 }}>
+                        {t(field.subtitleKey)}
+                      </p>
+                    )}
                     <div className="grid-import-table-wrap">
                       <table className="grid-import-table">
                         <thead>
@@ -2815,11 +2833,24 @@ export default function DocFormPage({ isSingleMode = false }) {
                           <span>{t(section.bannerKey)}</span>
                         </div>
                       )}
-                      {(section.leftFields?.length > 0 || section.rightFields?.length > 0) && (
-                        <div className={section.rightFields?.length > 0 ? 'items-divided-cols' : 'items-divided-single'}>
+                      {(section.leftFields?.length > 0 || section.midFields?.length > 0 || section.rightFields?.length > 0) && (
+                        <div
+                          className={
+                            section.midFields?.length > 0
+                              ? 'items-divided-cols-3'
+                              : section.rightFields?.length > 0
+                              ? 'items-divided-cols'
+                              : 'items-divided-single'
+                          }
+                        >
                           {section.leftFields?.length > 0 && (
                             <div className="items-col-stack">
                               {section.leftFields.map((f) => renderDividedField(f))}
+                            </div>
+                          )}
+                          {section.midFields?.length > 0 && (
+                            <div className="items-col-stack">
+                              {section.midFields.map((f) => renderDividedField(f))}
                             </div>
                           )}
                           {section.rightFields?.length > 0 && (

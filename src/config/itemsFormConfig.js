@@ -1,4 +1,10 @@
-export const ITEMS_MODULE_DOCTYPES = new Set(['Item', 'Price List', 'Pricing Rule']);
+export const ITEMS_MODULE_DOCTYPES = new Set([
+  'Item',
+  'Price List',
+  'Pricing Rule',
+  'POS Profile',
+  'POS Settings',
+]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
   // Item
@@ -48,6 +54,22 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
     { fieldname: 'item_code', label: 'Item Code', fieldtype: 'Link', options: 'Item' },
     { fieldname: 'uom', label: 'UOM', fieldtype: 'Link', options: 'UOM' },
   ],
+  // POS Profile
+  payments: [
+    { fieldname: 'default', label: 'Default', fieldtype: 'Check' },
+    { fieldname: 'allow_in_returns', label: 'Allow In Returns', fieldtype: 'Check' },
+    { fieldname: 'mode_of_payment', label: 'Mode of Payment', fieldtype: 'Link', options: 'Mode of Payment', reqd: 1 },
+  ],
+  applicable_for_users: [
+    { fieldname: 'default', label: 'Default', fieldtype: 'Check' },
+    { fieldname: 'user', label: 'User', fieldtype: 'Link', options: 'User', reqd: 1 },
+  ],
+  item_groups: [
+    { fieldname: 'item_group', label: 'Item Group', fieldtype: 'Link', options: 'Item Group', reqd: 1 },
+  ],
+  customer_groups: [
+    { fieldname: 'customer_group', label: 'Customer Group', fieldtype: 'Link', options: 'Customer Group', reqd: 1 },
+  ],
 };
 
 export function getItemsModuleDefaults(doctype, todayIso) {
@@ -85,23 +107,52 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       max_amt: 0,
     };
   }
+  if (doctype === 'POS Profile') {
+    return {
+      country: 'India',
+      currency: 'INR',
+      selling_price_list: 'Standard Selling',
+      write_off_limit: 1,
+      apply_discount_on: 'Grand Total',
+      action_on_new_invoice: 'Always Ask',
+      letter_head: 'Company Letterhead',
+      payments: [{ doctype: 'POS Payment Method', default: 0, allow_in_returns: 0, mode_of_payment: '' }],
+    };
+  }
+  if (doctype === 'POS Settings') {
+    return {
+      invoice_type: 'Sales Invoice',
+    };
+  }
   return {};
 }
 
-function resolveField(metaMap, spec) {
-  const fromMeta = metaMap.get(spec.fieldname);
+function resolveField(metaMap, spec, metaFields = []) {
+  const fromMeta =
+    metaMap.get(spec.fieldname) ||
+    (spec.label
+      ? metaFields.find(
+          (f) =>
+            String(f.label || '').trim().toLowerCase() === String(spec.label).trim().toLowerCase()
+        )
+      : null);
   if (fromMeta) {
     return {
       ...fromMeta,
       ...spec,
-      options: spec.options ?? fromMeta.options,
+      fieldname: spec.preserveFieldname ? spec.fieldname : fromMeta.fieldname,
+      options: fromMeta.options || spec.options,
       label: spec.label || fromMeta.label || spec.fieldname,
     };
   }
   return spec;
 }
 
-function buildSection(metaMap, cfg) {
+function buildSection(metaMap, cfg, metaFields = []) {
+  const leftFields = (cfg.left || []).map((s) => resolveField(metaMap, s, metaFields));
+  const midFields = (cfg.mid || []).map((s) => resolveField(metaMap, s, metaFields));
+  const rightFields = (cfg.right || []).map((s) => resolveField(metaMap, s, metaFields));
+  const fullWidthFields = (cfg.full || []).map((s) => resolveField(metaMap, s, metaFields));
   return {
     label: cfg.label || '',
     subtitleKey: cfg.subtitleKey || '',
@@ -109,19 +160,17 @@ function buildSection(metaMap, cfg) {
     bannerKey: cfg.bannerKey || '',
     collapsible: Boolean(cfg.collapsible),
     isDividedColumns: true,
-    leftFields: (cfg.left || []).map((s) => resolveField(metaMap, s)),
-    rightFields: (cfg.right || []).map((s) => resolveField(metaMap, s)),
-    fullWidthFields: (cfg.full || []).map((s) => resolveField(metaMap, s)),
-    fields: [
-      ...(cfg.left || []).map((s) => resolveField(metaMap, s)),
-      ...(cfg.right || []).map((s) => resolveField(metaMap, s)),
-      ...(cfg.full || []).map((s) => resolveField(metaMap, s)),
-    ],
+    leftFields,
+    midFields,
+    rightFields,
+    fullWidthFields,
+    fields: [...leftFields, ...midFields, ...rightFields, ...fullWidthFields],
   };
 }
 
-export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = []) {
-  const metaMap = new Map((meta?.fields || []).map((f) => [f.fieldname, f]));
+export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew = false) {
+  const metaFields = meta?.fields || [];
+  const metaMap = new Map(metaFields.map((f) => [f.fieldname, f]));
 
   if (doctype === 'Item') {
     const purchaseTdsName = metaMap.has('purchase_tax_withholding_category')
@@ -548,6 +597,213 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = []) {
     };
 
     return [detailsTab, dynamicConditionTab, advancedSettingsTab, helpArticleTab];
+  }
+
+  if (doctype === 'POS Profile') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: isNew ? '__newname' : 'name', preserveFieldname: true, label: 'Name', fieldtype: 'Data', reqd: 1, read_only: !isNew ? 1 : 0 },
+              { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', reqd: 1 },
+              { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer' },
+              { fieldname: 'country', label: 'Country', fieldtype: 'Link', options: 'Country' },
+              { fieldname: 'disabled', label: 'Disabled', fieldtype: 'Check' },
+            ],
+            right: [
+              { fieldname: 'warehouse', label: 'Warehouse', fieldtype: 'Link', options: 'Warehouse', reqd: 1 },
+              { fieldname: 'company_address', label: 'Company Address', fieldtype: 'Link', options: 'Address' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Accounting',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Payment Methods',
+            full: [
+              { fieldname: 'payments', label: 'Payment Methods', fieldtype: 'Table', options: 'Sales Invoice Payment', isGridTable: true },
+              { fieldname: 'set_grand_total_to_default_payment_method', label: 'Set Grand Total to Default Payment Method', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Price List & Currency',
+            left: [
+              { fieldname: 'currency', label: 'Currency', fieldtype: 'Link', options: 'Currency', reqd: 1 },
+            ],
+            right: [
+              { fieldname: 'selling_price_list', label: 'Price List', fieldtype: 'Link', options: 'Price List' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Write Off',
+            left: [
+              { fieldname: 'write_off_account', label: 'Write Off Account', fieldtype: 'Link', options: 'Account', reqd: 1 },
+            ],
+            mid: [
+              { fieldname: 'write_off_cost_center', label: 'Write Off Cost Center', fieldtype: 'Link', options: 'Cost Center', reqd: 1 },
+            ],
+            right: [
+              { fieldname: 'write_off_limit', label: 'Write Off Limit', fieldtype: 'Currency', reqd: 1, helperKey: 'posModule.writeOffLimitHelp' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Income and Expense',
+            left: [
+              { fieldname: 'income_account', label: 'Income Account', fieldtype: 'Link', options: 'Account' },
+            ],
+            right: [
+              { fieldname: 'expense_account', label: 'Expense Account', fieldtype: 'Link', options: 'Account' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Taxes',
+            left: [
+              { fieldname: 'taxes_and_charges', label: 'Taxes and Charges', fieldtype: 'Link', options: 'Sales Taxes and Charges Template' },
+            ],
+            right: [
+              { fieldname: 'tax_category', label: 'Tax Category', fieldtype: 'Link', options: 'Tax Category' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Miscellaneous',
+            left: [
+              { fieldname: 'account_for_change_amount', label: 'Account for Change Amount', fieldtype: 'Link', options: 'Account' },
+              { fieldname: 'disable_rounded_total', label: 'Disable Rounded Total', fieldtype: 'Check', helperKey: 'posModule.disableRoundedHelp' },
+            ],
+            right: [
+              { fieldname: 'apply_discount_on', label: 'Apply Discount On', fieldtype: 'Select', options: 'Grand Total\nNet Total' },
+              { fieldname: 'allow_partial_payment', label: 'Allow Partial Payment', fieldtype: 'Check', helperKey: 'posModule.allowPartialPaymentHelp' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'POS Configurations',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'action_on_new_invoice', label: 'Action on New Invoice', fieldtype: 'Select', options: 'Always Ask\nSave Changes to the Current Invoice\nStart a New Invoice' },
+              { fieldname: 'validate_stock_on_save', label: 'Validate Stock on Save', fieldtype: 'Check' },
+            ],
+            right: [
+              { fieldname: 'ignore_pricing_rule', label: 'Ignore Pricing Rule', fieldtype: 'Check' },
+              { fieldname: 'print_receipt_on_order_complete', label: 'Print Receipt on Order Complete', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'POS Item Selector',
+            left: [{ fieldname: 'hide_images', label: 'Hide Images', fieldtype: 'Check' }],
+            mid: [{ fieldname: 'hide_unavailable_items', label: 'Hide Unavailable Items', fieldtype: 'Check' }],
+            right: [{ fieldname: 'auto_add_item_to_cart', label: 'Automatically Add Filtered Item To Cart', fieldtype: 'Check' }],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'POS Item Details',
+            left: [{ fieldname: 'allow_rate_change', label: 'Allow User to Edit Rate', fieldtype: 'Check' }],
+            right: [{ fieldname: 'allow_discount_change', label: 'Allow User to Edit Discount', fieldtype: 'Check' }],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Applicable for Users',
+            full: [
+              { fieldname: 'applicable_for_users', label: 'Applicable for Users', fieldtype: 'Table', options: 'POS Profile User', isGridTable: true },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Filters',
+            left: [
+              { fieldname: 'item_groups', label: 'Item Groups', fieldtype: 'Table', options: 'POS Item Group', isGridTable: true, subtitleKey: 'posModule.itemGroupsHelp' },
+            ],
+            right: [
+              { fieldname: 'customer_groups', label: 'Customer Groups', fieldtype: 'Table', options: 'POS Customer Group', isGridTable: true, subtitleKey: 'posModule.customerGroupsHelp' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'More Info',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Print Settings',
+            collapsible: true,
+            left: [
+              { fieldname: 'print_format', label: 'Print Format', fieldtype: 'Link', options: 'Print Format' },
+              { fieldname: 'letter_head', label: 'Letter Head', fieldtype: 'Link', options: 'Letter Head' },
+            ],
+            right: [
+              { fieldname: 'tc_name', label: 'Terms and Conditions', fieldtype: 'Link', options: 'Terms and Conditions' },
+              { fieldname: 'select_print_heading', label: 'Print Heading', fieldtype: 'Link', options: 'Print Heading' },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'POS Settings') {
+    const posAdditionalCols = [
+      { fieldname: 'fieldname', label: 'Fieldname', fieldtype: 'Data' },
+      { fieldname: 'label', label: 'Label', fieldtype: 'Data' },
+      { fieldname: 'fieldtype', label: 'Fieldtype', fieldtype: 'Data' },
+      { fieldname: 'options', label: 'Options', fieldtype: 'Data' },
+    ];
+    const posSearchCols = [
+      { fieldname: 'field', label: 'Field', fieldtype: 'Select', reqd: 1 },
+      { fieldname: 'fieldname', label: 'Fieldname', fieldtype: 'Data' },
+    ];
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              {
+                fieldname: 'invoice_type',
+                label: 'Invoice Type Created via POS Screen',
+                fieldtype: 'Select',
+                options: 'POS Invoice\nSales Invoice',
+                helperKey: 'posModule.invoiceTypeHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'create_ledger_entries_for_change_amount',
+                label: 'Create Ledger Entries for Change Amount',
+                fieldtype: 'Check',
+                helperKey: 'posModule.changeLedgerHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            full: [
+              {
+                fieldname: 'pos_additional_fields',
+                label: 'POS Additional Fields',
+                fieldtype: 'Table',
+                options: 'POS Field',
+                isGridTable: true,
+                gridColumns: posAdditionalCols,
+              },
+              {
+                fieldname: 'pos_search_fields',
+                label: 'POS Search Fields',
+                fieldtype: 'Table',
+                options: 'POS Search Fields',
+                isGridTable: true,
+                gridColumns: posSearchCols,
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
   }
 
   return metaDerivedTabs;

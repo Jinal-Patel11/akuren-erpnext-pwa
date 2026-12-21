@@ -8,6 +8,7 @@ import {
   FileText,
   Heart,
   MessageSquare,
+  Monitor,
   Plus,
   ReceiptText,
   RefreshCw,
@@ -243,7 +244,7 @@ export default function DocListPage() {
   const defaultSortField =
     doctype === 'Item'
       ? 'item_name'
-      : ['Customer', 'Price List', 'Pricing Rule'].includes(doctype)
+      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice'].includes(doctype)
       ? 'creation'
       : meta?.sort_field && meta.sort_field !== 'idx'
       ? meta.sort_field
@@ -253,7 +254,7 @@ export default function DocListPage() {
   const defaultSortOrder =
     doctype === 'Item'
       ? 'asc'
-      : ['Customer', 'Price List', 'Pricing Rule'].includes(doctype)
+      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice'].includes(doctype)
       ? 'desc'
       : meta?.sort_field && meta.sort_field !== 'idx'
       ? (meta.sort_order || 'desc').toLowerCase()
@@ -798,13 +799,15 @@ export default function DocListPage() {
         ) : loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
-          ['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice', 'Pricing Rule'].includes(doctype) ? (
+          ['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice', 'Pricing Rule', 'POS Profile', 'POS Invoice'].includes(doctype) ? (
             <div className="erp-card dlv-empty-state">
               <div className="dlv-empty-icon">
                 {doctype === 'Delivery Note' ? (
                   <Truck size={24} />
-                ) : doctype === 'Sales Invoice' ? (
+                ) : doctype === 'Sales Invoice' || doctype === 'POS Invoice' ? (
                   <ReceiptText size={24} />
+                ) : doctype === 'POS Profile' ? (
+                  <Monitor size={24} />
                 ) : doctype === 'Pricing Rule' ? (
                   <BadgePercent size={24} />
                 ) : (
@@ -820,6 +823,10 @@ export default function DocListPage() {
                   ? t('salesInvoice.emptyTitle')
                   : doctype === 'Pricing Rule'
                   ? t('pricingRule.emptyTitle')
+                  : doctype === 'POS Profile'
+                  ? t('posProfile.emptyTitle')
+                  : doctype === 'POS Invoice'
+                  ? t('posInvoice.emptyTitle')
                   : t('quotation.emptyTitle')}
               </div>
               <div className="dlv-empty-sub">
@@ -831,6 +838,10 @@ export default function DocListPage() {
                   ? t('salesInvoice.emptySubtitle')
                   : doctype === 'Pricing Rule'
                   ? t('pricingRule.emptySubtitle')
+                  : doctype === 'POS Profile'
+                  ? t('posProfile.emptySubtitle')
+                  : doctype === 'POS Invoice'
+                  ? t('posInvoice.emptySubtitle')
                   : t('quotation.emptySubtitle')}
               </div>
               <div className="dlv-empty-actions">
@@ -846,31 +857,37 @@ export default function DocListPage() {
                       : t('quotation.createBtn')}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setImportModalOpen(true)}
-                >
-                  <Download size={14} /> {t('listTools.importAction')}
-                </button>
-                <a
-                  href={
-                    doctype === 'Sales Order'
-                      ? 'https://docs.erpnext.com/docs/user/manual/en/selling/sales-order'
-                      : doctype === 'Delivery Note'
-                      ? 'https://docs.erpnext.com/docs/user/manual/en/stock/delivery-note'
-                      : doctype === 'Sales Invoice'
-                      ? 'https://docs.erpnext.com/docs/user/manual/en/accounts/sales-invoice'
-                      : doctype === 'Pricing Rule'
-                      ? 'https://docs.erpnext.com/docs/user/manual/en/accounts/pricing-rule'
-                      : 'https://docs.erpnext.com/docs/user/manual/en/selling/quotation'
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-secondary btn-sm"
-                >
-                  <ExternalLink size={14} /> {t('quotation.documentationBtn')}
-                </a>
+                {doctype !== 'POS Profile' && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => setImportModalOpen(true)}
+                  >
+                    <Download size={14} /> {t('listTools.importAction')}
+                  </button>
+                )}
+                {doctype !== 'POS Invoice' && (
+                  <a
+                    href={
+                      doctype === 'Sales Order'
+                        ? 'https://docs.erpnext.com/docs/user/manual/en/selling/sales-order'
+                        : doctype === 'Delivery Note'
+                        ? 'https://docs.erpnext.com/docs/user/manual/en/stock/delivery-note'
+                        : doctype === 'Sales Invoice'
+                        ? 'https://docs.erpnext.com/docs/user/manual/en/accounts/sales-invoice'
+                        : doctype === 'Pricing Rule'
+                        ? 'https://docs.erpnext.com/docs/user/manual/en/accounts/pricing-rule'
+                        : doctype === 'POS Profile'
+                        ? 'https://docs.erpnext.com/docs/user/manual/en/accounts/pos-profile'
+                        : 'https://docs.erpnext.com/docs/user/manual/en/selling/quotation'
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn btn-secondary btn-sm"
+                  >
+                    <ExternalLink size={14} /> {t('quotation.documentationBtn')}
+                  </a>
+                )}
               </div>
             </div>
           ) : (
