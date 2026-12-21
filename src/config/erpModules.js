@@ -43,7 +43,7 @@ export const ERP_MODULES = [
         icon: 'Monitor',
         defaultOpen: false,
         items: [
-          { label: 'POS', route: '/doctype/POS%20Invoice', doctype: 'POS Invoice' },
+          { label: 'POS', route: '/point-of-sale', doctype: 'POS Invoice' },
           { label: 'POS Profile', route: '/doctype/POS%20Profile', doctype: 'POS Profile' },
           { label: 'POS Invoice', route: '/doctype/POS%20Invoice', doctype: 'POS Invoice' },
           { label: 'POS Settings', route: '/settings/POS%20Settings', doctype: 'POS Settings', isSingle: true },

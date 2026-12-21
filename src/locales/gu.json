@@ -924,5 +924,21 @@
     "helpStep5b": "Customer > Customer Group > Territory",
     "helpStep5c": "Supplier > Supplier Type",
     "helpStep6": "જો હજુ પણ વધુ નિયમો રહે, તો વપરાશકર્તાએ જાતે Priority સેટ કરવી પડે છે."
+  },
+  "posModule": {
+    "pageTitle": "પોઇન્ટ ઓફ સેલ (POS)",
+    "createOpeningTitle": "POS ઓપનિંગ એન્ટ્રી બનાવો",
+    "openingBalanceDetails": "ઓપનિંગ બેલેન્સ વિગતો",
+    "modeOfPayment": "ચુકવણીની રીત",
+    "openingAmount": "ઓપનિંગ રકમ",
+    "openingBalanceRequired": "કૃપા કરીને ઓછામાં ઓછી એક ચુકવણીની રીત ઉમેરો.",
+    "openingCreated": "POS ઓપનિંગ એન્ટ્રી સફળતાપૂર્વક સબમિટ થઈ.",
+    "noOpeningTitle": "કોઈ સક્રિય POS ઓપનિંગ એન્ટ્રી નથી",
+    "noOpeningSubtitle": "બિલિંગ શરૂ કરવા માટે POS ઓપનિંગ એન્ટ્રી બનાવો.",
+    "searchItemsPlaceholder": "કોડ, નામ અથવા ગ્રુપ દ્વારા આઇટમ શોધો...",
+    "cartEmpty": "કાર્ટમાં ઉમેરવા માટે આઇટમ્સ પસંદ કરો.",
+    "addItemsToCart": "કૃપા કરીને કાર્ટમાં ઓછામાં ઓછી એક આઇટમ ઉમેરો.",
+    "completeOrderBtn": "ઓર્ડર પૂર્ણ કરો",
+    "invoiceCreated": "POS ઇન્વોઇસ બનાવાયું"
   }
 }

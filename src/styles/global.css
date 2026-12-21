@@ -7070,3 +7070,185 @@ textarea {
   padding-left: 14px;
   list-style-type: circle;
 }
+
+/* Point Of Sale & Create POS Opening Entry Modal */
+.pos-opening-modal {
+  max-width: 580px;
+}
+
+.pos-company-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pos-company-input {
+  padding-right: 34px;
+  font-weight: 500;
+}
+
+.pos-link-arrow-btn {
+  position: absolute;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.pos-link-arrow-btn:hover {
+  color: var(--text-primary);
+}
+
+.pos-opening-table-wrap {
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: visible;
+  background: var(--bg-card);
+}
+
+.pos-opening-table-wrap.empty-req {
+  border-color: #f3b1ab;
+}
+
+.pos-opening-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.pos-opening-table th,
+.pos-opening-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pos-opening-table thead th {
+  background: #f5f5f5;
+  color: var(--text-secondary);
+  font-weight: 500;
+  text-align: left;
+}
+
+.pos-opening-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.pos-opening-norows {
+  text-align: center;
+  color: var(--text-muted);
+  padding: 18px 12px !important;
+}
+
+.pos-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 767px) {
+  .pos-workspace-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pos-search-bar {
+  position: relative;
+}
+
+.pos-search-icon {
+  position: absolute;
+  left: 11px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-muted);
+}
+
+.pos-items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.pos-item-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-subtle);
+  text-align: left;
+  cursor: pointer;
+}
+
+.pos-item-card:hover {
+  border-color: var(--brand-maroon);
+}
+
+.pos-item-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.pos-item-code {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.pos-item-price {
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--brand-maroon);
+}
+
+.pos-cart-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 90px;
+}
+
+.pos-cart-empty {
+  text-align: center;
+  padding: 20px 10px;
+  color: var(--text-muted);
+  font-size: 12.5px;
+}
+
+.pos-cart-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+}
+
+.pos-cart-name {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pos-cart-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.pos-cart-total {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  font-size: 14px;
+}

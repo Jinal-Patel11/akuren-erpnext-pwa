@@ -24,6 +24,7 @@ import StockCountPage from './pages/StockCountPage';
 import WarehousesPage from './pages/WarehousesPage';
 import ReportsPage from './pages/ReportsPage';
 import MoreSettingsPage from './pages/MoreSettingsPage';
+import PointOfSalePage from './pages/PointOfSalePage';
 
 function ProtectedRoute({ children }) {
   const { isAuthenticated, loading } = useAuth();
@@ -59,6 +60,8 @@ function AppRoutes() {
       <Route path="/desk" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
       <Route path="/desk/system/system-health-report" element={<ProtectedRoute><SystemHealthPage /></ProtectedRoute>} />
       <Route path="/desk/query-report/:reportName" element={<ProtectedRoute><QueryReportPage /></ProtectedRoute>} />
+      <Route path="/desk/point-of-sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
+      <Route path="/point-of-sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
       <Route path="/desk/:slug" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
       <Route path="/desk/:slug/:sub" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
 

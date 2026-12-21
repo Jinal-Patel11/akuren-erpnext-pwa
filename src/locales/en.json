@@ -924,5 +924,21 @@
     "helpStep5b": "Customer > Customer Group > Territory",
     "helpStep5c": "Supplier > Supplier Type",
     "helpStep6": "If multiple Pricing Rules continue to prevail, users are asked to set Priority manually to resolve conflict."
+  },
+  "posModule": {
+    "pageTitle": "Point Of Sale",
+    "createOpeningTitle": "Create POS Opening Entry",
+    "openingBalanceDetails": "Opening Balance Details",
+    "modeOfPayment": "Mode of Payment",
+    "openingAmount": "Opening Amount",
+    "openingBalanceRequired": "Please add at least one Mode of Payment row.",
+    "openingCreated": "POS Opening Entry submitted successfully.",
+    "noOpeningTitle": "No Active POS Opening Entry",
+    "noOpeningSubtitle": "Create a POS Opening Entry to start Point Of Sale billing.",
+    "searchItemsPlaceholder": "Search items by code, name, or group...",
+    "cartEmpty": "Select items to add to cart.",
+    "addItemsToCart": "Please add at least one item to the cart.",
+    "completeOrderBtn": "Complete Order",
+    "invoiceCreated": "POS Invoice created"
   }
 }

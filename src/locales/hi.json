@@ -924,5 +924,21 @@
     "helpStep5b": "Customer > Customer Group > Territory",
     "helpStep5c": "Supplier > Supplier Type",
     "helpStep6": "यदि फिर भी कई नियम बने रहते हैं, तो संघर्ष हल करने के लिए मैन्युअल रूप से Priority सेट करनी होती है।"
+  },
+  "posModule": {
+    "pageTitle": "पॉइंट ऑफ़ सेल (POS)",
+    "createOpeningTitle": "POS ओपनिंग एंट्री बनाएँ",
+    "openingBalanceDetails": "ओपनिंग बैलेंस विवरण",
+    "modeOfPayment": "भुगतान का तरीका",
+    "openingAmount": "ओपनिंग राशि",
+    "openingBalanceRequired": "कृपया कम से कम एक भुगतान का तरीका जोड़ें।",
+    "openingCreated": "POS ओपनिंग एंट्री सफलतापूर्वक सबमिट हो गई।",
+    "noOpeningTitle": "कोई सक्रिय POS ओपनिंग एंट्री नहीं है",
+    "noOpeningSubtitle": "बिलिंग शुरू करने के लिए POS ओपनिंग एंट्री बनाएँ।",
+    "searchItemsPlaceholder": "कोड, नाम या समूह से आइटम खोजें...",
+    "cartEmpty": "कार्ट में जोड़ने के लिए आइटम चुनें।",
+    "addItemsToCart": "कृपया कार्ट में कम से कम एक आइटम जोड़ें।",
+    "completeOrderBtn": "ऑर्डर पूरा करें",
+    "invoiceCreated": "POS चालान बनाया गया"
   }
 }
