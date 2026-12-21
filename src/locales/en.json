@@ -764,6 +764,13 @@
     "barcodeAdded": "Added {{item}} to Items",
     "pulledFromQuotation": "Pulled {{count}} item(s) from Quotation {{name}}"
   },
+  "deliveryNote": {
+    "emptyTitle": "No Delivery Note created",
+    "emptySubtitle": "Items shipped to a customer.",
+    "barcodeAdded": "Added {{item}} to Delivery Note Item",
+    "pulledFromSalesOrder": "Pulled {{count}} item(s) from Sales Order {{name}}",
+    "pulledFromPickList": "Pulled {{count}} item(s) from Pick List {{name}}"
+  },
   "gridImport": {
     "noCol": "No.",
     "addRowBtn": "Add row",

@@ -9,6 +9,7 @@ import {
   MessageSquare,
   Plus,
   RefreshCw,
+  Truck,
   X,
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
@@ -787,17 +788,23 @@ export default function DocListPage() {
         ) : loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
-          doctype === 'Quotation' || doctype === 'Sales Order' ? (
+          ['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) ? (
             <div className="erp-card dlv-empty-state">
               <div className="dlv-empty-icon">
-                <FileText size={24} />
+                {doctype === 'Delivery Note' ? <Truck size={24} /> : <FileText size={24} />}
               </div>
               <div className="dlv-empty-title">
-                {doctype === 'Sales Order' ? t('salesOrder.emptyTitle') : t('quotation.emptyTitle')}
+                {doctype === 'Sales Order'
+                  ? t('salesOrder.emptyTitle')
+                  : doctype === 'Delivery Note'
+                  ? t('deliveryNote.emptyTitle')
+                  : t('quotation.emptyTitle')}
               </div>
               <div className="dlv-empty-sub">
                 {doctype === 'Sales Order'
                   ? t('salesOrder.emptySubtitle')
+                  : doctype === 'Delivery Note'
+                  ? t('deliveryNote.emptySubtitle')
                   : t('quotation.emptySubtitle')}
               </div>
               <div className="dlv-empty-actions">
@@ -824,6 +831,8 @@ export default function DocListPage() {
                   href={
                     doctype === 'Sales Order'
                       ? 'https://docs.erpnext.com/docs/user/manual/en/selling/sales-order'
+                      : doctype === 'Delivery Note'
+                      ? 'https://docs.erpnext.com/docs/user/manual/en/stock/delivery-note'
                       : 'https://docs.erpnext.com/docs/user/manual/en/selling/quotation'
                   }
                   target="_blank"

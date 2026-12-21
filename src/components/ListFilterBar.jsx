@@ -363,6 +363,31 @@ export default function ListFilterBar({
         list.push(fromMeta ? { ...fallback, ...fromMeta } : fallback);
       });
     }
+    if (doctype === 'Delivery Note') {
+      const dnOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer' },
+        { fieldname: 'customer_name', label: 'Customer Name', fieldtype: 'Data' },
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+        {
+          fieldname: 'set_target_warehouse',
+          label: 'Set Target Warehouse',
+          fieldtype: 'Link',
+          options: 'Warehouse',
+        },
+        {
+          fieldname: 'status',
+          label: 'Status',
+          fieldtype: 'Select',
+          options: '\nDraft\nTo Bill\nCompleted\nReturn Issued\nCancelled\nClosed',
+        },
+      ];
+      return dnOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     return list;
   }, [meta, customQuickFields, normalizeField, doctype]);
 
@@ -390,6 +415,31 @@ export default function ListFilterBar({
       seen.add(f.fieldname);
       list.push(f);
     });
+    if (doctype === 'Delivery Note') {
+      const dnOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer' },
+        { fieldname: 'customer_name', label: 'Customer Name', fieldtype: 'Data' },
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+        {
+          fieldname: 'set_target_warehouse',
+          label: 'Set Target Warehouse',
+          fieldtype: 'Link',
+          options: 'Warehouse',
+        },
+        {
+          fieldname: 'status',
+          label: 'Status',
+          fieldtype: 'Select',
+          options: '\nDraft\nTo Bill\nCompleted\nReturn Issued\nCancelled\nClosed',
+        },
+      ];
+      return dnOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     return list;
   }, [meta, t, normalizeField]);
 

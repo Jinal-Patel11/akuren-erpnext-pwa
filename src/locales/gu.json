@@ -764,6 +764,13 @@
     "barcodeAdded": "{{item}} આઇટમ્સમાં ઉમેરાયું",
     "pulledFromQuotation": "ક્વોટેશન {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ"
   },
+  "deliveryNote": {
+    "emptyTitle": "કોઈ ડિલિવરી નોટ બનાવેલ નથી",
+    "emptySubtitle": "ગ્રાહકને મોકલેલ આઇટમ્સ.",
+    "barcodeAdded": "{{item}} ડિલિવરી નોટ આઇટમમાં ઉમેરાયું",
+    "pulledFromSalesOrder": "સેલ્સ ઓર્ડર {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ",
+    "pulledFromPickList": "પિક લિસ્ટ {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ"
+  },
   "gridImport": {
     "noCol": "ક્રમ",
     "addRowBtn": "રો ઉમેરો",

@@ -186,7 +186,7 @@ function isPriceScheduleTable(doctype, field) {
 }
 
 function isSalesTaxesTable(doctype, field) {
-  if (!['Quotation', 'Sales Order'].includes(doctype) || !field) return false;
+  if (!['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) || !field) return false;
   return (
     field.fieldname === 'taxes' ||
     field.options === 'Sales Taxes and Charges' ||
@@ -329,6 +329,153 @@ function isSalesOrderItemsTable(doctype, field) {
   return field.fieldname === 'items' || normalizeLabelText(field.label) === 'items';
 }
 
+function isDeliveryNoteItemsTable(doctype, field) {
+  if (doctype !== 'Delivery Note' || !field) return false;
+  return (
+    field.fieldname === 'items' ||
+    normalizeLabelText(field.label) === 'items' ||
+    normalizeLabelText(field.label) === 'delivery note item'
+  );
+}
+
+const DELIVERY_NOTE_HIDDEN_FIELDNAMES = new Set([
+  'customer_name',
+  'company',
+  'tax_id',
+  'amended_from',
+  'cost_center',
+  'project',
+  'last_scanned_warehouse',
+  'set_target_warehouse',
+  'total_net_weight',
+  'base_total',
+  'base_net_total',
+  'net_total',
+  'named_place',
+  'other_charges_calculation',
+  'packed_items',
+  'pricing_rules',
+  'in_words',
+  'disable_rounded_total',
+  'base_grand_total',
+  'base_rounding_adjustment',
+  'base_rounded_total',
+  'base_in_words',
+  'customer_address',
+  'address_display',
+  'contact_person',
+  'contact_display',
+  'contact_mobile',
+  'contact_email',
+  'shipping_address',
+  'dispatch_address',
+  'company_address_display',
+  'per_billed',
+  'per_returned',
+  'per_installed',
+  'installation_status',
+  'sales_partner',
+  'amount_eligible_for_commission',
+  'commission_rate',
+  'total_commission',
+  'sales_team',
+  'language',
+  'source',
+  'utm_source',
+  'medium',
+  'utm_medium',
+  'campaign',
+  'utm_campaign',
+  'content',
+  'utm_content',
+  'represents_company',
+  'transporter_name',
+  'pick_list',
+  'opportunity',
+  'driver_name_display',
+]);
+
+const DELIVERY_NOTE_HIDDEN_LABELS = new Set([
+  'customer name',
+  'company',
+  'tax id',
+  'amended from',
+  'cost center',
+  'project',
+  'last scanned warehouse',
+  'set target warehouse',
+  'total net weight',
+  'total (company currency)',
+  'net total (company currency)',
+  'net total',
+  'named place',
+  'tax breakup',
+  'packing list',
+  'pricing rules',
+  'in words',
+  'disable rounded total',
+  'totals (company currency)',
+  'grand total (company currency)',
+  'rounding adjustment (company currency)',
+  'rounded total (company currency)',
+  'in words (company currency)',
+  'customer address',
+  'contact person',
+  'mobile no',
+  'print language',
+  '% billed',
+  '% returned',
+  '% installed',
+  'installation status',
+  'sales partner',
+  'amount eligible for commission',
+  'commission rate',
+  'total commission',
+  'sales team',
+  'source',
+  'medium',
+  'campaign',
+  'content',
+  'represents company',
+  'transporter name',
+  'opportunity',
+]);
+
+const DELIVERY_NOTE_NONLINK_HIDDEN_LABELS = new Set([
+  'address',
+  'contact',
+  'shipping address',
+  'dispatch address',
+  'company address',
+]);
+
+const DELIVERY_NOTE_HIDDEN_SECTIONS = new Set([
+  'billing address',
+  'totals (company currency)',
+  'tax breakup',
+  'packing list',
+  'pricing rules',
+  'commission',
+  'sales team',
+  'accounting dimensions',
+]);
+
+function isDeliveryNoteFieldHidden(f) {
+  if (!f) return true;
+  if (
+    f.fieldtype === 'Tab Break' ||
+    f.fieldtype === 'Section Break' ||
+    f.fieldtype === 'Column Break'
+  ) {
+    return false;
+  }
+  if (DELIVERY_NOTE_HIDDEN_FIELDNAMES.has(f.fieldname)) return true;
+  const nl = normalizeLabelText(f.label);
+  if (DELIVERY_NOTE_HIDDEN_LABELS.has(nl)) return true;
+  if (f.fieldtype !== 'Link' && DELIVERY_NOTE_NONLINK_HIDDEN_LABELS.has(nl)) return true;
+  return false;
+}
+
 function isPaymentScheduleTable(doctype, field) {
   if (doctype !== 'Sales Order' || !field) return false;
   return (
@@ -341,17 +488,24 @@ function getGridTableConfig(doctype, field) {
   if (isQuotationUploadTable(doctype, field)) {
     return { isGrid: true, hasUpload: true, hasMultiple: true };
   }
-  if (isSalesOrderItemsTable(doctype, field)) {
+  if (isSalesOrderItemsTable(doctype, field) || isDeliveryNoteItemsTable(doctype, field)) {
     return { isGrid: true, hasUpload: true, hasMultiple: true };
   }
   if (isPaymentScheduleTable(doctype, field)) {
+    return { isGrid: true, hasUpload: false, hasMultiple: false };
+  }
+  if (doctype === 'Delivery Note' && isSalesTaxesTable(doctype, field)) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
   return { isGrid: false, hasUpload: false, hasMultiple: false };
 }
 
 function isLineItemsTable(doctype, field) {
-  return isPriceScheduleTable(doctype, field) || isSalesOrderItemsTable(doctype, field);
+  return (
+    isPriceScheduleTable(doctype, field) ||
+    isSalesOrderItemsTable(doctype, field) ||
+    isDeliveryNoteItemsTable(doctype, field)
+  );
 }
 
 function getDocCurrencyLabel(field, currency, lang) {
@@ -370,11 +524,20 @@ function getDocCurrencyLabel(field, currency, lang) {
   if (fn === 'rate' || nl === 'rate') {
     return `${translateErpLabel('Rate', lang)} (${curr})`;
   }
-  if (fn === 'amount' || nl === 'amount') {
+  if (fn === 'amount' || nl === 'amount' || fn === 'tax_amount') {
     return `${translateErpLabel('Amount', lang)} (${curr})`;
   }
   if (fn === 'total' || nl === 'total') {
     return `${translateErpLabel('Total', lang)} (${curr})`;
+  }
+  if (fn === 'total_taxes_and_charges' || nl === 'total taxes and charges') {
+    return `${translateErpLabel('Total Taxes and Charges', lang)} (${curr})`;
+  }
+  if (
+    fn === 'base_total_taxes_and_charges' ||
+    nl === 'total taxes and charges (company currency)'
+  ) {
+    return `${translateErpLabel('Total Taxes and Charges (Company Currency)', lang)} (${curr})`;
   }
   return translateErpLabel(field?.label || fn, lang);
 }
@@ -512,6 +675,9 @@ export default function DocFormPage({ isSingleMode = false }) {
       if (doctype === 'Sales Order' && isSalesOrderFieldHidden(f)) {
         return false;
       }
+      if (doctype === 'Delivery Note' && isDeliveryNoteFieldHidden(f)) {
+        return false;
+      }
       return true;
     });
     const tabs = [{ label: 'Details', sections: [{ label: '', fields: [] }] }];
@@ -578,6 +744,12 @@ export default function DocFormPage({ isSingleMode = false }) {
           if (
             doctype === 'Sales Order' &&
             SALES_ORDER_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
+          ) {
+            return false;
+          }
+          if (
+            doctype === 'Delivery Note' &&
+            DELIVERY_NOTE_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
           ) {
             return false;
           }
@@ -746,9 +918,10 @@ export default function DocFormPage({ isSingleMode = false }) {
       : `${docCurrency} `;
 
   const withSalesDocTotals = (prevDoc, itemsFieldname, nextItems) => {
-    if (!['Quotation', 'Sales Order'].includes(doctype) || itemsFieldname !== 'items') {
+    if (!['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) || itemsFieldname !== 'items') {
       return { ...prevDoc, [itemsFieldname]: nextItems };
     }
+    const totalQty = (nextItems || []).reduce((sum, row) => sum + (Number(row.qty) || 0), 0);
     const itemsTotal = (nextItems || []).reduce((sum, row) => {
       const qty = Number(row.qty) || 0;
       const rate = Number(row.rate) || 0;
@@ -765,7 +938,10 @@ export default function DocFormPage({ isSingleMode = false }) {
     return {
       ...prevDoc,
       [itemsFieldname]: nextItems,
+      total_qty: Number(totalQty.toFixed(3)),
       total: Number(itemsTotal.toFixed(2)),
+      total_taxes_and_charges: Number(taxesTotal.toFixed(2)),
+      base_total_taxes_and_charges: Number(taxesTotal.toFixed(2)),
       grand_total: grandTotal,
       rounding_adjustment: roundingAdj,
       rounded_total: roundedTotal,
@@ -852,7 +1028,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       const rows = Array.isArray(prev[tableFieldname]) ? [...prev[tableFieldname]] : [];
       const updated = { ...rows[rowIdx], [cellName]: val };
       if (
-        ['Quotation', 'Sales Order'].includes(doctype) &&
+        ['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) &&
         tableFieldname === 'items' &&
         (cellName === 'qty' || cellName === 'rate')
       ) {
@@ -926,7 +1102,12 @@ export default function DocFormPage({ isSingleMode = false }) {
       const itemName = match.item_name || itemDoc?.item_name || match.item_code;
       const uom = match.uom || match.stock_uom || itemDoc?.stock_uom || 'Nos';
       const rate = Number(match.rate ?? itemDoc?.standard_rate ?? 0) || 0;
-      const rowDoctype = doctype === 'Sales Order' ? 'Sales Order Item' : 'Quotation Item';
+      const rowDoctype =
+        doctype === 'Sales Order'
+          ? 'Sales Order Item'
+          : doctype === 'Delivery Note'
+          ? 'Delivery Note Item'
+          : 'Quotation Item';
 
       setDoc((prev) => {
         const rows = Array.isArray(prev.items) ? [...prev.items] : [];
@@ -951,6 +1132,9 @@ export default function DocFormPage({ isSingleMode = false }) {
             ...(doctype === 'Sales Order'
               ? { delivery_date: prev.delivery_date || getTodayIso() }
               : {}),
+            ...(doctype === 'Delivery Note' && prev.set_warehouse
+              ? { warehouse: prev.set_warehouse }
+              : {}),
             qty: 1,
             rate,
             amount: Number(rate.toFixed(2)),
@@ -962,9 +1146,14 @@ export default function DocFormPage({ isSingleMode = false }) {
         };
       });
       setSuccess(
-        t(doctype === 'Sales Order' ? 'salesOrder.barcodeAdded' : 'quotation.barcodeAdded', {
-          item: itemName,
-        })
+        t(
+          doctype === 'Sales Order'
+            ? 'salesOrder.barcodeAdded'
+            : doctype === 'Delivery Note'
+            ? 'deliveryNote.barcodeAdded'
+            : 'quotation.barcodeAdded',
+          { item: itemName }
+        )
       );
     } catch (err) {
       setError(err?.message || t('quotation.barcodeNotFound', { code }));
@@ -1008,6 +1197,90 @@ export default function DocFormPage({ isSingleMode = false }) {
         return withSalesDocTotals(nextDoc, 'items', mappedItems);
       });
       setSuccess(t('salesOrder.pulledFromQuotation', { name: quotationName, count: mappedItems.length }));
+    } catch (err) {
+      setError(err?.message || t('common.loadError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePullItemsFromSalesOrder = async (salesOrderName) => {
+    if (!salesOrderName) return;
+    setError('');
+    setSaving(true);
+    try {
+      const so = await getDoc('Sales Order', salesOrderName);
+      const soItems = Array.isArray(so?.items) ? so.items : [];
+      const mappedItems = soItems.map((it) => {
+        const qty = Number(it.qty) || 0;
+        const rate = Number(it.rate) || 0;
+        return {
+          doctype: 'Delivery Note Item',
+          item_code: it.item_code || '',
+          item_name: it.item_name || '',
+          description: it.description || '',
+          uom: it.uom || '',
+          qty,
+          rate,
+          amount: Number((it.amount !== undefined ? Number(it.amount) || 0 : qty * rate).toFixed(2)),
+          warehouse: it.warehouse || doc.set_warehouse || so.set_warehouse || '',
+          against_sales_order: so.name,
+          so_detail: it.name,
+        };
+      });
+      setDoc((prev) => {
+        const nextDoc = {
+          ...prev,
+          ...(so.customer ? { customer: so.customer } : {}),
+          ...(so.currency ? { currency: so.currency } : {}),
+          ...(so.selling_price_list ? { selling_price_list: so.selling_price_list } : {}),
+          ...(so.set_warehouse ? { set_warehouse: so.set_warehouse } : {}),
+          ...(so.taxes_and_charges ? { taxes_and_charges: so.taxes_and_charges } : {}),
+          ...(Array.isArray(so.taxes) && so.taxes.length > 0 ? { taxes: so.taxes } : {}),
+          ...(so.tc_name ? { tc_name: so.tc_name } : {}),
+          ...(so.terms ? { terms: so.terms } : {}),
+        };
+        return withSalesDocTotals(nextDoc, 'items', mappedItems);
+      });
+      setSuccess(t('deliveryNote.pulledFromSalesOrder', { name: salesOrderName, count: mappedItems.length }));
+    } catch (err) {
+      setError(err?.message || t('common.loadError'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handlePullItemsFromPickList = async (pickListName) => {
+    if (!pickListName) return;
+    setError('');
+    setSaving(true);
+    try {
+      const pl = await getDoc('Pick List', pickListName);
+      const locs = Array.isArray(pl?.locations) ? pl.locations : [];
+      const mappedItems = locs.map((it) => {
+        const qty = Number(it.picked_qty ?? it.qty) || 0;
+        const rate = Number(it.rate) || 0;
+        return {
+          doctype: 'Delivery Note Item',
+          item_code: it.item_code || '',
+          item_name: it.item_name || '',
+          uom: it.uom || it.stock_uom || 'Nos',
+          qty,
+          rate,
+          amount: Number((qty * rate).toFixed(2)),
+          warehouse: it.warehouse || doc.set_warehouse || '',
+          against_sales_order: it.sales_order || '',
+          pick_list_item: it.name,
+        };
+      });
+      setDoc((prev) => {
+        const nextDoc = {
+          ...prev,
+          ...(pl.customer ? { customer: pl.customer } : {}),
+        };
+        return withSalesDocTotals(nextDoc, 'items', mappedItems);
+      });
+      setSuccess(t('deliveryNote.pulledFromPickList', { name: pickListName, count: mappedItems.length }));
     } catch (err) {
       setError(err?.message || t('common.loadError'));
     } finally {
@@ -1089,6 +1362,38 @@ export default function DocFormPage({ isSingleMode = false }) {
             fieldtype: 'Currency',
             read_only: 1,
           });
+        }
+      });
+      return ordered;
+    }
+
+    if (isDeliveryNoteItemsTable(doctype, tableField)) {
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return allFields.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = ['item_code', 'qty', 'uom', 'rate', 'amount', 'warehouse'];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = allFields.find((cf) => cf.fieldname === fn);
+        if (found) ordered.push(found);
+        else if (fn === 'item_code') {
+          ordered.push({ fieldname: 'item_code', label: 'Item Code', fieldtype: 'Link', options: 'Item', reqd: 1 });
+        } else if (fn === 'qty') {
+          ordered.push({ fieldname: 'qty', label: 'Quantity', fieldtype: 'Float', reqd: 1 });
+        } else if (fn === 'uom') {
+          ordered.push({ fieldname: 'uom', label: 'UOM', fieldtype: 'Link', options: 'UOM', reqd: 1 });
+        } else if (fn === 'rate') {
+          ordered.push({ fieldname: 'rate', label: 'Rate', fieldtype: 'Currency' });
+        } else if (fn === 'amount') {
+          ordered.push({
+            fieldname: 'amount',
+            label: 'Amount',
+            fieldtype: 'Currency',
+            read_only: 1,
+          });
+        } else if (fn === 'warehouse') {
+          ordered.push({ fieldname: 'warehouse', label: 'Warehouse', fieldtype: 'Link', options: 'Warehouse' });
         }
       });
       return ordered;
@@ -1225,7 +1530,7 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
-    if (['Quotation', 'Sales Order'].includes(doctype) && (field.fieldname === 'scan_barcode' || normalizeLabelText(field.label) === 'scan barcode')) {
+    if (['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype) && (field.fieldname === 'scan_barcode' || normalizeLabelText(field.label) === 'scan barcode')) {
       return (
         <div style={{ display: 'flex', gap: 6 }}>
           <input
@@ -1271,11 +1576,12 @@ export default function DocFormPage({ isSingleMode = false }) {
     }
 
     if (
-      doctype === 'Quotation' &&
+      ['Quotation', 'Delivery Note'].includes(doctype) &&
       (field.fieldtype === 'Text Editor' ||
         field.fieldname === 'terms' ||
         normalizeLabelText(field.label) === 'term details' ||
-        normalizeLabelText(field.label) === 'terms details')
+        normalizeLabelText(field.label) === 'terms details' ||
+        normalizeLabelText(field.label) === 'terms and conditions details')
     ) {
       return (
         <RichTextEditor
@@ -1366,7 +1672,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               )}
 
-              {doctype === 'Sales Order' && !isSubmitted && !isCancelled && (
+              {['Sales Order', 'Delivery Note'].includes(doctype) && !isSubmitted && !isCancelled && (
                 <div style={{ position: 'relative' }}>
                   <button
                     type="button"
@@ -1379,21 +1685,56 @@ export default function DocFormPage({ isSingleMode = false }) {
                   </button>
                   {getItemsOpen && (
                     <div className="dlv-popover" style={{ minWidth: 160, right: 0, left: 'auto' }}>
-                      <button
-                        type="button"
-                        className="dlv-menu-row"
-                        onClick={() => {
-                          setGetItemsOpen(false);
-                          setLinkModal({
-                            open: true,
-                            targetDoctype: 'Quotation',
-                            label: translateErpLabel('Quotation', i18n.language),
-                            onPick: (pickedQtn) => handlePullItemsFromQuotation(pickedQtn),
-                          });
-                        }}
-                      >
-                        <span>{translateErpLabel('Quotation', i18n.language)}</span>
-                      </button>
+                      {doctype === 'Sales Order' ? (
+                        <button
+                          type="button"
+                          className="dlv-menu-row"
+                          onClick={() => {
+                            setGetItemsOpen(false);
+                            setLinkModal({
+                              open: true,
+                              targetDoctype: 'Quotation',
+                              label: translateErpLabel('Quotation', i18n.language),
+                              onPick: (pickedQtn) => handlePullItemsFromQuotation(pickedQtn),
+                            });
+                          }}
+                        >
+                          <span>{translateErpLabel('Quotation', i18n.language)}</span>
+                        </button>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            className="dlv-menu-row"
+                            onClick={() => {
+                              setGetItemsOpen(false);
+                              setLinkModal({
+                                open: true,
+                                targetDoctype: 'Sales Order',
+                                label: translateErpLabel('Sales Order', i18n.language),
+                                onPick: (pickedSo) => handlePullItemsFromSalesOrder(pickedSo),
+                              });
+                            }}
+                          >
+                            <span>{translateErpLabel('Sales Order', i18n.language)}</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="dlv-menu-row"
+                            onClick={() => {
+                              setGetItemsOpen(false);
+                              setLinkModal({
+                                open: true,
+                                targetDoctype: 'Pick List',
+                                label: translateErpLabel('Pick List', i18n.language),
+                                onPick: (pickedPl) => handlePullItemsFromPickList(pickedPl),
+                              });
+                            }}
+                          >
+                            <span>{translateErpLabel('Pick List', i18n.language)}</span>
+                          </button>
+                        </>
+                      )}
                     </div>
                   )}
                 </div>
@@ -1466,8 +1807,12 @@ export default function DocFormPage({ isSingleMode = false }) {
           )}
 
           {/* Dynamic Sections & Fields */}
-          {doctype === 'Quotation' &&
-          normalizeLabelText(currentTabObj?.label) === 'address & contact' ? (
+          {((doctype === 'Quotation' &&
+            normalizeLabelText(currentTabObj?.label) === 'address & contact') ||
+            (doctype === 'Delivery Note' &&
+              ['address & contact', 'more info'].includes(
+                normalizeLabelText(currentTabObj?.label)
+              ))) ? (
             <div className="erp-card qtn-addr-card">
               {(currentTabObj?.sections || []).map((section, sIdx) => (
                 <div key={`${section.label}-${sIdx}`} className="qtn-addr-section">
@@ -1506,7 +1851,11 @@ export default function DocFormPage({ isSingleMode = false }) {
               <div key={`${section.label}-${sIdx}`} className="erp-card">
                 {section.label && (
                   <div className="section-header">
-                    <h3 className="section-title">{translateErpLabel(section.label, i18n.language)}</h3>
+                    <h3 className="section-title">
+                      {doctype === 'Delivery Note' && normalizeLabelText(section.label) === 'totals'
+                        ? `${translateErpLabel('Totals', i18n.language)} (${docCurrency})`
+                        : translateErpLabel(section.label, i18n.language)}
+                    </h3>
                   </div>
                 )}
                 {section.fields.map((field) => {
@@ -1811,7 +2160,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <div key={field.fieldname} className="form-group">
                       {field.fieldtype !== 'Check' && (
                         <label className="form-label">
-                          {['Quotation', 'Sales Order'].includes(doctype)
+                          {['Quotation', 'Sales Order', 'Delivery Note'].includes(doctype)
                             ? getDocCurrencyLabel(field, docCurrency, i18n.language)
                             : translateErpLabel(
                                 doctype === 'Customer' && field.fieldname === 'default_currency'

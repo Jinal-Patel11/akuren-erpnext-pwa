@@ -3278,7 +3278,7 @@ textarea {
   }
   .flb-left {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 7px;
     flex: 1 1 auto;
     min-width: 0;
@@ -3288,6 +3288,12 @@ textarea {
     max-width: none;
     width: 100%;
     flex: none;
+  }
+}
+
+@media (min-width: 1080px) {
+  .flb-left {
+    grid-template-columns: repeat(auto-fill, minmax(114px, 1fr));
   }
 }
 
