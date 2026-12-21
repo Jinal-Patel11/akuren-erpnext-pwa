@@ -3272,6 +3272,25 @@ textarea {
   flex: 1 1 125px;
 }
 
+@media (min-width: 768px) {
+  .flb-bar {
+    align-items: flex-start;
+  }
+  .flb-left {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+    gap: 7px;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .flb-left > .flb-std-wrap {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    flex: none;
+  }
+}
+
 @media (max-width: 767px) {
   .doclist-top-card {
     padding: 10px 12px;
@@ -3438,6 +3457,17 @@ textarea {
   color: var(--text-primary);
   outline: none;
   cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.flb-pill-select:not(.has-value) {
+  color: var(--text-muted);
+}
+
+.flb-pill-select option {
+  color: var(--text-primary);
 }
 
 .flb-pill-select.has-value {
