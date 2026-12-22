@@ -1033,5 +1033,14 @@
     "emptySubtitle": "किसी कंपनी या कर्मचारी की छुट्टियाँ और साप्ताहिक अवकाश।",
     "clearTableBtn": "तालिका साफ़ करें",
     "chooseColor": "रंग चुनें"
+  },
+  "roleModule": {
+    "homePageHelp": "रूट: उदाहरण \"/desk\"",
+    "disabledRoleHelp": "यदि अक्षम है, तो यह भूमिका सभी उपयोगकर्ताओं से हटा दी जाएगी।",
+    "saveFirstMsg": "यह जानकारी देखने के लिए पहले भूमिका सहेजें।",
+    "replicateRoleTitle": "भूमिका की प्रतिलिपि बनाएँ",
+    "newRoleNameLabel": "नई भूमिका का नाम",
+    "replicateBtn": "प्रतिलिपि बनाएँ",
+    "noLinkedRecords": "इस भूमिका के लिए कोई रिकॉर्ड नहीं मिला।"
   }
 }

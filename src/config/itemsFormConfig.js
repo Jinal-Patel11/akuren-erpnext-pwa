@@ -12,6 +12,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Department',
   'Designation',
   'Holiday List',
+  'Role',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -156,6 +157,14 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       holidays: [],
     };
   }
+  if (doctype === 'Role') {
+    return {
+      disabled: 0,
+      is_custom: 0,
+      desk_access: 1,
+      two_factor_auth: 0,
+    };
+  }
   return {};
 }
 
@@ -192,6 +201,7 @@ function buildSection(metaMap, cfg, metaFields = []) {
     bannerKey: cfg.bannerKey || '',
     collapsible: Boolean(cfg.collapsible),
     twoColLayout: Boolean(cfg.twoColLayout),
+    roleInfoKey: cfg.roleInfoKey || '',
     isDividedColumns: true,
     leftFields,
     midFields,
@@ -1399,6 +1409,54 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
           }, metaFields),
         ],
       },
+    ];
+  }
+
+  if (doctype === 'Role') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'role_name', label: 'Role Name', fieldtype: 'Data', reqd: 1 },
+              {
+                fieldname: 'home_page',
+                label: 'Home Page',
+                fieldtype: 'Data',
+                helperKey: 'roleModule.homePageHelp',
+              },
+              {
+                fieldname: 'restrict_to_domain',
+                label: 'Restrict To Domain',
+                fieldtype: 'Link',
+                options: 'Domain',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'disabled',
+                label: 'Disabled',
+                fieldtype: 'Check',
+                helperKey: 'roleModule.disabledRoleHelp',
+              },
+              { fieldname: 'is_custom', label: 'Is Custom', fieldtype: 'Check' },
+              { fieldname: 'desk_access', label: 'Desk Access', fieldtype: 'Check' },
+              { fieldname: 'two_factor_auth', label: 'Two Factor Authentication', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Role Profiles',
+            roleInfoKey: 'role_profiles',
+          }, metaFields),
+        ],
+      },
+      { label: 'Users', isRoleInfoTab: 'users', sections: [] },
+      { label: 'Documents', isRoleInfoTab: 'documents', sections: [] },
+      { label: 'Reports', isRoleInfoTab: 'reports', sections: [] },
+      { label: 'Pages', isRoleInfoTab: 'pages', sections: [] },
+      { label: 'Workspaces', isRoleInfoTab: 'workspaces', sections: [] },
     ];
   }
 

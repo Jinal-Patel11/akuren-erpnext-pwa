@@ -1614,7 +1614,19 @@ const ERP_TERM_TRANSLATIONS = {
   'Is Half Day': { gu: 'અડધો દિવસ છે', hi: 'आधा दिन है' },
   'Color': { gu: 'રંગ', hi: 'रंग' },
   'Subdivision': { gu: 'પેટાવિભાગ', hi: 'उपविभाग' },
-  'Today': { gu: 'આજે', hi: 'आज' }
+  'Today': { gu: 'આજે', hi: 'आज' },
+  'New Role': { gu: 'નવો રોલ', hi: 'नई भूमिका' },
+  'Role Name': { gu: 'રોલનું નામ', hi: 'भूमिका का नाम' },
+  'Home Page': { gu: 'હોમ પેજ', hi: 'होम पेज' },
+  'Restrict To Domain': { gu: 'ડોમેન સુધી મર્યાદિત', hi: 'डोमेन तक सीमित करें' },
+  'Is Custom': { gu: 'કસ્ટમ છે', hi: 'कस्टम है' },
+  'Desk Access': { gu: 'ડેસ્ક ઍક્સેસ', hi: 'डेस्क एक्सेस' },
+  'Two Factor Authentication': { gu: 'ટુ-ફેક્ટર ઓથેન્ટિકેશન', hi: 'टू-फैक्टर प्रमाणीकरण' },
+  'Documents': { gu: 'દસ્તાવેજો', hi: 'दस्तावेज़' },
+  'Pages': { gu: 'પેજિસ', hi: 'पृष्ठ' },
+  'Replicate Role': { gu: 'રોલની નકલ કરો', hi: 'भूमिका की प्रतिलिपि बनाएँ' },
+  'View': { gu: 'વ્યૂ', hi: 'देखें' },
+  'Action': { gu: 'ક્રિયા', hi: 'कार्रवाई' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

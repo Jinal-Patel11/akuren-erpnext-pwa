@@ -121,3 +121,16 @@ export function DesignationQuickEntryModal(props) {
     />
   );
 }
+
+export function RoleQuickEntryModal(props) {
+  return (
+    <SingleFieldQuickEntryModal
+      {...props}
+      doctype="Role"
+      titleLabel="New Role"
+      fieldLabel="Role Name"
+      fieldname="role_name"
+      initialValues={{ ...(props.initialValues || {}), desk_access: 1 }}
+    />
+  );
+}

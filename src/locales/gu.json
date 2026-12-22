@@ -1033,5 +1033,14 @@
     "emptySubtitle": "કંપની અથવા કર્મચારીની રજાઓ અને સાપ્તાહિક રજાઓ.",
     "clearTableBtn": "કોષ્ટક સાફ કરો",
     "chooseColor": "રંગ પસંદ કરો"
+  },
+  "roleModule": {
+    "homePageHelp": "રૂટ: ઉદાહરણ \"/desk\"",
+    "disabledRoleHelp": "જો નિષ્ક્રિય હશે, તો આ રોલ તમામ યુઝર્સમાંથી દૂર થઈ જશે.",
+    "saveFirstMsg": "આ માહિતી જોવા માટે પહેલા રોલ સાચવો.",
+    "replicateRoleTitle": "રોલની નકલ કરો",
+    "newRoleNameLabel": "નવા રોલનું નામ",
+    "replicateBtn": "નકલ કરો",
+    "noLinkedRecords": "આ રોલ માટે કોઈ રેકોર્ડ મળ્યો નથી."
   }
 }

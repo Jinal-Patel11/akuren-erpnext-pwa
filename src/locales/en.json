@@ -1033,5 +1033,14 @@
     "emptySubtitle": "The holidays and weekly offs of a company or employee.",
     "clearTableBtn": "Clear Table",
     "chooseColor": "Choose a color"
+  },
+  "roleModule": {
+    "homePageHelp": "Route: Example \"/desk\"",
+    "disabledRoleHelp": "If disabled, this role will be removed from all users.",
+    "saveFirstMsg": "Save the role first to view this information.",
+    "replicateRoleTitle": "Replicate Role",
+    "newRoleNameLabel": "New Role Name",
+    "replicateBtn": "Replicate",
+    "noLinkedRecords": "No records found for this role."
   }
 }

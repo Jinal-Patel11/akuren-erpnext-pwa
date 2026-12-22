@@ -142,6 +142,11 @@ export function pickListFields(meta) {
     hlPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Role') {
+    const rolePreferred = ['disabled', 'is_custom', 'desk_access', 'role_name', 'home_page'];
+    rolePreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

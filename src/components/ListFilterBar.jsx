@@ -488,7 +488,7 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
-    if (['Territory', 'Sales Person', 'Customer Group', 'Company', 'Branch', 'Designation'].includes(doctype)) {
+    if (['Territory', 'Sales Person', 'Customer Group', 'Company', 'Branch', 'Designation', 'Role'].includes(doctype)) {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
     if (doctype === 'Department') {
@@ -654,6 +654,18 @@ export default function ListFilterBar({
         { fieldname: 'from_date', label: translateErpLabel('From Date', i18n.language), translated: true },
         { fieldname: 'to_date', label: translateErpLabel('To Date', i18n.language), translated: true },
         { fieldname: 'total_holidays', label: translateErpLabel('Total Holidays', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Role') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'role_name', label: translateErpLabel('Role Name', i18n.language), translated: true },
+        { fieldname: 'is_custom', label: translateErpLabel('Is Custom', i18n.language), translated: true },
+        { fieldname: 'desk_access', label: translateErpLabel('Desk Access', i18n.language), translated: true },
       ];
     }
 

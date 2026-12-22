@@ -25,14 +25,17 @@ export default function PermissionManagerPage() {
   }, [searchParams]);
 
   useEffect(() => {
+    const roleParam = searchParams.get('role');
     getAllSystemRoles()
       .then((list) => {
         setRoles(list);
-        if (list.includes('Stock User')) setSelectedRole('Stock User');
+        if (roleParam && list.includes(roleParam)) setSelectedRole(roleParam);
+        else if (roleParam) setSelectedRole(roleParam);
+        else if (list.includes('Stock User')) setSelectedRole('Stock User');
         else if (list.length > 0) setSelectedRole(list[0]);
       })
       .finally(() => setLoading(false));
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     if (!selectedRole) return;

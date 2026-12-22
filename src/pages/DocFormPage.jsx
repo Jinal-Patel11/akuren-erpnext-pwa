@@ -48,6 +48,7 @@ import {
   uploadDocFile,
 } from '../api/doctype';
 import { apiRequest, buildApiUrl, resolveFileUrl } from '../api/client';
+import { getRolePermInfo } from '../api/users';
 import { docStatusBadge, getTodayIso } from '../utils/formatters';
 import { compressImageFile, isImageUrl } from '../utils/image';
 import { useAuth } from '../hooks/useAuth';
@@ -802,6 +803,118 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [getItemsOpen, setGetItemsOpen] = useState(false);
   const [expandedCodeFields, setExpandedCodeFields] = useState({});
   const [openColorPickerField, setOpenColorPickerField] = useState('');
+  const [roleViewOpen, setRoleViewOpen] = useState(false);
+  const [roleActionOpen, setRoleActionOpen] = useState(false);
+  const [replicateModalOpen, setReplicateModalOpen] = useState(false);
+  const [replicateRoleName, setReplicateRoleName] = useState('');
+  const [replicatingRole, setReplicatingRole] = useState(false);
+  const [roleLinksData, setRoleLinksData] = useState({
+    loading: false,
+    role_profiles: [],
+    users: [],
+    documents: [],
+    reports: [],
+    pages: [],
+    workspaces: [],
+  });
+
+  useEffect(() => {
+    if (doctype !== 'Role' || isNew || !doc.name) return undefined;
+    let active = true;
+    setRoleLinksData((prev) => ({ ...prev, loading: true }));
+    Promise.all([
+      listDocs('Has Role', {
+        fields: ['parent', 'parenttype'],
+        filters: [['role', '=', doc.name]],
+        limit: 500,
+      }).catch(() => []),
+      getRolePermInfo(doc.name).catch(() => []),
+    ])
+      .then(([hasRoleRows, permDocs]) => {
+        if (!active) return;
+        const byType = { role_profiles: [], users: [], reports: [], pages: [], workspaces: [] };
+        (hasRoleRows || []).forEach((r) => {
+          if (!r?.parent) return;
+          if (r.parenttype === 'Role Profile' && !byType.role_profiles.includes(r.parent)) byType.role_profiles.push(r.parent);
+          else if (r.parenttype === 'User' && !byType.users.includes(r.parent)) byType.users.push(r.parent);
+          else if (r.parenttype === 'Report' && !byType.reports.includes(r.parent)) byType.reports.push(r.parent);
+          else if (r.parenttype === 'Page' && !byType.pages.includes(r.parent)) byType.pages.push(r.parent);
+          else if (r.parenttype === 'Workspace' && !byType.workspaces.includes(r.parent)) byType.workspaces.push(r.parent);
+        });
+        setRoleLinksData({
+          loading: false,
+          role_profiles: byType.role_profiles,
+          users: byType.users,
+          documents: permDocs || [],
+          reports: byType.reports,
+          pages: byType.pages,
+          workspaces: byType.workspaces,
+        });
+      })
+      .catch(() => {
+        if (active) setRoleLinksData((prev) => ({ ...prev, loading: false }));
+      });
+    return () => {
+      active = false;
+    };
+  }, [doctype, isNew, doc.name]);
+
+  const handleReplicateRoleSubmit = async (e) => {
+    e?.preventDefault();
+    const targetName = replicateRoleName.trim();
+    if (!targetName) return;
+    setReplicatingRole(true);
+    setError('');
+    try {
+      let createdName = targetName;
+      if (!isNew && doc.name) {
+        try {
+          await apiRequest('/api/method/frappe.core.doctype.role.role.replicate_role', {
+            method: 'POST',
+            body: { role: doc.name, new_role_name: targetName },
+          });
+        } catch {
+          const saved = await saveDoc(
+            'Role',
+            {
+              doctype: 'Role',
+              role_name: targetName,
+              home_page: doc.home_page || '',
+              restrict_to_domain: doc.restrict_to_domain || '',
+              disabled: Number(doc.disabled) ? 1 : 0,
+              is_custom: Number(doc.is_custom) ? 1 : 0,
+              desk_access: doc.desk_access === undefined ? 1 : Number(doc.desk_access),
+              two_factor_auth: Number(doc.two_factor_auth) ? 1 : 0,
+            },
+            { isNew: true }
+          );
+          createdName = saved?.name || targetName;
+        }
+      } else {
+        const saved = await saveDoc(
+          'Role',
+          {
+            doctype: 'Role',
+            role_name: targetName,
+            home_page: doc.home_page || '',
+            restrict_to_domain: doc.restrict_to_domain || '',
+            disabled: Number(doc.disabled) ? 1 : 0,
+            is_custom: Number(doc.is_custom) ? 1 : 0,
+            desk_access: doc.desk_access === undefined ? 1 : Number(doc.desk_access),
+            two_factor_auth: Number(doc.two_factor_auth) ? 1 : 0,
+          },
+          { isNew: true }
+        );
+        createdName = saved?.name || targetName;
+      }
+      setReplicateModalOpen(false);
+      navigate(`/doctype/Role/${encodeURIComponent(createdName)}`);
+    } catch (err) {
+      setError(err?.message || t('common.saveError'));
+    } finally {
+      setReplicatingRole(false);
+    }
+  };
 
   const loadForm = useCallback(async () => {
     setLoading(true);
@@ -2415,6 +2528,73 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               )}
 
+              {doctype === 'Role' && (
+                <>
+                  <div style={{ position: 'relative' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setRoleActionOpen(false);
+                        setRoleViewOpen((v) => !v);
+                      }}
+                    >
+                      <span>{translateErpLabel('View', i18n.language)}</span>
+                      <ChevronDown size={13} />
+                    </button>
+                    {roleViewOpen && (
+                      <div className="dlv-popover" style={{ minWidth: 215, right: 0, left: 'auto' }}>
+                        <button
+                          type="button"
+                          className="dlv-menu-row"
+                          onClick={() => {
+                            setRoleViewOpen(false);
+                            const rName = !isNew && doc.name ? doc.name : doc.role_name || '';
+                            navigate(
+                              rName
+                                ? `/page/permission-manager?role=${encodeURIComponent(rName)}`
+                                : '/page/permission-manager'
+                            );
+                          }}
+                        >
+                          <span>{translateErpLabel('Role Permissions Manager', i18n.language)}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <div style={{ position: 'relative' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setRoleViewOpen(false);
+                        setRoleActionOpen((v) => !v);
+                      }}
+                    >
+                      <span>{translateErpLabel('Action', i18n.language)}</span>
+                      <ChevronDown size={13} />
+                    </button>
+                    {roleActionOpen && (
+                      <div className="dlv-popover" style={{ minWidth: 165, right: 0, left: 'auto' }}>
+                        <button
+                          type="button"
+                          className="dlv-menu-row"
+                          onClick={() => {
+                            setRoleActionOpen(false);
+                            const defaultRand = `new-role-${Math.random().toString(36).slice(2, 12)}`;
+                            setReplicateRoleName(doc.name ? `${doc.name}-copy` : defaultRand);
+                            setReplicateModalOpen(true);
+                          }}
+                        >
+                          <span>{translateErpLabel('Replicate Role', i18n.language)}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              )}
+
               {!isSubmitted && !isCancelled && (
                 <button
                   type="button"
@@ -2949,6 +3129,95 @@ export default function DocFormPage({ isSingleMode = false }) {
               );
             }
 
+            if (currentTabObj?.isRoleInfoTab) {
+              const infoKey = currentTabObj.isRoleInfoTab;
+              return (
+                <div className="erp-card qtn-addr-card">
+                  <div className="qtn-addr-section">
+                    {isNew ? (
+                      <p className="role-info-empty-msg">{t('roleModule.saveFirstMsg')}</p>
+                    ) : roleLinksData.loading ? (
+                      <AkurenLoader size="sm" />
+                    ) : infoKey === 'documents' ? (
+                      roleLinksData.documents.length === 0 ? (
+                        <p className="role-info-empty-msg">{t('roleModule.noLinkedRecords')}</p>
+                      ) : (
+                        <div className="grid-import-table-wrap">
+                          <table className="grid-import-table">
+                            <thead>
+                              <tr>
+                                <th>{t('permManager.doctype')}</th>
+                                <th>{t('permManager.read')}</th>
+                                <th>{t('permManager.write')}</th>
+                                <th>{t('permManager.create')}</th>
+                                <th>{t('permManager.delete')}</th>
+                                <th>{t('permManager.submit')}</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {roleLinksData.documents.map((p, pIdx) => (
+                                <tr key={`${p.parent}-${pIdx}`}>
+                                  <td>
+                                    <button
+                                      type="button"
+                                      className="role-link-text-btn"
+                                      onClick={() =>
+                                        navigate(`/doctype/${encodeURIComponent(p.parent)}`)
+                                      }
+                                    >
+                                      {translateErpLabel(p.parent, i18n.language)}
+                                    </button>
+                                  </td>
+                                  <td>{p.read ? '✓' : '—'}</td>
+                                  <td>{p.write ? '✓' : '—'}</td>
+                                  <td>{p.create ? '✓' : '—'}</td>
+                                  <td>{p.delete ? '✓' : '—'}</td>
+                                  <td>{p.submit ? '✓' : '—'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )
+                    ) : (
+                      (() => {
+                        const list = roleLinksData[infoKey] || [];
+                        if (list.length === 0) {
+                          return <p className="role-info-empty-msg">{t('roleModule.noLinkedRecords')}</p>;
+                        }
+                        const linkTargetDt =
+                          infoKey === 'users'
+                            ? 'User'
+                            : infoKey === 'role_profiles'
+                            ? 'Role Profile'
+                            : infoKey === 'reports'
+                            ? 'Report'
+                            : infoKey === 'pages'
+                            ? 'Page'
+                            : 'Workspace';
+                        return (
+                          <div className="role-pill-grid">
+                            {list.map((item) => (
+                              <button
+                                key={item}
+                                type="button"
+                                className="role-pill-link"
+                                onClick={() =>
+                                  navigate(`/doctype/${encodeURIComponent(linkTargetDt)}/${encodeURIComponent(item)}`)
+                                }
+                              >
+                                {item}
+                              </button>
+                            ))}
+                          </div>
+                        );
+                      })()
+                    )}
+                  </div>
+                </div>
+              );
+            }
+
             if (currentTabObj?.isDividedCard) {
               return (
                 <div className="erp-card qtn-addr-card">
@@ -3017,6 +3286,30 @@ export default function DocFormPage({ isSingleMode = false }) {
                         <div className="items-col-stack" style={{ marginTop: section.leftFields?.length || section.rightFields?.length ? 12 : 0 }}>
                           {section.fullWidthFields.map((f) => renderDividedField(f))}
                         </div>
+                      )}
+                      {section.roleInfoKey && (
+                        isNew ? (
+                          <p className="role-info-empty-msg">{t('roleModule.saveFirstMsg')}</p>
+                        ) : roleLinksData.loading ? (
+                          <AkurenLoader size="sm" />
+                        ) : (roleLinksData[section.roleInfoKey] || []).length === 0 ? (
+                          <p className="role-info-empty-msg">{t('roleModule.noLinkedRecords')}</p>
+                        ) : (
+                          <div className="role-pill-grid">
+                            {(roleLinksData[section.roleInfoKey] || []).map((rp) => (
+                              <button
+                                key={rp}
+                                type="button"
+                                className="role-pill-link"
+                                onClick={() =>
+                                  navigate(`/doctype/${encodeURIComponent('Role Profile')}/${encodeURIComponent(rp)}`)
+                                }
+                              >
+                                {rp}
+                              </button>
+                            ))}
+                          </div>
+                        )
                       )}
                     </div>
                   ))}
@@ -3498,6 +3791,55 @@ export default function DocFormPage({ isSingleMode = false }) {
           setLinkModal((prev) => ({ ...prev, open: false }));
         }}
       />
+
+      {replicateModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => !replicatingRole && setReplicateModalOpen(false)}
+        >
+          <div className="qe-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <h3>{t('roleModule.replicateRoleTitle')}</h3>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => !replicatingRole && setReplicateModalOpen(false)}
+                aria-label={t('common.close')}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <form onSubmit={handleReplicateRoleSubmit}>
+              <div className="qe-body">
+                <div className="qe-field" style={{ marginBottom: 4 }}>
+                  <label className="qe-label">
+                    {t('roleModule.newRoleNameLabel')} <span className="qe-req">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    className="qe-input qe-input-highlight"
+                    value={replicateRoleName}
+                    onChange={(e) => setReplicateRoleName(e.target.value)}
+                    autoFocus
+                    required
+                  />
+                </div>
+              </div>
+              <div className="qe-footer" style={{ justifyContent: 'flex-end' }}>
+                <button
+                  type="submit"
+                  className="btn btn-primary btn-sm qe-save-btn"
+                  disabled={replicatingRole || !replicateRoleName.trim()}
+                >
+                  {replicatingRole ? t('common.saving') : t('roleModule.replicateBtn')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </AppShell>
   );
 }
