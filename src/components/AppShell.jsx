@@ -393,11 +393,16 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
       }
     }
 
+    const matchedMod = allowedList.find((mod) => {
+      const resolved = resolveModuleWithPermissions(mod, permissions);
+      return moduleContainsPath(resolved, p, currentUrl) || moduleContainsPath(mod, p, currentUrl);
+    });
+    if (matchedMod) return matchedMod.id;
+
     if ((p.startsWith('/reports') || p.startsWith('/desk/query-report')) && isAllowed('accounts')) return 'accounts';
     if ((p.startsWith('/parts') || p.startsWith('/stock') || p.startsWith('/warehouses')) && isAllowed('stock')) return 'stock';
 
-    const matchedMod = allowedList.find((mod) => moduleContainsPath(mod, p, currentUrl));
-    return matchedMod?.id || fallbackId;
+    return fallbackId;
   }, [activeModule, currentPathname, currentUrl, permittedModules, permissions]);
 
   const rawCurrentModuleObj = useMemo(

@@ -326,6 +326,7 @@
     "userPermissions": "User Permissions",
     "save": "Save",
     "nothingToShow": "Nothing to show",
+    "pleaseSetFilters": "Please set filters",
     "generatedJustNow": "This report was generated just now.",
     "noDataActionTitle": "No data to perform this action",
     "noDataActionSub": "Please adjust filters to include some data",

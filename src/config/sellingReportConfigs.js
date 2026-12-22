@@ -548,6 +548,33 @@ export const SELLING_REPORT_CONFIGS = {
       },
     ],
   },
+
+  'Permitted Documents For User': {
+    hasPrint: true,
+    hideActions: true,
+    filters: [
+      {
+        fieldname: 'user',
+        label: 'User',
+        fieldtype: 'Link',
+        options: 'User',
+        reqd: true,
+      },
+      {
+        fieldname: 'doctype',
+        label: 'DocType',
+        fieldtype: 'Link',
+        options: 'DocType',
+        reqd: true,
+      },
+      {
+        fieldname: 'show_permissions',
+        label: 'Show Permissions',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+    ],
+  },
 };
 
 export function getInitialSellingFilters(reportName, companyName = '') {

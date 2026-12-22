@@ -1633,7 +1633,8 @@ const ERP_TERM_TRANSLATIONS = {
   'Applicable For': { gu: 'લાગુ પડે છે', hi: 'के लिए लागू' },
   'Advanced Control': { gu: 'અદ્યતન નિયંત્રણ', hi: 'उन्नत नियंत्रण' },
   'Apply To All Document Types': { gu: 'તમામ દસ્તાવેજ પ્રકારો પર લાગુ કરો', hi: 'सभी दस्तावेज़ प्रकारों पर लागू करें' },
-  'Hide Descendants': { gu: 'પેટા-રેકોર્ડ છુપાવો', hi: 'वंशज छिपाएँ' }
+  'Hide Descendants': { gu: 'પેટા-રેકોર્ડ છુપાવો', hi: 'वंशज छिपाएँ' },
+  'Show Permissions': { gu: 'પરવાનગીઓ બતાવો', hi: 'अनुमतियाँ दिखाएँ' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

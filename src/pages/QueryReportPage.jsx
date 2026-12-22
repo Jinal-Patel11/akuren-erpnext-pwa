@@ -136,15 +136,17 @@ export default function QueryReportPage() {
   const [toDate, setToDate] = useState(getTodayIso());
   const [companyFilter, setCompanyFilter] = useState(company?.name || '');
   const [userFilter, setUserFilter] = useState(initialUser);
-  const [doctypeFilter, setDoctypeFilter] = useState(
-    initialDoctype || (reportName === 'Permitted Documents For User' ? 'Item' : '')
-  );
+  const [doctypeFilter, setDoctypeFilter] = useState(initialDoctype);
   const [analyticsReportFilter, setAnalyticsReportFilter] = useState('');
   const [top10Only, setTop10Only] = useState(false);
   const [inMinutes, setInMinutes] = useState(false);
-  const [sellingFilters, setSellingFilters] = useState(() =>
-    getInitialSellingFilters(reportName, company?.name || 'AKUREN MHE INDIA LLP') || {}
-  );
+  const [sellingFilters, setSellingFilters] = useState(() => {
+    const base = getInitialSellingFilters(reportName, company?.name || 'AKUREN MHE INDIA LLP');
+    if (!base) return {};
+    if (initialUser && Object.prototype.hasOwnProperty.call(base, 'user')) base.user = initialUser;
+    if (initialDoctype && Object.prototype.hasOwnProperty.call(base, 'doctype')) base.doctype = initialDoctype;
+    return base;
+  });
   const [colFilters, setColFilters] = useState({});
   const [extraCols, setExtraCols] = useState([]);
 
@@ -202,14 +204,18 @@ export default function QueryReportPage() {
     setActionsMenuOpen(false);
     setMoreMenuOpen(false);
     setInfoMsg('');
-    setUserFilter(searchParams.get('user') || '');
-    setDoctypeFilter(
-      searchParams.get('doctype') || (reportName === 'Permitted Documents For User' ? 'Item' : '')
-    );
+    const qUser = searchParams.get('user') || '';
+    const qDoctype = searchParams.get('doctype') || '';
+    setUserFilter(qUser);
+    setDoctypeFilter(qDoctype);
     const nextSelling = getInitialSellingFilters(
       reportName,
       companyNameRef.current || 'AKUREN MHE INDIA LLP'
     );
+    if (nextSelling) {
+      if (qUser && Object.prototype.hasOwnProperty.call(nextSelling, 'user')) nextSelling.user = qUser;
+      if (qDoctype && Object.prototype.hasOwnProperty.call(nextSelling, 'doctype')) nextSelling.doctype = qDoctype;
+    }
     setSellingFilters(nextSelling || {});
   }, [reportName, searchParams]);
 
@@ -250,7 +256,26 @@ export default function QueryReportPage() {
       .catch(() => {});
   }, [sellingCfg?.hasPrint]);
 
+  const missingRequiredFilters = useMemo(() => {
+    if (!sellingCfg?.filters) return false;
+    return sellingCfg.filters.some(
+      (f) => f.reqd && !String(sellingFilters[f.fieldname] ?? '').trim()
+    );
+  }, [sellingCfg, sellingFilters]);
+
   const execute = useCallback(async () => {
+    if (missingRequiredFilters) {
+      setColumns([]);
+      setRows([]);
+      setSummary([]);
+      setChartData(null);
+      setAddTotalRow(false);
+      setExecutionTime(null);
+      setGeneratedNote(false);
+      setError('');
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     setError('');
     try {
@@ -295,6 +320,7 @@ export default function QueryReportPage() {
     reportName,
     sellingCfg,
     sellingFilters,
+    missingRequiredFilters,
     isUserReport,
     isPreparedAnalytics,
     userFilter,
@@ -465,37 +491,39 @@ export default function QueryReportPage() {
                   </button>
                 )}
 
-                <div className="dlv-dropdown-wrap" ref={actionsRef}>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => {
-                      setMoreMenuOpen(false);
-                      setActionsMenuOpen((v) => !v);
-                    }}
-                  >
-                    <span>{t('queryReport.actions')}</span>
-                    <ChevronsUpDown size={13} />
-                  </button>
-                  {actionsMenuOpen && (
-                    <div className="dlv-popover qrp-menu-popover">
-                      <button
-                        type="button"
-                        className="dlv-menu-row"
-                        onClick={() => handleSetChartOrCard('chart')}
-                      >
-                        <span>{t('queryReport.setChart')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="dlv-menu-row"
-                        onClick={() => handleSetChartOrCard('card')}
-                      >
-                        <span>{t('queryReport.createCard')}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
+                {!sellingCfg.hideActions && (
+                  <div className="dlv-dropdown-wrap" ref={actionsRef}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setActionsMenuOpen((v) => !v);
+                      }}
+                    >
+                      <span>{t('queryReport.actions')}</span>
+                      <ChevronsUpDown size={13} />
+                    </button>
+                    {actionsMenuOpen && (
+                      <div className="dlv-popover qrp-menu-popover">
+                        <button
+                          type="button"
+                          className="dlv-menu-row"
+                          onClick={() => handleSetChartOrCard('chart')}
+                        >
+                          <span>{t('queryReport.setChart')}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="dlv-menu-row"
+                          onClick={() => handleSetChartOrCard('card')}
+                        >
+                          <span>{t('queryReport.createCard')}</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
 
                 <button
                   type="button"
@@ -705,7 +733,7 @@ export default function QueryReportPage() {
                     <div key={f.fieldname} className="qrp-filter-cell qrp-link-cell">
                       <input
                         type="text"
-                        className={`qrp-pill-input ${val ? 'bold-val' : ''}`}
+                        className={`qrp-pill-input ${val ? 'bold-val' : ''} ${f.reqd && !String(val).trim() ? 'qrp-reqd-empty' : ''}`}
                         placeholder={label}
                         value={val}
                         onChange={(e) =>
@@ -770,11 +798,13 @@ export default function QueryReportPage() {
               </div>
             )}
 
-            {/* Table or Empty "Nothing to show" */}
+            {/* Table or Empty "Please set filters" / "Nothing to show" */}
             {loading ? (
               <div style={{ padding: 28 }}>
                 <AkurenLoader size="md" label={t('queryReport.running', { name: translatedReportName })} />
               </div>
+            ) : missingRequiredFilters ? (
+              <div className="qrp-please-set-filters">{t('queryReport.pleaseSetFilters')}</div>
             ) : displayRows.length === 0 ? (
               <div className="qrp-empty-box">
                 <div className="qrp-empty-icon">
