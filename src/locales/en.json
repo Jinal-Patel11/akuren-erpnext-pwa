@@ -1126,5 +1126,13 @@
   "authorizationRuleModule": {
     "emptyTitle": "No Authorization Rule created",
     "emptySubtitle": "Requires approval for transactions above a limit."
+  },
+  "letterHeadModule": {
+    "footerPdfHelp": "Footer will display correctly only in PDF",
+    "scriptsHelpTitle": "Letter Head Scripts",
+    "scriptsHelpSub": "Header/Footer scripts can be used to add dynamic behaviours.",
+    "scriptsWkhtmlNote": "You can also access wkhtmltopdf variables (valid only in PDF print):",
+    "noPreviewHeader": "No header image or HTML configured yet.",
+    "emptyHtmlPreview": "No HTML content to preview."
   }
 }

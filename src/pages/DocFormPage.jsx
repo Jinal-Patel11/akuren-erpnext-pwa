@@ -7,6 +7,7 @@ import {
   ChevronDown,
   Image as ImageIcon,
   Info,
+  Link2,
   MessageSquare,
   Pencil,
   Plus,
@@ -803,6 +804,9 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [customGridCols, setCustomGridCols] = useState({});
   const [getItemsOpen, setGetItemsOpen] = useState(false);
   const [expandedCodeFields, setExpandedCodeFields] = useState({});
+  const [collapsedSections, setCollapsedSections] = useState({});
+  const [letterHeadPreviewOpen, setLetterHeadPreviewOpen] = useState(false);
+  const [codePreviewModal, setCodePreviewModal] = useState({ open: false, title: '', html: '' });
   const [openColorPickerField, setOpenColorPickerField] = useState('');
   const [inlineLinkState, setInlineLinkState] = useState({ fieldname: '', options: [] });
   const [roleViewOpen, setRoleViewOpen] = useState(false);
@@ -2215,12 +2219,95 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
+    if (field.fieldtype === 'Attach' || field.fieldtype === 'Attach Image') {
+      const fileUrl = String(value || '').trim();
+      const handleAttachFieldUpload = async (e) => {
+        const picked = e.target.files?.[0];
+        e.target.value = '';
+        if (!picked) return;
+        setSaving(true);
+        setError('');
+        try {
+          const uploaded = await uploadDocFile(
+            doctype,
+            doc.name || doc.letter_head_name || 'temp',
+            picked
+          );
+          const nextUrl = uploaded?.file_url || uploaded?.message?.file_url || '';
+          if (nextUrl) onChange(nextUrl);
+          if (!isNew && doc.name) {
+            getDocAttachments(doctype, doc.name).then(setAttachments).catch(() => {});
+          }
+        } catch (err) {
+          setError(err?.message || t('common.saveError'));
+        } finally {
+          setSaving(false);
+        }
+      };
+
+      return (
+        <div className="lh-attach-wrap">
+          {fileUrl ? (
+            <div className="lh-attach-pill">
+              <a
+                href={resolveFileUrl(fileUrl)}
+                target="_blank"
+                rel="noreferrer"
+                className="lh-attach-link"
+              >
+                <Link2 size={13} />
+                <span>{fileUrl}</span>
+              </a>
+              {!disabled && (
+                <button
+                  type="button"
+                  className="lh-attach-clear-btn"
+                  onClick={() => onChange('')}
+                >
+                  {translateErpLabel('Clear', i18n.language)}
+                </button>
+              )}
+            </div>
+          ) : (
+            <label className={`btn btn-secondary btn-sm lh-attach-btn ${disabled ? 'disabled' : ''}`}>
+              <span>{translateErpLabel('Attach', i18n.language)}</span>
+              {!disabled && (
+                <input
+                  type="file"
+                  accept={field.fieldtype === 'Attach Image' ? 'image/*' : '*/*'}
+                  style={{ display: 'none' }}
+                  onChange={handleAttachFieldUpload}
+                />
+              )}
+            </label>
+          )}
+        </div>
+      );
+    }
+
     if (field.isCodeEditor) {
       const codeStr = String(value ?? '');
       const lineCount = Math.max(1, codeStr.split('\n').length);
       const isExpanded = Boolean(expandedCodeFields[field.fieldname]);
       return (
         <div className="pr-code-editor-wrap">
+          {field.hasCodePreview && (
+            <div style={{ marginBottom: 6 }}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm pr-expand-btn"
+                onClick={() =>
+                  setCodePreviewModal({
+                    open: true,
+                    title: translateErpLabel(field.label || 'Preview', i18n.language),
+                    html: codeStr,
+                  })
+                }
+              >
+                {translateErpLabel('Preview', i18n.language)}
+              </button>
+            </div>
+          )}
           <div className={`pr-code-box ${isExpanded ? 'expanded' : ''}`}>
             <div className="pr-code-gutter" aria-hidden="true">
               {Array.from({ length: lineCount }, (_, idx) => (
@@ -2237,7 +2324,11 @@ export default function DocFormPage({ isSingleMode = false }) {
               onChange={(e) => onChange(e.target.value)}
             />
           </div>
-          {field.helperKey && <p className="items-field-help">{t(field.helperKey)}</p>}
+          {field.helperKey && (
+            <p className="items-field-help" style={{ marginTop: 6 }}>
+              {t(field.helperKey)}
+            </p>
+          )}
           <div style={{ marginTop: 8 }}>
             <button
               type="button"
@@ -2398,6 +2489,11 @@ export default function DocFormPage({ isSingleMode = false }) {
               </strong>
               {badge && <span className={`badge ${badge.className}`}>{t(badge.labelKey)}</span>}
               {!isSingle && isNew && <span className="badge badge-warning">{t('desk.notSaved')}</span>}
+              {doctype === 'Letter Head' && !isNew && (
+                <span className={`dlv-status-pill ${!Number(doc.disabled) ? 'enabled' : 'disabled'}`}>
+                  {!Number(doc.disabled) ? t('common.enabled') : t('common.disabled')}
+                </span>
+              )}
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -2585,6 +2681,16 @@ export default function DocFormPage({ isSingleMode = false }) {
                   }
                 >
                   <span>{t('userPermissionModule.viewPermittedDocuments')}</span>
+                </button>
+              )}
+
+              {doctype === 'Letter Head' && !isNew && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => setLetterHeadPreviewOpen(true)}
+                >
+                  <span>{translateErpLabel('Preview', i18n.language)}</span>
                 </button>
               )}
 
@@ -3296,16 +3402,50 @@ export default function DocFormPage({ isSingleMode = false }) {
             if (currentTabObj?.isDividedCard) {
               return (
                 <div className="erp-card qtn-addr-card">
-                  {(currentTabObj.sections || []).map((section, sIdx) => (
+                  {(currentTabObj.sections || []).map((section, sIdx) => {
+                    if (
+                      section.showSectionWhenValues &&
+                      !section.showSectionWhenValues.values.includes(
+                        String(doc[section.showSectionWhenValues.fieldname] ?? '')
+                      )
+                    ) {
+                      return null;
+                    }
+                    const secKey = `${doctype}:${section.label || sIdx}`;
+                    const isCollapsed = Boolean(section.collapsible && collapsedSections[secKey]);
+                    return (
                     <div key={`${section.label || 'sec'}-${sIdx}`} className="qtn-addr-section">
                       {section.label && (
-                        <h3 className="qtn-addr-title">
+                        <h3
+                          className="qtn-addr-title"
+                          style={section.collapsible ? { cursor: 'pointer', userSelect: 'none' } : undefined}
+                          onClick={
+                            section.collapsible
+                              ? () =>
+                                  setCollapsedSections((prev) => ({
+                                    ...prev,
+                                    [secKey]: !prev[secKey],
+                                  }))
+                              : undefined
+                          }
+                        >
                           {translateErpLabel(section.label, i18n.language)}
                           {section.collapsible && (
-                            <ChevronDown size={14} style={{ marginLeft: 4, verticalAlign: 'middle', opacity: 0.7 }} />
+                            <ChevronDown
+                              size={14}
+                              style={{
+                                marginLeft: 4,
+                                verticalAlign: 'middle',
+                                opacity: 0.7,
+                                transform: isCollapsed ? 'rotate(-90deg)' : 'none',
+                                transition: 'transform 0.15s ease',
+                              }}
+                            />
                           )}
                         </h3>
                       )}
+                      {!isCollapsed && (
+                        <>
                       {section.subtitleKey && (
                         <p className="items-section-sub">
                           {t(section.subtitleKey)}
@@ -3362,6 +3502,32 @@ export default function DocFormPage({ isSingleMode = false }) {
                           {section.fullWidthFields.map((f) => renderDividedField(f))}
                         </div>
                       )}
+                      {section.isLetterHeadScriptsHelp && (
+                        <div className="lh-scripts-help">
+                          <h4>{t('letterHeadModule.scriptsHelpTitle')}</h4>
+                          <p>{t('letterHeadModule.scriptsHelpSub')}</p>
+                          <pre className="lh-scripts-pre">{`// The following Header Script will add the current date to an element in 'Header HTML' with class 'header-content'
+var el = document.getElementsByClassName("header-content");
+if (el.length > 0) {
+    el[0].textContent += " " + new Date().toGMTString();
+}`}</pre>
+                          <p>{t('letterHeadModule.scriptsWkhtmlNote')}</p>
+                          <pre className="lh-scripts-pre">{`// Get Header and Footer wkhtmltopdf variables
+// Snippet and more variables: https://wkhtmltopdf.org/usage/wkhtmltopdf.txt
+var vars = {};
+var query_strings_from_url = document.location.search.substring(1).split('&');
+for (var query_string in query_strings_from_url) {
+    if (query_strings_from_url.hasOwnProperty(query_string)) {
+        var temp_var = query_strings_from_url[query_string].split('=', 2);
+        vars[temp_var[0]] = decodeURI(temp_var[1]);
+    }
+}
+var el = document.getElementsByClassName("header-content");
+if (el.length > 0 && vars["page"] == 1) {
+    el[0].textContent += " : " + vars["date"];
+}`}</pre>
+                        </div>
+                      )}
                       {section.roleInfoKey && (
                         isNew ? (
                           <p className="role-info-empty-msg">{t('roleModule.saveFirstMsg')}</p>
@@ -3386,8 +3552,11 @@ export default function DocFormPage({ isSingleMode = false }) {
                           </div>
                         )
                       )}
+                        </>
+                      )}
                     </div>
-                  ))}
+                  );
+                  })}
                 </div>
               );
             }
@@ -3912,6 +4081,119 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+      {letterHeadPreviewOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setLetterHeadPreviewOpen(false)}
+        >
+          <div className="qe-modal lh-preview-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <h3>{translateErpLabel('Preview', i18n.language)}</h3>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => setLetterHeadPreviewOpen(false)}
+                aria-label={t('common.close')}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <div className="qe-body">
+              <div className="lh-preview-canvas">
+                {doc.source === 'Image' && doc.image ? (
+                  <div
+                    style={{
+                      textAlign: String(doc.align || 'Left').toLowerCase(),
+                      marginBottom: doc.footer || doc.footer_image ? 24 : 0,
+                    }}
+                  >
+                    <img
+                      src={resolveFileUrl(doc.image)}
+                      alt={doc.letter_head_name || doc.name || 'Letter Head'}
+                      style={{
+                        maxWidth: '100%',
+                        height: Number(doc.image_height) > 0 ? `${Number(doc.image_height)}px` : 'auto',
+                        width: Number(doc.image_width) > 0 ? `${Number(doc.image_width)}px` : undefined,
+                      }}
+                    />
+                  </div>
+                ) : doc.source === 'HTML' && doc.content ? (
+                  <div
+                    className="lh-preview-html"
+                    dangerouslySetInnerHTML={{ __html: doc.content }}
+                  />
+                ) : (
+                  <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 24 }}>
+                    {t('letterHeadModule.noPreviewHeader')}
+                  </div>
+                )}
+
+                {doc.footer_source === 'Image' && doc.footer_image ? (
+                  <div style={{ textAlign: String(doc.footer_align || 'Left').toLowerCase(), marginTop: 20 }}>
+                    <img
+                      src={resolveFileUrl(doc.footer_image)}
+                      alt="Footer"
+                      style={{
+                        maxWidth: '100%',
+                        height:
+                          Number(doc.footer_image_height) > 0
+                            ? `${Number(doc.footer_image_height)}px`
+                            : 'auto',
+                        width:
+                          Number(doc.footer_image_width) > 0
+                            ? `${Number(doc.footer_image_width)}px`
+                            : undefined,
+                      }}
+                    />
+                  </div>
+                ) : doc.footer_source === 'HTML' && doc.footer ? (
+                  <div
+                    className="lh-preview-html"
+                    style={{ marginTop: 20 }}
+                    dangerouslySetInnerHTML={{ __html: doc.footer }}
+                  />
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {codePreviewModal.open && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setCodePreviewModal({ open: false, title: '', html: '' })}
+        >
+          <div className="qe-modal lh-preview-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <h3>{codePreviewModal.title}</h3>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => setCodePreviewModal({ open: false, title: '', html: '' })}
+                aria-label={t('common.close')}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <div className="qe-body">
+              <div className="lh-preview-canvas">
+                {codePreviewModal.html ? (
+                  <div dangerouslySetInnerHTML={{ __html: codePreviewModal.html }} />
+                ) : (
+                  <div style={{ color: 'var(--text-muted)', textAlign: 'center', padding: 20 }}>
+                    {t('letterHeadModule.emptyHtmlPreview')}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       )}

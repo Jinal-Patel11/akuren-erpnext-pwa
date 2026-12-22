@@ -15,6 +15,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Role',
   'User Permission',
   'Authorization Rule',
+  'Letter Head',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -174,6 +175,20 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       hide_descendants: 0,
     };
   }
+  if (doctype === 'Letter Head') {
+    return {
+      source: 'Image',
+      footer_source: 'HTML',
+      align: 'Left',
+      footer_align: 'Left',
+      disabled: 0,
+      is_default: 0,
+      image_height: 0,
+      image_width: 0,
+      footer_image_height: 0,
+      footer_image_width: 0,
+    };
+  }
   return {};
 }
 
@@ -210,6 +225,8 @@ function buildSection(metaMap, cfg, metaFields = []) {
     bannerKey: cfg.bannerKey || '',
     collapsible: Boolean(cfg.collapsible),
     twoColLayout: Boolean(cfg.twoColLayout),
+    showSectionWhenValues: cfg.showSectionWhenValues || null,
+    isLetterHeadScriptsHelp: Boolean(cfg.isLetterHeadScriptsHelp),
     roleInfoKey: cfg.roleInfoKey || '',
     isDividedColumns: true,
     leftFields,
@@ -1599,6 +1616,146 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 label: 'Approving User (above authorized value)',
                 fieldtype: 'Link',
                 options: 'User',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Letter Head') {
+    if (isNew) {
+      return [
+        {
+          label: 'Details',
+          isDividedCard: true,
+          sections: [
+            buildSection(metaMap, {
+              twoColLayout: true,
+              left: [
+                { fieldname: 'letter_head_name', label: 'Letter Head Name', fieldtype: 'Data', reqd: 1 },
+              ],
+            }, metaFields),
+          ],
+        },
+      ];
+    }
+
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              {
+                fieldname: 'source',
+                label: 'Letter Head Based On',
+                fieldtype: 'Select',
+                options: 'Image\nHTML',
+              },
+              {
+                fieldname: 'footer_source',
+                label: 'Footer Based On',
+                fieldtype: 'Select',
+                options: 'HTML\nImage',
+              },
+            ],
+            right: [
+              { fieldname: 'disabled', label: 'Disabled', fieldtype: 'Check' },
+              { fieldname: 'is_default', label: 'Default Letter Head', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Letter Head Image',
+            twoColLayout: true,
+            showSectionWhenValues: { fieldname: 'source', values: ['Image'] },
+            left: [
+              { fieldname: 'image', label: 'Image', fieldtype: 'Attach Image' },
+              { fieldname: 'image_height', label: 'Image Height (px)', fieldtype: 'Float' },
+              { fieldname: 'image_width', label: 'Image Width (px)', fieldtype: 'Float' },
+              {
+                fieldname: 'align',
+                label: 'Align',
+                fieldtype: 'Select',
+                options: 'Left\nCenter\nRight',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Header',
+            showSectionWhenValues: { fieldname: 'source', values: ['HTML'] },
+            full: [
+              {
+                fieldname: 'content',
+                label: 'Header HTML',
+                fieldtype: 'Code',
+                isCodeEditor: true,
+                hasCodePreview: true,
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Footer',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'footer_image',
+                label: 'Footer Image',
+                fieldtype: 'Attach Image',
+                showWhenValues: { fieldname: 'footer_source', values: ['Image'] },
+              },
+              {
+                fieldname: 'footer_image_height',
+                label: 'Image Height (px)',
+                fieldtype: 'Float',
+                showWhenValues: { fieldname: 'footer_source', values: ['Image'] },
+              },
+              {
+                fieldname: 'footer_image_width',
+                label: 'Image Width (px)',
+                fieldtype: 'Float',
+                showWhenValues: { fieldname: 'footer_source', values: ['Image'] },
+              },
+              {
+                fieldname: 'footer_align',
+                label: 'Align',
+                fieldtype: 'Select',
+                options: 'Left\nCenter\nRight',
+                showWhenValues: { fieldname: 'footer_source', values: ['Image'] },
+              },
+            ],
+            full: [
+              {
+                fieldname: 'footer',
+                label: 'Footer HTML',
+                fieldtype: 'Code',
+                isCodeEditor: true,
+                hasCodePreview: true,
+                helperKey: 'letterHeadModule.footerPdfHelp',
+                showWhenValues: { fieldname: 'footer_source', values: ['HTML'] },
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Scripts',
+            collapsible: true,
+            isLetterHeadScriptsHelp: true,
+            full: [
+              {
+                fieldname: 'header_script',
+                label: 'Header Script',
+                fieldtype: 'Code',
+                isCodeEditor: true,
+                showWhenValues: { fieldname: 'source', values: ['HTML'] },
+              },
+              {
+                fieldname: 'footer_script',
+                label: 'Footer Script',
+                fieldtype: 'Code',
+                isCodeEditor: true,
+                showWhenValues: { fieldname: 'footer_source', values: ['HTML'] },
               },
             ],
           }, metaFields),

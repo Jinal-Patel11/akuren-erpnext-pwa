@@ -273,7 +273,7 @@ export default function DocListPage() {
   const defaultSortField =
     doctype === 'Item'
       ? 'item_name'
-      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule'].includes(doctype)
+      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule', 'Letter Head'].includes(doctype)
       ? 'creation'
       : meta?.sort_field && meta.sort_field !== 'idx'
       ? meta.sort_field
@@ -283,7 +283,7 @@ export default function DocListPage() {
   const defaultSortOrder =
     doctype === 'Item'
       ? 'asc'
-      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule'].includes(doctype)
+      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule', 'Letter Head'].includes(doctype)
       ? 'desc'
       : meta?.sort_field && meta.sort_field !== 'idx'
       ? (meta.sort_order || 'desc').toLowerCase()
@@ -537,6 +537,7 @@ export default function DocListPage() {
   const isRoleDocType = doctype === 'Role';
   const isUserPermissionDocType = doctype === 'User Permission';
   const isAuthorizationRuleDocType = doctype === 'Authorization Rule';
+  const isLetterHeadDocType = doctype === 'Letter Head';
   const hasInlineMetaHeader =
     isCustomerDocType ||
     isItemDocType ||
@@ -551,7 +552,8 @@ export default function DocListPage() {
     isHolidayListDocType ||
     isRoleDocType ||
     isUserPermissionDocType ||
-    isAuthorizationRuleDocType;
+    isAuthorizationRuleDocType ||
+    isLetterHeadDocType;
 
   const handleToggleLike = async (e, row) => {
     e.stopPropagation();
@@ -1103,6 +1105,8 @@ export default function DocListPage() {
                 ? ['name', 'user', 'allow', 'for_value', 'is_default']
                 : isAuthorizationRuleDocType
                 ? ['name', 'transaction', 'based_on', 'master_name', 'company', 'system_role', 'value']
+                : isLetterHeadDocType
+                ? ['name', 'disabled', 'letter_head_name', 'is_default']
                 : fields.filter((f) => !['_comments', '_liked_by'].includes(f))
             }
             onOpenDoc={(docId) =>
@@ -2816,6 +2820,144 @@ export default function DocListPage() {
                       <td className="dlv-muted-cell">{row.master_name || ''}</td>
                       <td className="dlv-muted-cell">{row.company || ''}</td>
                       <td className="dlv-muted-cell">{row.system_role || ''}</td>
+                      <td className="dlv-meta-cell" onClick={(e) => e.stopPropagation()}>
+                        <div className="dlv-meta-row-inner">
+                          {ageText && <span className="dlv-age-text">{ageText}</span>}
+                          {!listSettings?.disable_comment_count && (
+                            <span className="dlv-comment-count">
+                              <MessageSquare size={12} />
+                              <span>{commentsArr.length}</span>
+                            </span>
+                          )}
+                          <span className="dlv-dot-sep">·</span>
+                          <button
+                            type="button"
+                            className={`dlv-heart-btn ${isLiked ? 'liked' : ''}`}
+                            onClick={(e) => handleToggleLike(e, row)}
+                            aria-label="Like"
+                          >
+                            <Heart size={14} fill={isLiked ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : isLetterHeadDocType ? (
+          <div
+            className="erp-card frappe-table-scroll"
+            style={{ padding: 0, opacity: loading ? 0.65 : 1, transition: 'opacity 0.15s ease' }}
+          >
+            <table className="frappe-list-table dlv-customer-table">
+              <thead>
+                {prefs.lists.allowBulkActions && selectedNames.length > 0 ? (
+                  <tr className="dlv-selection-thead-row">
+                    <th colSpan={99}>
+                      <ListSelectionBar
+                        count={selectedNames.length}
+                        onClear={() => setSelectedNames([])}
+                      />
+                    </th>
+                  </tr>
+                ) : (
+                  <tr>
+                    {prefs.lists.allowBulkActions && (
+                      <th style={{ width: 38 }}>
+                        <input
+                          type="checkbox"
+                          checked={docs.length > 0 && selectedNames.length === docs.length}
+                          onChange={(e) =>
+                            setSelectedNames(e.target.checked ? docs.map((d) => d.name) : [])
+                          }
+                        />
+                      </th>
+                    )}
+                    <th>{translateErpLabel('ID', i18n.language)}</th>
+                    <th>{translateErpLabel('Status', i18n.language)}</th>
+                    <th>{translateErpLabel('Letter Head Name', i18n.language)}</th>
+                    <th>{translateErpLabel('Disabled', i18n.language)}</th>
+                    <th>{translateErpLabel('Default Letter Head', i18n.language)}</th>
+                    <th className="dlv-meta-col-head">
+                      <div className="dlv-meta-header-inner">
+                        {!listSettings?.disable_count && (
+                          <span>
+                            {docs.length} {t('listTools.ofCount')} {totalCount ?? docs.length}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className={`dlv-heart-btn ${likedOnly ? 'liked' : ''}`}
+                          onClick={() => setLikedOnly((v) => !v)}
+                          title={t('listTools.likedItemsFilter')}
+                        >
+                          <Heart size={14} fill={likedOnly ? 'currentColor' : 'none'} />
+                        </button>
+                      </div>
+                    </th>
+                  </tr>
+                )}
+              </thead>
+              <tbody>
+                {docs.map((row) => {
+                  const isEnabled = !Number(row.disabled);
+                  const likedBy = parseJsonArray(row._liked_by);
+                  const commentsArr = parseJsonArray(row._comments);
+                  const isLiked = Boolean(currentUserEmail && likedBy.includes(currentUserEmail));
+                  const ageText = formatRelativeAge(row.creation || row.modified);
+
+                  return (
+                    <tr
+                      key={row.name}
+                      onClick={() =>
+                        navigate(
+                          `/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(row.name)}`
+                        )
+                      }
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {prefs.lists.allowBulkActions && (
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            checked={selectedNames.includes(row.name)}
+                            onChange={() => toggleSelect(row.name)}
+                          />
+                        </td>
+                      )}
+                      <td className="dlv-cust-name-cell">
+                        <strong className="dlv-ellipsis">{row.name}</strong>
+                      </td>
+                      <td>
+                        <span className={`dlv-status-pill ${isEnabled ? 'enabled' : 'disabled'}`}>
+                          {isEnabled ? t('common.enabled') : t('common.disabled')}
+                        </span>
+                      </td>
+                      <td className="dlv-muted-cell">{row.letter_head_name || row.name || ''}</td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          className="dlv-cell-check"
+                          checked={Boolean(Number(row.disabled))}
+                          readOnly
+                          tabIndex={-1}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => {}}
+                        />
+                      </td>
+                      <td>
+                        <input
+                          type="checkbox"
+                          className="dlv-cell-check"
+                          checked={Boolean(Number(row.is_default))}
+                          readOnly
+                          tabIndex={-1}
+                          onClick={(e) => e.stopPropagation()}
+                          onChange={() => {}}
+                        />
+                      </td>
                       <td className="dlv-meta-cell" onClick={(e) => e.stopPropagation()}>
                         <div className="dlv-meta-row-inner">
                           {ageText && <span className="dlv-age-text">{ageText}</span>}

@@ -488,7 +488,7 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
-    if (['Territory', 'Sales Person', 'Customer Group', 'Company', 'Branch', 'Designation', 'Role'].includes(doctype)) {
+    if (['Territory', 'Sales Person', 'Customer Group', 'Company', 'Branch', 'Designation', 'Role', 'Letter Head'].includes(doctype)) {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
     if (doctype === 'Department') {
@@ -742,6 +742,26 @@ export default function ListFilterBar({
         {
           fieldname: 'system_role',
           label: translateErpLabel('Applicable To (Role)', i18n.language),
+          translated: true,
+        },
+      ];
+    }
+
+    if (doctype === 'Letter Head') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        {
+          fieldname: 'letter_head_name',
+          label: translateErpLabel('Letter Head Name', i18n.language),
+          translated: true,
+        },
+        { fieldname: 'disabled', label: translateErpLabel('Disabled', i18n.language), translated: true },
+        {
+          fieldname: 'is_default',
+          label: translateErpLabel('Default Letter Head', i18n.language),
           translated: true,
         },
       ];

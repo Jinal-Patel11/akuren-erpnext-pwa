@@ -1648,7 +1648,30 @@ const ERP_TERM_TRANSLATIONS = {
   'Customerwise Discount': { gu: 'ગ્રાહક મુજબ ડિસ્કાઉન્ટ', hi: 'ग्राहकवार छूट' },
   'Itemwise Discount': { gu: 'આઇટમ મુજબ ડિસ્કાઉન્ટ', hi: 'आइटमवार छूट' },
   'Item Group wise Discount': { gu: 'આઇટમ જૂથ મુજબ ડિસ્કાઉન્ટ', hi: 'आइटम समूहवार छूट' },
-  'Not Applicable': { gu: 'લાગુ પડતું નથી', hi: 'लागू नहीं' }
+  'Not Applicable': { gu: 'લાગુ પડતું નથી', hi: 'लागू नहीं' },
+  'Letter Head Name': { gu: 'લેટર હેડનું નામ', hi: 'लेटर हेड का नाम' },
+  'Default Letter Head': { gu: 'ડિફોલ્ટ લેટર હેડ', hi: 'डिफ़ॉल्ट लेटर हेड' },
+  'Letter Head Based On': { gu: 'લેટર હેડ આધારિત', hi: 'लेटर हेड आधारित' },
+  'Footer Based On': { gu: 'ફૂટર આધારિત', hi: 'फ़ुटर आधारित' },
+  'Letter Head Image': { gu: 'લેટર હેડ છબી', hi: 'लेटर हेड छवि' },
+  'Image': { gu: 'છબી', hi: 'छवि' },
+  'Image Height (px)': { gu: 'છબીની ઊંચાઈ (px)', hi: 'छवि की ऊँचाई (px)' },
+  'Image Width (px)': { gu: 'છબીની પહોળાઈ (px)', hi: 'छवि की चौड़ाई (px)' },
+  'Align': { gu: 'અલાઇન', hi: 'अलाइन' },
+  'Left': { gu: 'ડાબે', hi: 'बाएँ' },
+  'Center': { gu: 'મધ્યમાં', hi: 'केंद्र' },
+  'Right': { gu: 'જમણે', hi: 'दाएँ' },
+  'HTML': { gu: 'HTML', hi: 'HTML' },
+  'Header': { gu: 'હેડર', hi: 'हेडर' },
+  'Header HTML': { gu: 'હેડર HTML', hi: 'हेडर HTML' },
+  'Header Script': { gu: 'હેડર સ્ક્રિપ્ટ', hi: 'हेडर स्क्रिप्ट' },
+  'Footer': { gu: 'ફૂટર', hi: 'फ़ुटर' },
+  'Footer Image': { gu: 'ફૂટર છબી', hi: 'फ़ुटर छवि' },
+  'Footer HTML': { gu: 'ફૂટર HTML', hi: 'फ़ुटर HTML' },
+  'Footer Script': { gu: 'ફૂટર સ્ક્રિપ્ટ', hi: 'फ़ुटर स्क्रिप्ट' },
+  'Scripts': { gu: 'સ્ક્રિપ્ટ્સ', hi: 'स्क्रिप्ट्स' },
+  'Preview': { gu: 'પૂર્વાવલોકન', hi: 'पूर्वावलोकन' },
+  'Clear': { gu: 'સાફ કરો', hi: 'साफ़ करें' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

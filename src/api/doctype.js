@@ -157,6 +157,11 @@ export function pickListFields(meta) {
     arPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Letter Head') {
+    const lhPreferred = ['letter_head_name', 'disabled', 'is_default', 'source', 'footer_source'];
+    lhPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

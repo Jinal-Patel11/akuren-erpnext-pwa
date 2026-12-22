@@ -1126,5 +1126,13 @@
   "authorizationRuleModule": {
     "emptyTitle": "કોઈ ઓથોરાઇઝેશન નિયમ બનાવેલ નથી",
     "emptySubtitle": "મર્યાદાથી વધુના વ્યવહારો માટે મંજૂરી જરૂરી છે."
+  },
+  "letterHeadModule": {
+    "footerPdfHelp": "ફૂટર ફક્ત PDF માં જ યોગ્ય રીતે દેખાશે",
+    "scriptsHelpTitle": "લેટર હેડ સ્ક્રિપ્ટ્સ",
+    "scriptsHelpSub": "ડાયનેમિક બિહેવિયર ઉમેરવા માટે હેડર/ફૂટર સ્ક્રિપ્ટ્સનો ઉપયોગ કરી શકાય છે.",
+    "scriptsWkhtmlNote": "તમે wkhtmltopdf વેરિયેબલ્સ પણ એક્સેસ કરી શકો છો (ફક્ત PDF પ્રિન્ટમાં માન્ય):",
+    "noPreviewHeader": "હજી સુધી કોઈ હેડર છબી કે HTML સેટ કરેલ નથી.",
+    "emptyHtmlPreview": "પૂર્વાવલોકન માટે કોઈ HTML સામગ્રી નથી."
   }
 }

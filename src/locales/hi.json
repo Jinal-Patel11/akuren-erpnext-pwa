@@ -1126,5 +1126,13 @@
   "authorizationRuleModule": {
     "emptyTitle": "कोई प्राधिकरण नियम नहीं बनाया गया",
     "emptySubtitle": "सीमा से अधिक के लेन-देन के लिए स्वीकृति आवश्यक है।"
+  },
+  "letterHeadModule": {
+    "footerPdfHelp": "फ़ुटर केवल PDF में ही सही ढंग से दिखाई देगा",
+    "scriptsHelpTitle": "लेटर हेड स्क्रिप्ट्स",
+    "scriptsHelpSub": "डायनामिक व्यवहार जोड़ने के लिए हेडर/फ़ुटर स्क्रिप्ट्स का उपयोग किया जा सकता है।",
+    "scriptsWkhtmlNote": "आप wkhtmltopdf वेरिएबल्स भी एक्सेस कर सकते हैं (केवल PDF प्रिंट में मान्य):",
+    "noPreviewHeader": "अभी तक कोई हेडर इमेज या HTML सेट नहीं है।",
+    "emptyHtmlPreview": "पूर्वावलोकन के लिए कोई HTML सामग्री नहीं है।"
   }
 }
