@@ -167,6 +167,19 @@ export function pickListFields(meta) {
     pfPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Email Account') {
+    const eaPreferred = [
+      'email_id',
+      'domain',
+      'default_outgoing',
+      'default_incoming',
+      'enable_incoming',
+      'enable_outgoing',
+      'append_to',
+    ];
+    eaPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

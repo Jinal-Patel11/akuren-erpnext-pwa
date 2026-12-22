@@ -6,6 +6,8 @@ import {
   Check,
   ChevronDown,
   ExternalLink,
+  Eye,
+  EyeOff,
   Image as ImageIcon,
   Info,
   Link2,
@@ -806,6 +808,7 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [customGridCols, setCustomGridCols] = useState({});
   const [getItemsOpen, setGetItemsOpen] = useState(false);
   const [expandedCodeFields, setExpandedCodeFields] = useState({});
+  const [revealedPasswords, setRevealedPasswords] = useState({});
   const [collapsedSections, setCollapsedSections] = useState({});
   const [letterHeadPreviewOpen, setLetterHeadPreviewOpen] = useState(false);
   const [codePreviewModal, setCodePreviewModal] = useState({ open: false, title: '', html: '' });
@@ -960,7 +963,7 @@ export default function DocFormPage({ isSingleMode = false }) {
               initial[k] = v;
             }
           });
-          if (['Pricing Rule', 'POS Profile', 'Department', 'Authorization Rule'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
+          if (['Pricing Rule', 'POS Profile', 'Department', 'Authorization Rule', 'Email Account'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
             initial.company = defaultCompanyRef.current;
           }
         }
@@ -2304,6 +2307,36 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
+    if (field.fieldtype === 'Password') {
+      const shown = Boolean(revealedPasswords[field.fieldname]);
+      return (
+        <div className="ea-password-wrap">
+          <input
+            type={shown ? 'text' : 'password'}
+            className="form-input"
+            style={{ paddingRight: 36 }}
+            value={value ?? ''}
+            disabled={disabled}
+            onChange={(e) => onChange(e.target.value)}
+            autoComplete="new-password"
+          />
+          <button
+            type="button"
+            className="ea-password-eye"
+            onClick={() =>
+              setRevealedPasswords((prev) => ({
+                ...prev,
+                [field.fieldname]: !prev[field.fieldname],
+              }))
+            }
+            aria-label={shown ? 'Hide password' : 'Show password'}
+          >
+            {shown ? <EyeOff size={15} /> : <Eye size={15} />}
+          </button>
+        </div>
+      );
+    }
+
     if (field.fieldtype === 'Attach' || field.fieldtype === 'Attach Image') {
       const fileUrl = String(value || '').trim();
       const handleAttachFieldUpload = async (e) => {
@@ -3366,6 +3399,12 @@ export default function DocFormPage({ isSingleMode = false }) {
               if (field.showWhenUncheckedField && Number(doc[field.showWhenUncheckedField])) {
                 return null;
               }
+              if (field.showWhenCheckedField && !Number(doc[field.showWhenCheckedField])) {
+                return null;
+              }
+              if (field.hideWhenCheckedField && Number(doc[field.hideWhenCheckedField])) {
+                return null;
+              }
               if (
                 field.showWhenValues &&
                 !field.showWhenValues.values.includes(String(doc[field.showWhenValues.fieldname] ?? ''))
@@ -3627,6 +3666,12 @@ export default function DocFormPage({ isSingleMode = false }) {
                       !section.showSectionWhenValues.values.includes(
                         String(doc[section.showSectionWhenValues.fieldname] ?? '')
                       )
+                    ) {
+                      return null;
+                    }
+                    if (
+                      section.showSectionWhenCheckedField &&
+                      !Number(doc[section.showSectionWhenCheckedField])
                     ) {
                       return null;
                     }

@@ -503,6 +503,18 @@ export default function ListFilterBar({
         return fromMeta ? { ...fromMeta, ...fallback } : fallback;
       });
     }
+    if (doctype === 'Email Account') {
+      const eaOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'domain', label: 'Domain', fieldtype: 'Link', options: 'Email Domain' },
+        { fieldname: 'append_to', label: 'Append To', fieldtype: 'Link', options: 'DocType' },
+      ];
+      return eaOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fromMeta, ...fallback } : fallback;
+      });
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -788,6 +800,17 @@ export default function ListFilterBar({
         { fieldname: 'doc_type', label: translateErpLabel('DocType', i18n.language), translated: true },
         { fieldname: 'report', label: translateErpLabel('Report', i18n.language), translated: true },
         { fieldname: 'standard', label: translateErpLabel('Standard', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Email Account') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'email_id', label: translateErpLabel('Email Address', i18n.language), translated: true },
+        { fieldname: 'domain', label: translateErpLabel('Domain', i18n.language), translated: true },
       ];
     }
 

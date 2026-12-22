@@ -8572,3 +8572,30 @@ textarea {
     margin-left: var(--rail-width);
   }
 }
+
+.ea-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.ea-password-eye {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.ea-password-eye:hover {
+  color: var(--text-primary);
+}

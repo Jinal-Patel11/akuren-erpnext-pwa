@@ -17,6 +17,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Authorization Rule',
   'Letter Head',
   'Print Settings',
+  'Email Account',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -213,6 +214,19 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       font_size: 0,
     };
   }
+  if (doctype === 'Email Account') {
+    return {
+      auth_method: 'Basic',
+      enable_incoming: 0,
+      enable_outgoing: 0,
+      use_different_email_id: 0,
+      awaiting_password: 0,
+      ascii_encode_password: 0,
+      email_sync_option: 'UNSEEN',
+      initial_sync_count: '100',
+      send_unsubscribe_link: 1,
+    };
+  }
   return {};
 }
 
@@ -250,6 +264,7 @@ function buildSection(metaMap, cfg, metaFields = []) {
     collapsible: Boolean(cfg.collapsible),
     twoColLayout: Boolean(cfg.twoColLayout),
     showSectionWhenValues: cfg.showSectionWhenValues || null,
+    showSectionWhenCheckedField: cfg.showSectionWhenCheckedField || '',
     isLetterHeadScriptsHelp: Boolean(cfg.isLetterHeadScriptsHelp),
     isPrintStylePreview: Boolean(cfg.isPrintStylePreview),
     roleInfoKey: cfg.roleInfoKey || '',
@@ -1915,6 +1930,141 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 fieldtype: 'Float',
                 helperKey: 'printSettingsModule.fontSizeHelp',
               },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Email Account') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Account',
+            left: [
+              { fieldname: 'email_id', label: 'Email Address', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+              {
+                fieldname: 'email_account_name',
+                label: 'Email Account Name',
+                fieldtype: 'Data',
+                helperKey: 'emailAccountModule.accountNameHelp',
+              },
+              { fieldname: 'enable_incoming', label: 'Enable Incoming', fieldtype: 'Check' },
+              { fieldname: 'enable_outgoing', label: 'Enable Outgoing', fieldtype: 'Check' },
+            ],
+            right: [
+              {
+                fieldname: 'service',
+                label: 'Service',
+                fieldtype: 'Select',
+                options: '\nFrappe Mail\nGMail\nSendgrid\nSparkPost\nYahoo Mail\nOutlook.com\nYandex.Mail',
+              },
+              { fieldname: 'domain', label: 'Domain', fieldtype: 'Link', options: 'Email Domain' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Authentication',
+            left: [
+              {
+                fieldname: 'auth_method',
+                label: 'Method',
+                fieldtype: 'Select',
+                options: 'Basic\nOAuth',
+              },
+              {
+                fieldname: 'password',
+                label: 'Password',
+                fieldtype: 'Password',
+                showWhenValues: { fieldname: 'auth_method', values: ['Basic', ''] },
+                hideWhenCheckedField: 'awaiting_password',
+              },
+              {
+                fieldname: 'awaiting_password',
+                label: 'Awaiting password',
+                fieldtype: 'Check',
+                showWhenValues: { fieldname: 'auth_method', values: ['Basic', ''] },
+              },
+              {
+                fieldname: 'ascii_encode_password',
+                label: 'Use ASCII encoding for password',
+                fieldtype: 'Check',
+                showWhenValues: { fieldname: 'auth_method', values: ['Basic', ''] },
+              },
+              {
+                fieldname: 'connected_app',
+                label: 'Connected App',
+                fieldtype: 'Link',
+                options: 'Connected App',
+                showWhenValues: { fieldname: 'auth_method', values: ['OAuth'] },
+              },
+            ],
+            right: [
+              { fieldname: 'use_different_email_id', label: 'Use different Email ID', fieldtype: 'Check' },
+              {
+                fieldname: 'login_id',
+                label: 'Email ID',
+                fieldtype: 'Data',
+                showWhenCheckedField: 'use_different_email_id',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Incoming (POP/IMAP) Settings',
+            showSectionWhenCheckedField: 'enable_incoming',
+            left: [
+              { fieldname: 'use_imap', label: 'Use IMAP', fieldtype: 'Check' },
+              { fieldname: 'email_server', label: 'Email Server', fieldtype: 'Data' },
+              { fieldname: 'use_ssl', label: 'Use SSL', fieldtype: 'Check' },
+              { fieldname: 'attachment_limit', label: 'Attachment Limit (MB)', fieldtype: 'Int' },
+              { fieldname: 'use_starttls', label: 'Use STARTTLS', fieldtype: 'Check' },
+            ],
+            right: [
+              {
+                fieldname: 'email_sync_option',
+                label: 'Email Sync Option',
+                fieldtype: 'Select',
+                options: 'ALL\nUNSEEN',
+              },
+              {
+                fieldname: 'initial_sync_count',
+                label: 'Initial Sync Count',
+                fieldtype: 'Select',
+                options: '100\n250\n500',
+              },
+              { fieldname: 'append_to', label: 'Append To', fieldtype: 'Link', options: 'DocType' },
+              { fieldname: 'default_incoming', label: 'Default Incoming', fieldtype: 'Check' },
+              { fieldname: 'enable_auto_reply', label: 'Enable Auto Reply', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Outgoing (SMTP) Settings',
+            showSectionWhenCheckedField: 'enable_outgoing',
+            left: [
+              { fieldname: 'smtp_server', label: 'SMTP Server', fieldtype: 'Data' },
+              { fieldname: 'use_tls', label: 'Use TLS', fieldtype: 'Check' },
+              { fieldname: 'use_ssl_for_outgoing', label: 'Use SSL', fieldtype: 'Check' },
+              { fieldname: 'smtp_port', label: 'SMTP Port', fieldtype: 'Data' },
+            ],
+            right: [
+              { fieldname: 'default_outgoing', label: 'Default Outgoing', fieldtype: 'Check' },
+              {
+                fieldname: 'always_use_account_email_id_as_sender',
+                label: 'Always use this email address as sender address',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'always_use_account_name_as_sender_name',
+                label: 'Always use this name as sender name',
+                fieldtype: 'Check',
+              },
+              { fieldname: 'send_unsubscribe_link', label: 'Send Unsubscribe Link', fieldtype: 'Check' },
+              { fieldname: 'track_email_status', label: 'Track Email Status', fieldtype: 'Check' },
+              { fieldname: 'no_smtp_authentication', label: 'No SMTP Authentication', fieldtype: 'Check' },
             ],
           }, metaFields),
         ],

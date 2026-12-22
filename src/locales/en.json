@@ -1156,5 +1156,8 @@
     "remindAt": "Remind At",
     "remindDesc": "Description",
     "reminderCreated": "Reminder added."
+  },
+  "emailAccountModule": {
+    "accountNameHelp": "e.g. \"Support\", \"Sales\", \"Jerry Yang\""
   }
 }

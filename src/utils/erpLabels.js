@@ -1707,7 +1707,25 @@ const ERP_TERM_TRANSLATIONS = {
   'Jump to field': { gu: 'ફીલ્ડ પર જાઓ', hi: 'फ़ील्ड पर जाएँ' },
   'Remind Me': { gu: 'મને યાદ અપાવો', hi: 'मुझे याद दिलाएँ' },
   'Undo': { gu: 'પાછું લાવો (Undo)', hi: 'पूर्ववत करें' },
-  'Redo': { gu: 'ફરીથી કરો (Redo)', hi: 'पुनः करें' }
+  'Redo': { gu: 'ફરીથી કરો (Redo)', hi: 'पुनः करें' },
+  'Email Address': { gu: 'ઈમેલ સરનામું', hi: 'ईमेल पता' },
+  'Append To': { gu: 'ઉમેરો (Append To)', hi: 'इसमें जोड़ें' },
+  'Default Sending': { gu: 'ડિફોલ્ટ મોકલનાર', hi: 'डिफ़ॉल्ट भेजने वाला' },
+  'Default Inbox': { gu: 'ડિફોલ્ટ ઇનબોક્સ', hi: 'डिफ़ॉल्ट इनबॉक्स' },
+  'Active': { gu: 'સક્રિય', hi: 'सक्रिय' },
+  'Inactive': { gu: 'નિષ્ક્રિય', hi: 'निष्क्रिय' },
+  'Account': { gu: 'એકાઉન્ટ', hi: 'खाता' },
+  'Service': { gu: 'સેવા', hi: 'सेवा' },
+  'Email Account Name': { gu: 'ઈમેલ એકાઉન્ટ નામ', hi: 'ईमेल खाता नाम' },
+  'Enable Incoming': { gu: 'ઇનકમિંગ સક્ષમ કરો', hi: 'इनकमिंग सक्षम करें' },
+  'Enable Outgoing': { gu: 'આઉટગોઇંગ સક્ષમ કરો', hi: 'आउटगोइंग सक्षम करें' },
+  'Authentication': { gu: 'ઓથેન્ટિકેશન', hi: 'प्रमाणीकरण' },
+  'Password': { gu: 'પાસવર્ડ', hi: 'पासवर्ड' },
+  'Use ASCII encoding for password': { gu: 'પાસવર્ડ માટે ASCII એન્કોડિંગ વાપરો', hi: 'पासवर्ड के लिए ASCII एन्कोडिंग उपयोग करें' },
+  'Use different Email ID': { gu: 'અલગ ઈમેલ ID વાપરો', hi: 'अलग ईमेल ID उपयोग करें' },
+  'Email ID': { gu: 'ઈમેલ ID', hi: 'ईमेल ID' },
+  'Incoming (POP/IMAP) Settings': { gu: 'ઇનકમિંગ (POP/IMAP) સેટિંગ્સ', hi: 'इनकमिंग (POP/IMAP) सेटिंग्स' },
+  'Outgoing (SMTP) Settings': { gu: 'આઉટગોઇંગ (SMTP) સેટિંગ્સ', hi: 'आउटगोइंग (SMTP) सेटिंग्स' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

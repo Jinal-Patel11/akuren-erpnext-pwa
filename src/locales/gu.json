@@ -1156,5 +1156,8 @@
     "remindAt": "યાદ અપાવો",
     "remindDesc": "વર્ણન",
     "reminderCreated": "રિમાઇન્ડર ઉમેરાયું."
+  },
+  "emailAccountModule": {
+    "accountNameHelp": "દા.ત. \"Support\", \"Sales\", \"Jerry Yang\""
   }
 }
