@@ -1134,5 +1134,11 @@
     "scriptsWkhtmlNote": "You can also access wkhtmltopdf variables (valid only in PDF print):",
     "noPreviewHeader": "No header image or HTML configured yet.",
     "emptyHtmlPreview": "No HTML content to preview."
+  },
+  "printFormatModule": {
+    "modalTitle": "New Print Format",
+    "startWith": "Start with",
+    "printFormatEditor": "Print Format Editor",
+    "startWithHelp": "The Print Format Editor is visual. HTML is hand-written."
   }
 }

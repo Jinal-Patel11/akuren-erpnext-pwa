@@ -491,6 +491,18 @@ export default function ListFilterBar({
     if (['Territory', 'Sales Person', 'Customer Group', 'Company', 'Branch', 'Designation', 'Role', 'Letter Head'].includes(doctype)) {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Print Format') {
+      const pfOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'doc_type', label: 'DocType', fieldtype: 'Link', options: 'DocType' },
+        { fieldname: 'report', label: 'Report', fieldtype: 'Link', options: 'Report' },
+      ];
+      return pfOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fromMeta, ...fallback } : fallback;
+      });
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -764,6 +776,18 @@ export default function ListFilterBar({
           label: translateErpLabel('Default Letter Head', i18n.language),
           translated: true,
         },
+      ];
+    }
+
+    if (doctype === 'Print Format') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'doc_type', label: translateErpLabel('DocType', i18n.language), translated: true },
+        { fieldname: 'report', label: translateErpLabel('Report', i18n.language), translated: true },
+        { fieldname: 'standard', label: translateErpLabel('Standard', i18n.language), translated: true },
       ];
     }
 

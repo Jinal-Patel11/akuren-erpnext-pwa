@@ -162,6 +162,11 @@ export function pickListFields(meta) {
     lhPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Print Format') {
+    const pfPreferred = ['disabled', 'doc_type', 'report', 'standard', 'print_format_for'];
+    pfPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

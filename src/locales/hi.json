@@ -1134,5 +1134,11 @@
     "scriptsWkhtmlNote": "आप wkhtmltopdf वेरिएबल्स भी एक्सेस कर सकते हैं (केवल PDF प्रिंट में मान्य):",
     "noPreviewHeader": "अभी तक कोई हेडर इमेज या HTML सेट नहीं है।",
     "emptyHtmlPreview": "पूर्वावलोकन के लिए कोई HTML सामग्री नहीं है।"
+  },
+  "printFormatModule": {
+    "modalTitle": "नया प्रिंट फॉर्मेट",
+    "startWith": "इसके साथ शुरू करें",
+    "printFormatEditor": "प्रिंट फॉर्मेट एडिटर",
+    "startWithHelp": "प्रिंट फॉर्मेट एडिटर विज़ुअल है। HTML हाथ से लिखा जाता है।"
   }
 }

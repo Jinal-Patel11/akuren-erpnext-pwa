@@ -1671,7 +1671,12 @@ const ERP_TERM_TRANSLATIONS = {
   'Footer Script': { gu: 'ફૂટર સ્ક્રિપ્ટ', hi: 'फ़ुटर स्क्रिप्ट' },
   'Scripts': { gu: 'સ્ક્રિપ્ટ્સ', hi: 'स्क्रिप्ट्स' },
   'Preview': { gu: 'પૂર્વાવલોકન', hi: 'पूर्वावलोकन' },
-  'Clear': { gu: 'સાફ કરો', hi: 'साफ़ करें' }
+  'Clear': { gu: 'સાફ કરો', hi: 'साफ़ करें' },
+  'DocType': { gu: 'ડોક્યુમેન્ટ પ્રકાર', hi: 'डॉक्यूमेंट प्रकार' },
+  'Report': { gu: 'રિપોર્ટ', hi: 'रिपोर्ट' },
+  'Standard': { gu: 'સ્ટાન્ડર્ડ', hi: 'स्टैंडर्ड' },
+  'Print Format For': { gu: 'પ્રિન્ટ ફોર્મેટ માટે', hi: 'प्रिंट फॉर्मेट के लिए' },
+  'Create': { gu: 'બનાવો', hi: 'बनाएँ' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
