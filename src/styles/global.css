@@ -4108,6 +4108,45 @@ textarea {
     font-size: 12px;
     white-space: nowrap;
   }
+  .doclist-header-userperm {
+    gap: 8px 6px;
+  }
+  .doclist-header-userperm .dlv-toolbar-actions {
+    display: contents;
+  }
+  .doclist-header-userperm .doclist-title-group {
+    order: 1;
+    flex: 1 1 110px;
+    min-width: 0;
+  }
+  .doclist-header-userperm .dlv-refresh-btn {
+    order: 2;
+  }
+  .doclist-header-userperm .dlv-refresh-btn ~ * {
+    order: 3;
+  }
+  .doclist-header-userperm .dlv-userperm-row2 {
+    order: 4;
+    flex: 1 0 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .doclist-header-userperm .dlv-userperm-extra-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .doclist-header-userperm .dlv-userperm-extra-actions .btn-sm {
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
   .doclist-view-badge,
   .doclist-add-full {
     display: none;
@@ -5232,6 +5271,11 @@ textarea {
   gap: 6px;
   flex-shrink: 0;
   flex-wrap: wrap;
+}
+
+.dlv-userperm-row2,
+.dlv-userperm-extra-actions {
+  display: contents;
 }
 
 .dlv-dropdown-wrap {

@@ -615,11 +615,53 @@ export default function DocListPage() {
     );
   }
 
+  const listViewSwitcher = (
+    <ListViewSwitcherMenu
+      doctype={doctype}
+      dtLabel={dtLabel}
+      viewMode={viewMode}
+      activeLayoutName={activeLayout?.name || ''}
+      activeBoardName={activeBoard?.name || ''}
+      supportsTree={isCustomerGroupDocType}
+      onSelectTreeView={() => setViewMode('tree')}
+      onSelectListView={(layout) => {
+        setViewMode('list');
+        if (!layout) {
+          setActiveLayout(null);
+          setAdvFilters([]);
+        } else {
+          setActiveLayout(layout);
+          setAdvFilters(normalizeLayoutToAdv(layout.filters));
+        }
+      }}
+      onSelectReportView={() => setViewMode('report')}
+      onOpenReport={(reportName) =>
+        navigate(`/desk/query-report/${encodeURIComponent(reportName)}`)
+      }
+      onSelectDashboardView={() => setViewMode('dashboard')}
+      onSelectKanbanBoard={(board) => {
+        setActiveBoard(board);
+        setViewMode('kanban');
+      }}
+      onSelectImageView={() => setViewMode('image')}
+      onOpenCreateLayout={(onRefresh) => setCreateLayoutModal({ open: true, onRefresh })}
+      onOpenManageLayouts={(layouts, onRefresh) =>
+        setManageLayoutsModal({ open: true, layouts, onRefresh })
+      }
+      onOpenCreateKanban={(onRefresh) => setCreateKanbanModal({ open: true, onRefresh })}
+    />
+  );
+
   return (
     <AppShell title={dtLabel}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber doclist-top-card">
-          <div className="row-between doclist-header-row" style={{ marginBottom: viewMode === 'dashboard' ? 0 : 8 }}>
+          <div
+            className={`row-between doclist-header-row ${
+              isUserPermissionDocType ? 'doclist-header-userperm' : ''
+            }`}
+            style={{ marginBottom: viewMode === 'dashboard' ? 0 : 8 }}
+          >
             <div className="doclist-title-group">
               <strong className="doclist-title">{headerDisplayTitle}</strong>
               {activeLayout && (
@@ -644,58 +686,29 @@ export default function DocListPage() {
             </div>
 
             <div className="dlv-toolbar-actions">
-              {isUserPermissionDocType && (
-                <>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setUserPermModal('add')}
-                  >
-                    {t('userPermissionModule.addUpdateBtn')}
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => setUserPermModal('clear')}
-                  >
-                    {t('userPermissionModule.bulkDeleteBtn')}
-                  </button>
-                </>
+              {isUserPermissionDocType ? (
+                <div className="dlv-userperm-row2">
+                  <div className="dlv-userperm-extra-actions">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setUserPermModal('add')}
+                    >
+                      {t('userPermissionModule.addUpdateBtn')}
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => setUserPermModal('clear')}
+                    >
+                      {t('userPermissionModule.bulkDeleteBtn')}
+                    </button>
+                  </div>
+                  {listViewSwitcher}
+                </div>
+              ) : (
+                listViewSwitcher
               )}
-              <ListViewSwitcherMenu
-                doctype={doctype}
-                dtLabel={dtLabel}
-                viewMode={viewMode}
-                activeLayoutName={activeLayout?.name || ''}
-                activeBoardName={activeBoard?.name || ''}
-                supportsTree={isCustomerGroupDocType}
-                onSelectTreeView={() => setViewMode('tree')}
-                onSelectListView={(layout) => {
-                  setViewMode('list');
-                  if (!layout) {
-                    setActiveLayout(null);
-                    setAdvFilters([]);
-                  } else {
-                    setActiveLayout(layout);
-                    setAdvFilters(normalizeLayoutToAdv(layout.filters));
-                  }
-                }}
-                onSelectReportView={() => setViewMode('report')}
-                onOpenReport={(reportName) =>
-                  navigate(`/desk/query-report/${encodeURIComponent(reportName)}`)
-                }
-                onSelectDashboardView={() => setViewMode('dashboard')}
-                onSelectKanbanBoard={(board) => {
-                  setActiveBoard(board);
-                  setViewMode('kanban');
-                }}
-                onSelectImageView={() => setViewMode('image')}
-                onOpenCreateLayout={(onRefresh) => setCreateLayoutModal({ open: true, onRefresh })}
-                onOpenManageLayouts={(layouts, onRefresh) =>
-                  setManageLayoutsModal({ open: true, layouts, onRefresh })
-                }
-                onOpenCreateKanban={(onRefresh) => setCreateKanbanModal({ open: true, onRefresh })}
-              />
 
               <button
                 type="button"
