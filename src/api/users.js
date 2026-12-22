@@ -173,6 +173,80 @@ export async function getRolePermInfo(role) {
   return Array.isArray(res?.message) ? res.message : [];
 }
 
+export async function getPermissionManagerLists() {
+  try {
+    const res = await apiRequest(
+      '/api/method/frappe.core.page.permission_manager.permission_manager.get_roles_and_doctypes'
+    );
+    const msg = res?.message || {};
+    const doctypes = Array.isArray(msg.doctypes)
+      ? msg.doctypes.map((d) => (typeof d === 'string' ? d : d?.value || d?.name)).filter(Boolean)
+      : [];
+    const roles = Array.isArray(msg.roles)
+      ? msg.roles.map((r) => (typeof r === 'string' ? r : r?.value || r?.name)).filter(Boolean)
+      : [];
+    return { doctypes, roles };
+  } catch {
+    return { doctypes: [], roles: [] };
+  }
+}
+
+export async function getPermissionManagerRules({ doctype = '', role = '' } = {}) {
+  try {
+    const params = {};
+    if (doctype) params.doctype = doctype;
+    if (role) params.role = role;
+    const res = await apiRequest(
+      '/api/method/frappe.core.page.permission_manager.permission_manager.get_permissions',
+      { params }
+    );
+    if (Array.isArray(res?.message)) return res.message;
+  } catch {
+    // Fallback below when only role is supplied
+  }
+  if (role && !doctype) {
+    return getRolePermInfo(role);
+  }
+  return [];
+}
+
+export async function updatePermissionRule({ doctype, role, permlevel = 0, ptype, value, if_owner = 0 }) {
+  return apiRequest(
+    '/api/method/frappe.core.page.permission_manager.permission_manager.update',
+    {
+      method: 'POST',
+      body: {
+        doctype,
+        role,
+        permlevel,
+        ptype,
+        value: value ? 1 : 0,
+        if_owner: if_owner ? 1 : 0,
+      },
+    }
+  );
+}
+
+export async function addPermissionRule({ parent, role, permlevel = 0 }) {
+  return apiRequest(
+    '/api/method/frappe.core.page.permission_manager.permission_manager.add',
+    {
+      method: 'POST',
+      body: { parent, role, permlevel: Number(permlevel) || 0 },
+    }
+  );
+}
+
+export async function removePermissionRule({ doctype, role, permlevel = 0, if_owner = 0 }) {
+  return apiRequest(
+    '/api/method/frappe.core.page.permission_manager.permission_manager.remove',
+    {
+      method: 'POST',
+      body: { doctype, role, permlevel, if_owner: if_owner ? 1 : 0 },
+    }
+  );
+}
+
 export async function getRolesForRoleProfiles(profileNames) {
   const unique = new Set();
   for (const name of profileNames || []) {
