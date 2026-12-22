@@ -16,6 +16,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'User Permission',
   'Authorization Rule',
   'Letter Head',
+  'Print Settings',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -189,6 +190,29 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       footer_image_width: 0,
     };
   }
+  if (doctype === 'Print Settings') {
+    return {
+      send_print_as_pdf: 1,
+      repeat_header_footer: 1,
+      print_the_pdf: 0,
+      pdf_generator: 'chrome',
+      pdf_page_size: 'A4',
+      max_bulk_print_documents: 100,
+      max_concurrent_bulk_exports_per_user: 5,
+      with_letterhead: 1,
+      compact_item_print: 0,
+      print_uom_after_quantity: 0,
+      allow_print_for_draft: 1,
+      add_draft_heading: 1,
+      allow_page_break_inside_tables: 0,
+      allow_print_for_cancelled: 0,
+      print_taxes_with_zero_amount: 0,
+      enable_raw_printing: 0,
+      print_style: 'Redesign',
+      font: 'Default',
+      font_size: 0,
+    };
+  }
   return {};
 }
 
@@ -227,6 +251,7 @@ function buildSection(metaMap, cfg, metaFields = []) {
     twoColLayout: Boolean(cfg.twoColLayout),
     showSectionWhenValues: cfg.showSectionWhenValues || null,
     isLetterHeadScriptsHelp: Boolean(cfg.isLetterHeadScriptsHelp),
+    isPrintStylePreview: Boolean(cfg.isPrintStylePreview),
     roleInfoKey: cfg.roleInfoKey || '',
     isDividedColumns: true,
     leftFields,
@@ -1756,6 +1781,139 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 fieldtype: 'Code',
                 isCodeEditor: true,
                 showWhenValues: { fieldname: 'footer_source', values: ['HTML'] },
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Print Settings') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'PDF Settings',
+            left: [
+              {
+                fieldname: 'send_print_as_pdf',
+                label: 'Send Print as PDF',
+                fieldtype: 'Check',
+                helperKey: 'printSettingsModule.sendPdfHelp',
+              },
+              {
+                fieldname: 'repeat_header_footer',
+                label: 'Repeat Header and Footer',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'print_the_pdf',
+                label: 'Print the PDF',
+                fieldtype: 'Check',
+                helperKey: 'printSettingsModule.printPdfHelp',
+              },
+              {
+                fieldname: 'pdf_generator',
+                label: 'PDF Generator',
+                fieldtype: 'Select',
+                options: 'chrome\nwkhtmltopdf',
+                helperKey: 'printSettingsModule.pdfGenHelp',
+              },
+              {
+                fieldname: 'max_bulk_print_documents',
+                label: 'Max Bulk Print Documents',
+                fieldtype: 'Int',
+                helperKey: 'printSettingsModule.maxBulkHelp',
+              },
+              {
+                fieldname: 'max_concurrent_bulk_exports_per_user',
+                label: 'Max Concurrent Bulk Exports Per User',
+                fieldtype: 'Int',
+                helperKey: 'printSettingsModule.maxConcurrentHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'pdf_page_size',
+                label: 'PDF Page Size',
+                fieldtype: 'Select',
+                options:
+                  'A0\nA1\nA2\nA3\nA4\nA5\nA6\nA7\nA8\nA9\nB0\nB1\nB2\nB3\nB4\nB5\nB6\nB7\nB8\nB9\nB10\nC5E\nComm10E\nDLE\nExecutive\nFolio\nLedger\nLegal\nLetter\nTabloid\nCustom',
+              },
+              {
+                fieldname: 'pdf_page_height',
+                label: 'Page Height (mm)',
+                fieldtype: 'Float',
+                showWhenValues: { fieldname: 'pdf_page_size', values: ['Custom'] },
+              },
+              {
+                fieldname: 'pdf_page_width',
+                label: 'Page Width (mm)',
+                fieldtype: 'Float',
+                showWhenValues: { fieldname: 'pdf_page_size', values: ['Custom'] },
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Page Settings',
+            left: [
+              { fieldname: 'with_letterhead', label: 'Print with letterhead', fieldtype: 'Check' },
+              { fieldname: 'compact_item_print', label: 'Compact Item Print', fieldtype: 'Check' },
+              { fieldname: 'print_uom_after_quantity', label: 'Print UOM after Quantity', fieldtype: 'Check' },
+              { fieldname: 'allow_print_for_draft', label: 'Allow Print for Draft', fieldtype: 'Check' },
+              {
+                fieldname: 'add_draft_heading',
+                label: 'Always add "Draft" Heading for printing draft documents',
+                fieldtype: 'Check',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'allow_page_break_inside_tables',
+                label: 'Allow page break inside tables',
+                fieldtype: 'Check',
+              },
+              { fieldname: 'allow_print_for_cancelled', label: 'Allow Print for Cancelled', fieldtype: 'Check' },
+              {
+                fieldname: 'print_taxes_with_zero_amount',
+                label: 'Print taxes with zero amount',
+                fieldtype: 'Check',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Raw Printing',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'enable_raw_printing', label: 'Enable Raw Printing', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Print Style',
+            twoColLayout: true,
+            isPrintStylePreview: true,
+            left: [
+              { fieldname: 'print_style', label: 'Print Style', fieldtype: 'Link', options: 'Print Style' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Fonts',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'font',
+                label: 'Font',
+                fieldtype: 'Select',
+                options: 'Default\nHelvetica\nHelvetica Neue\nArial\nVerdana\nTimes New Roman\nCourier New\nMonospace',
+              },
+              {
+                fieldname: 'font_size',
+                label: 'Font Size',
+                fieldtype: 'Float',
+                helperKey: 'printSettingsModule.fontSizeHelp',
               },
             ],
           }, metaFields),

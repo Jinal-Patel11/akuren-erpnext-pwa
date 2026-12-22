@@ -1676,7 +1676,32 @@ const ERP_TERM_TRANSLATIONS = {
   'Report': { gu: 'રિપોર્ટ', hi: 'रिपोर्ट' },
   'Standard': { gu: 'સ્ટાન્ડર્ડ', hi: 'स्टैंडर्ड' },
   'Print Format For': { gu: 'પ્રિન્ટ ફોર્મેટ માટે', hi: 'प्रिंट फॉर्मेट के लिए' },
-  'Create': { gu: 'બનાવો', hi: 'बनाएँ' }
+  'Create': { gu: 'બનાવો', hi: 'बनाएँ' },
+  'PDF Settings': { gu: 'PDF સેટિંગ્સ', hi: 'PDF सेटिंग्स' },
+  'Send Print as PDF': { gu: 'પ્રિન્ટ PDF તરીકે મોકલો', hi: 'प्रिंट PDF के रूप में भेजें' },
+  'Repeat Header and Footer': { gu: 'હેડર અને ફૂટર પુનરાવર્તિત કરો', hi: 'हेडर और फ़ुटर दोहराएँ' },
+  'Print the PDF': { gu: 'PDF પ્રિન્ટ કરો', hi: 'PDF प्रिंट करें' },
+  'PDF Generator': { gu: 'PDF જનરેટર', hi: 'PDF जनरेटर' },
+  'Max Bulk Print Documents': { gu: 'મહત્તમ બલ્ક પ્રિન્ટ દસ્તાવેજો', hi: 'अधिकतम बल्क प्रिंट दस्तावेज़' },
+  'Max Concurrent Bulk Exports Per User': { gu: 'પ્રતિ યુઝર મહત્તમ સમવર્તી બલ્ક નિકાસ', hi: 'प्रति उपयोगकर्ता अधिकतम समवर्ती बल्क निर्यात' },
+  'PDF Page Size': { gu: 'PDF પેજ સાઇઝ', hi: 'PDF पेज आकार' },
+  'Page Height (mm)': { gu: 'પેજ ઊંચાઈ (mm)', hi: 'पेज ऊँचाई (mm)' },
+  'Page Width (mm)': { gu: 'પેજ પહોળાઈ (mm)', hi: 'पेज चौड़ाई (mm)' },
+  'Page Settings': { gu: 'પેજ સેટિંગ્સ', hi: 'पेज सेटिंग्स' },
+  'Print with letterhead': { gu: 'લેટરહેડ સાથે પ્રિન્ટ કરો', hi: 'लेटरहेड के साथ प्रिंट करें' },
+  'Compact Item Print': { gu: 'કોમ્પેક્ટ આઇટમ પ્રિન્ટ', hi: 'कॉम्पैक्ट आइटम प्रिंट' },
+  'Print UOM after Quantity': { gu: 'જથ્થા પછી UOM પ્રિન્ટ કરો', hi: 'मात्रा के बाद UOM प्रिंट करें' },
+  'Allow Print for Draft': { gu: 'ડ્રાફ્ટ માટે પ્રિન્ટ કરવાની મંજૂરી આપો', hi: 'ड्राफ़्ट के लिए प्रिंट की अनुमति दें' },
+  'Always add "Draft" Heading for printing draft documents': { gu: 'ડ્રાફ્ટ દસ્તાવેજો પ્રિન્ટ કરવા માટે હંમેશા "Draft" શીર્ષક ઉમેરો', hi: 'ड्राफ़्ट दस्तावेज़ प्रिंट करने के लिए हमेशा "Draft" शीर्षक जोड़ें' },
+  'Allow page break inside tables': { gu: 'ટેબલની અંદર પેજ બ્રેકની મંજૂરી આપો', hi: 'टेबल के अंदर पेज ब्रेक की अनुमति दें' },
+  'Allow Print for Cancelled': { gu: 'રદ કરેલ માટે પ્રિન્ટ કરવાની મંજૂરી આપો', hi: 'रद्द किए गए के लिए प्रिंट की अनुमति दें' },
+  'Print taxes with zero amount': { gu: 'શૂન્ય રકમ સાથે ટેક્સ પ્રિન્ટ કરો', hi: 'शून्य राशि के साथ टैक्स प्रिंट करें' },
+  'Raw Printing': { gu: 'રો પ્રિન્ટિંગ', hi: 'रॉ प्रिंटिंग' },
+  'Enable Raw Printing': { gu: 'રો પ્રિન્ટિંગ સક્ષમ કરો', hi: 'रॉ प्रिंटिंग सक्षम करें' },
+  'Print Style': { gu: 'પ્રિન્ટ સ્ટાઇલ', hi: 'प्रिंट स्टाइल' },
+  'Fonts': { gu: 'ફોન્ટ્સ', hi: 'फ़ॉन्ट्स' },
+  'Font': { gu: 'ફોન્ટ', hi: 'फ़ॉन्ट' },
+  'Font Size': { gu: 'ફોન્ટ સાઇઝ', hi: 'फ़ॉन्ट आकार' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

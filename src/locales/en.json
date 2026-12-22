@@ -1140,5 +1140,14 @@
     "startWith": "Start with",
     "printFormatEditor": "Print Format Editor",
     "startWithHelp": "The Print Format Editor is visual. HTML is hand-written."
+  },
+  "printSettingsModule": {
+    "sendPdfHelp": "Send Email Print Attachments as PDF (Recommended)",
+    "printPdfHelp": "The Print button prints the generated PDF instead of the page preview, so the printout matches the downloaded PDF.",
+    "pdfGenHelp": "wkhtmltopdf is deprecated and will be removed in version 17. Chrome is the supported renderer.",
+    "maxBulkHelp": "Maximum number of documents that can be combined into a single bulk PDF export.",
+    "maxConcurrentHelp": "Maximum number of bulk PDF export jobs a single user can have queued or running at once.",
+    "fontSizeHelp": "In points. Default is 9.",
+    "noPreview": "No Preview"
   }
 }

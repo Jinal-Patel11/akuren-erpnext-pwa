@@ -5,10 +5,12 @@ import {
   Camera,
   Check,
   ChevronDown,
+  ExternalLink,
   Image as ImageIcon,
   Info,
   Link2,
   MessageSquare,
+  MoreHorizontal,
   Pencil,
   Plus,
   Printer,
@@ -811,6 +813,7 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [inlineLinkState, setInlineLinkState] = useState({ fieldname: '', options: [] });
   const [roleViewOpen, setRoleViewOpen] = useState(false);
   const [roleActionOpen, setRoleActionOpen] = useState(false);
+  const [singleMoreOpen, setSingleMoreOpen] = useState(false);
   const [replicateModalOpen, setReplicateModalOpen] = useState(false);
   const [replicateRoleName, setReplicateRoleName] = useState('');
   const [replicatingRole, setReplicatingRole] = useState(false);
@@ -2694,6 +2697,57 @@ export default function DocFormPage({ isSingleMode = false }) {
                 </button>
               )}
 
+              {doctype === 'Print Settings' && (
+                <div style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ width: 34, padding: 0 }}
+                    onClick={() => setSingleMoreOpen((v) => !v)}
+                    title={t('common.moreOptions')}
+                    aria-label={t('common.moreOptions')}
+                  >
+                    <MoreHorizontal size={15} />
+                  </button>
+                  {singleMoreOpen && (
+                    <div className="dlv-popover" style={{ minWidth: 195, right: 0, left: 'auto' }}>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setSingleMoreOpen(false);
+                          window.location.reload();
+                        }}
+                      >
+                        <span>{translateErpLabel('Reload', i18n.language)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setSingleMoreOpen(false);
+                          if (navigator.clipboard?.writeText) {
+                            navigator.clipboard.writeText(JSON.stringify(doc || {}, null, 2)).catch(() => {});
+                          }
+                        }}
+                      >
+                        <span>{t('listTools.actionCopy')}</span>
+                      </button>
+                      <a
+                        href="https://docs.erpnext.com/docs/user/manual/en/print-settings"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="dlv-menu-row"
+                        onClick={() => setSingleMoreOpen(false)}
+                      >
+                        <span>{t('quotation.documentationBtn')}</span>
+                        <ExternalLink size={13} />
+                      </a>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {doctype === 'Role' && (
                 <>
                   <div style={{ position: 'relative' }}>
@@ -3502,6 +3556,9 @@ export default function DocFormPage({ isSingleMode = false }) {
                           {section.fullWidthFields.map((f) => renderDividedField(f))}
                         </div>
                       )}
+                      {section.isPrintStylePreview && (
+                        <div className="ps-no-preview">{t('printSettingsModule.noPreview')}</div>
+                      )}
                       {section.isLetterHeadScriptsHelp && (
                         <div className="lh-scripts-help">
                           <h4>{t('letterHeadModule.scriptsHelpTitle')}</h4>
@@ -3753,7 +3810,7 @@ if (el.length > 0 && vars["page"] == 1) {
           )}
 
           {/* Comments / Timeline */}
-          {!isSingle && !isNew && doc.name && (
+          {(!isSingle || doctype === 'Print Settings') && !isNew && (doc.name || isSingle) && (
             <div className="erp-card stack-sm">
               <div className="section-header">
                 <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

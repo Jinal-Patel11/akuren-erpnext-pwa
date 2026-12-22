@@ -8534,3 +8534,11 @@ textarea {
   max-height: 68vh;
   overflow: auto;
 }
+
+.ps-no-preview {
+  padding: 40px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
