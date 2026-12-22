@@ -4084,10 +4084,29 @@ textarea {
 @media (max-width: 767px) {
   .doclist-top-card {
     padding: 10px 12px;
+    max-width: 100%;
   }
   .doclist-header-row {
     gap: 8px;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
+  }
+  .doclist-title-group {
+    flex: 1 1 110px;
+    min-width: 0;
+  }
+  .dlv-toolbar-actions {
+    flex: 0 1 auto;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .dlv-toolbar-actions .btn-sm {
+    min-height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   .doclist-view-badge,
   .doclist-add-full {
