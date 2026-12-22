@@ -1634,7 +1634,21 @@ const ERP_TERM_TRANSLATIONS = {
   'Advanced Control': { gu: 'અદ્યતન નિયંત્રણ', hi: 'उन्नत नियंत्रण' },
   'Apply To All Document Types': { gu: 'તમામ દસ્તાવેજ પ્રકારો પર લાગુ કરો', hi: 'सभी दस्तावेज़ प्रकारों पर लागू करें' },
   'Hide Descendants': { gu: 'પેટા-રેકોર્ડ છુપાવો', hi: 'वंशज छिपाएँ' },
-  'Show Permissions': { gu: 'પરવાનગીઓ બતાવો', hi: 'अनुमतियाँ दिखाएँ' }
+  'Show Permissions': { gu: 'પરવાનગીઓ બતાવો', hi: 'अनुमतियाँ दिखाएँ' },
+  'Based On': { gu: 'આધારિત', hi: 'आधारित' },
+  'Customer / Item / Item Group': { gu: 'ગ્રાહક / આઇટમ / આઇટમ જૂથ', hi: 'ग्राहक / आइटम / आइटम समूह' },
+  'Authorized Value': { gu: 'અધિકૃત મૂલ્ય', hi: 'अधिकृत मान' },
+  'Applicable To (Role)': { gu: 'લાગુ પડે છે (રોલ)', hi: 'लागू (भूमिका)' },
+  'Applicable To (User)': { gu: 'લાગુ પડે છે (યુઝર)', hi: 'लागू (उपयोगकर्ता)' },
+  'Applicable To (Employee)': { gu: 'લાગુ પડે છે (કર્મચારી)', hi: 'लागू (कर्मचारी)' },
+  'Applicable To (Designation)': { gu: 'લાગુ પડે છે (હોદ્દો)', hi: 'लागू (पदनाम)' },
+  'Approving Role (above authorized value)': { gu: 'મંજૂર કરનાર રોલ (અધિકૃત મૂલ્યથી વધુ)', hi: 'स्वीकृतकर्ता भूमिका (अधिकृत मान से अधिक)' },
+  'Approving User (above authorized value)': { gu: 'મંજૂર કરનાર યુઝર (અધિકૃત મૂલ્યથી વધુ)', hi: 'स्वीकृतकर्ता उपयोगकर्ता (अधिकृत मान से अधिक)' },
+  'Average Discount': { gu: 'સરેરાશ ડિસ્કાઉન્ટ', hi: 'औसत छूट' },
+  'Customerwise Discount': { gu: 'ગ્રાહક મુજબ ડિસ્કાઉન્ટ', hi: 'ग्राहकवार छूट' },
+  'Itemwise Discount': { gu: 'આઇટમ મુજબ ડિસ્કાઉન્ટ', hi: 'आइटमवार छूट' },
+  'Item Group wise Discount': { gu: 'આઇટમ જૂથ મુજબ ડિસ્કાઉન્ટ', hi: 'आइटम समूहवार छूट' },
+  'Not Applicable': { gu: 'લાગુ પડતું નથી', hi: 'लागू नहीं' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

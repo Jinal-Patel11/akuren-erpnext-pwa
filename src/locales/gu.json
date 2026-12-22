@@ -1122,5 +1122,9 @@
     "forUser": "યુઝર માટે",
     "forDocumentType": "ડોક્યુમેન્ટ પ્રકાર માટે",
     "viewPermittedDocuments": "મંજૂર દસ્તાવેજો જુઓ"
+  },
+  "authorizationRuleModule": {
+    "emptyTitle": "કોઈ ઓથોરાઇઝેશન નિયમ બનાવેલ નથી",
+    "emptySubtitle": "મર્યાદાથી વધુના વ્યવહારો માટે મંજૂરી જરૂરી છે."
   }
 }

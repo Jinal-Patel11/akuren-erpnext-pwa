@@ -14,6 +14,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Holiday List',
   'Role',
   'User Permission',
+  'Authorization Rule',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -1490,6 +1491,115 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
               { fieldname: 'apply_to_all_document_types', label: 'Apply To All Document Types', fieldtype: 'Check' },
               { fieldname: 'applicable_for', label: 'Applicable For', fieldtype: 'Link', options: 'DocType', showWhenUncheckedField: 'apply_to_all_document_types' },
               { fieldname: 'hide_descendants', label: 'Hide Descendants', fieldtype: 'Check', showWhenUncheckedField: 'apply_to_all_document_types' },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Authorization Rule') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              {
+                fieldname: 'transaction',
+                label: 'Transaction',
+                fieldtype: 'Select',
+                options:
+                  '\nSales Order\nPurchase Order\nQuotation\nDelivery Note\nSales Invoice\nPurchase Invoice\nPurchase Receipt',
+                reqd: 1,
+              },
+              {
+                fieldname: 'based_on',
+                label: 'Based On',
+                fieldtype: 'Select',
+                options:
+                  '\nGrand Total\nAverage Discount\nCustomerwise Discount\nItemwise Discount\nItem Group wise Discount\nNot Applicable',
+                reqd: 1,
+              },
+              {
+                fieldname: 'master_name',
+                label: 'Customer / Item / Item Group',
+                fieldtype: 'Dynamic Link',
+                dynamicTargetSource: 'based_on',
+                dynamicTargetMap: {
+                  'Customerwise Discount': 'Customer',
+                  'Itemwise Discount': 'Item',
+                  'Item Group wise Discount': 'Item Group',
+                },
+                showWhenValues: {
+                  fieldname: 'based_on',
+                  values: ['Customerwise Discount', 'Itemwise Discount', 'Item Group wise Discount'],
+                },
+              },
+            ],
+            right: [
+              { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'value',
+                label: 'Authorized Value',
+                fieldtype: 'Float',
+                hideWhenValues: {
+                  fieldname: 'based_on',
+                  values: ['Not Applicable'],
+                },
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'system_role', label: 'Applicable To (Role)', fieldtype: 'Link', options: 'Role' },
+              {
+                fieldname: 'to_emp',
+                label: 'Applicable To (Employee)',
+                fieldtype: 'Link',
+                options: 'Employee',
+                showWhenValues: {
+                  fieldname: 'based_on',
+                  values: ['Not Applicable'],
+                },
+              },
+            ],
+            right: [
+              { fieldname: 'system_user', label: 'Applicable To (User)', fieldtype: 'Link', options: 'User' },
+              {
+                fieldname: 'to_designation',
+                label: 'Applicable To (Designation)',
+                fieldtype: 'Link',
+                options: 'Designation',
+                showWhenValues: {
+                  fieldname: 'based_on',
+                  values: ['Not Applicable'],
+                },
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            left: [
+              {
+                fieldname: 'approving_role',
+                label: 'Approving Role (above authorized value)',
+                fieldtype: 'Link',
+                options: 'Role',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'approving_user',
+                label: 'Approving User (above authorized value)',
+                fieldtype: 'Link',
+                options: 'User',
+              },
             ],
           }, metaFields),
         ],

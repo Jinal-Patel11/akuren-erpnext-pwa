@@ -152,6 +152,11 @@ export function pickListFields(meta) {
     upPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Authorization Rule') {
+    const arPreferred = ['transaction', 'based_on', 'master_name', 'company', 'system_role', 'value'];
+    arPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

@@ -1122,5 +1122,9 @@
     "forUser": "For User",
     "forDocumentType": "For Document Type",
     "viewPermittedDocuments": "View Permitted Documents"
+  },
+  "authorizationRuleModule": {
+    "emptyTitle": "No Authorization Rule created",
+    "emptySubtitle": "Requires approval for transactions above a limit."
   }
 }

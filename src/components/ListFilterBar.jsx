@@ -531,6 +531,36 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (doctype === 'Authorization Rule') {
+      const arOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        {
+          fieldname: 'transaction',
+          label: 'Transaction',
+          fieldtype: 'Select',
+          options:
+            '\nSales Order\nPurchase Order\nQuotation\nDelivery Note\nSales Invoice\nPurchase Invoice\nPurchase Receipt',
+        },
+        {
+          fieldname: 'based_on',
+          label: 'Based On',
+          fieldtype: 'Select',
+          options:
+            '\nGrand Total\nAverage Discount\nCustomerwise Discount\nItemwise Discount\nItem Group wise Discount\nNot Applicable',
+        },
+        {
+          fieldname: 'system_role',
+          label: 'Applicable To (Role)',
+          fieldtype: 'Link',
+          options: 'Role',
+        },
+      ];
+      return arOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fromMeta, ...fallback } : fallback;
+      });
+    }
     if (doctype === 'User') {
       const userOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -692,6 +722,28 @@ export default function ListFilterBar({
         { fieldname: 'allow', label: translateErpLabel('Allow', i18n.language), translated: true },
         { fieldname: 'for_value', label: translateErpLabel('For Value', i18n.language), translated: true },
         { fieldname: 'applicable_for', label: translateErpLabel('Applicable For', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Authorization Rule') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'transaction', label: translateErpLabel('Transaction', i18n.language), translated: true },
+        { fieldname: 'based_on', label: translateErpLabel('Based On', i18n.language), translated: true },
+        {
+          fieldname: 'master_name',
+          label: translateErpLabel('Customer / Item / Item Group', i18n.language),
+          translated: true,
+        },
+        { fieldname: 'company', label: translateErpLabel('Company', i18n.language), translated: true },
+        {
+          fieldname: 'system_role',
+          label: translateErpLabel('Applicable To (Role)', i18n.language),
+          translated: true,
+        },
       ];
     }
 

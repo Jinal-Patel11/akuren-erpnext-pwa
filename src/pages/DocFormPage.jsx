@@ -944,7 +944,7 @@ export default function DocFormPage({ isSingleMode = false }) {
               initial[k] = v;
             }
           });
-          if (['Pricing Rule', 'POS Profile', 'Department'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
+          if (['Pricing Rule', 'POS Profile', 'Department', 'Authorization Rule'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
             initial.company = defaultCompanyRef.current;
           }
         }
@@ -2065,8 +2065,11 @@ export default function DocFormPage({ isSingleMode = false }) {
     }
 
     if (field.fieldtype === 'Link' || field.fieldtype === 'Dynamic Link') {
-      const targetDt =
-        field.fieldtype === 'Dynamic Link' ? String(doc[field.options] || '').trim() : field.options;
+      const targetDt = field.dynamicTargetMap
+        ? field.dynamicTargetMap[String(doc[field.dynamicTargetSource] || '').trim()] || ''
+        : field.fieldtype === 'Dynamic Link'
+        ? String(doc[field.options] || '').trim()
+        : field.options;
       const isInlineOpen = inlineLinkState.fieldname === field.fieldname && inlineLinkState.options.length > 0;
       const loadInlineSuggestions = (txt = '') => {
         if (!targetDt) {
@@ -3041,6 +3044,18 @@ export default function DocFormPage({ isSingleMode = false }) {
 
             const renderDividedField = (field) => {
               if (field.showWhenUncheckedField && Number(doc[field.showWhenUncheckedField])) {
+                return null;
+              }
+              if (
+                field.showWhenValues &&
+                !field.showWhenValues.values.includes(String(doc[field.showWhenValues.fieldname] ?? ''))
+              ) {
+                return null;
+              }
+              if (
+                field.hideWhenValues &&
+                field.hideWhenValues.values.includes(String(doc[field.hideWhenValues.fieldname] ?? ''))
+              ) {
                 return null;
               }
               const disabled = !isFieldEditable(field, isSubmitted || isCancelled);
