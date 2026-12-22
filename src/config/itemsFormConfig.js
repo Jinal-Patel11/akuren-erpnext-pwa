@@ -2097,7 +2097,7 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
           buildSection(metaMap, {
             label: 'Headers',
             collapsible: true,
-            fullWidth: [
+            full: [
               {
                 fieldname: 'add_x_original_from_header',
                 label: 'Add X-Original-From header',
@@ -2161,7 +2161,7 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
           buildSection(metaMap, {
             label: 'Signature',
             collapsible: true,
-            fullWidth: [
+            full: [
               { fieldname: 'add_signature', label: 'Add Signature', fieldtype: 'Check' },
               {
                 fieldname: 'signature',
@@ -2174,7 +2174,7 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
           buildSection(metaMap, {
             label: 'Footer',
             collapsible: true,
-            fullWidth: [
+            full: [
               { fieldname: 'footer', label: 'Footer Content', fieldtype: 'Text Editor' },
               { fieldname: 'brand_logo', label: 'Brand Logo', fieldtype: 'Attach Image' },
             ],
