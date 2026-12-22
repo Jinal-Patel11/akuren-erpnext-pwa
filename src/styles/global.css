@@ -2024,6 +2024,234 @@ textarea {
   box-shadow: 0 0 0 2px #fff inset;
 }
 
+/* Frappe Desk AirDatepicker Calendar */
+.fdp-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.fdp-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.fdp-input-wrap .form-input {
+  padding-right: 28px;
+}
+
+.fdp-clear-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 20px;
+  height: 20px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fdp-clear-btn:hover {
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text-primary);
+}
+
+.fdp-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  width: 266px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+  z-index: 80;
+  user-select: none;
+}
+
+.fdp-arrow {
+  position: absolute;
+  top: -5px;
+  left: 16px;
+  width: 9px;
+  height: 9px;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  transform: rotate(45deg);
+}
+
+.fdp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.fdp-nav-btn {
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.fdp-nav-btn:hover {
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.fdp-nav-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13.5px;
+}
+
+.fdp-nav-month,
+.fdp-nav-year {
+  border: none;
+  background: transparent;
+  padding: 2px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+
+.fdp-nav-month {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.fdp-nav-year {
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.fdp-nav-month:hover,
+.fdp-nav-year:hover {
+  background: var(--bg-subtle);
+}
+
+.fdp-body {
+  padding: 8px 10px;
+}
+
+.fdp-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: 4px;
+}
+
+.fdp-weekday {
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  padding: 4px 0;
+}
+
+.fdp-cells {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.fdp-cell {
+  height: 30px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 400;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.fdp-cell:hover {
+  background: var(--bg-subtle);
+}
+
+.fdp-cell.other {
+  color: #cbd5e1;
+}
+
+.fdp-cell.today {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.fdp-cell.selected {
+  background: var(--akuren-maroon);
+  color: #fff;
+  font-weight: 600;
+}
+
+.fdp-months-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 6px 0;
+}
+
+.fdp-pick-cell {
+  height: 34px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fdp-pick-cell:hover {
+  background: var(--bg-subtle);
+}
+
+.fdp-pick-cell.selected {
+  background: var(--akuren-maroon);
+  color: #fff;
+}
+
+.fdp-footer {
+  border-top: 1px solid var(--border-color);
+  padding: 8px 10px;
+  display: flex;
+  justify-content: center;
+}
+
+.fdp-today-btn {
+  width: 100%;
+  height: 28px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.fdp-today-btn:hover {
+  background: var(--bg-subtle);
+}
+
 .perm-checkbox-grid {
   display: grid;
   grid-template-columns: 1fr;

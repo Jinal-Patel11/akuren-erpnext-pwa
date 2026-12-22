@@ -27,6 +27,7 @@ import LinkPickerModal from '../components/LinkPickerModal';
 import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import GridImportModal, { AddMultipleRowsModal } from '../components/GridImportModal';
 import RichTextEditor from '../components/RichTextEditor';
+import FrappeDatePicker from '../components/FrappeDatePicker';
 import {
   ITEMS_CHILD_TABLE_COLUMNS,
   ITEMS_MODULE_DOCTYPES,
@@ -2029,12 +2030,11 @@ export default function DocFormPage({ isSingleMode = false }) {
 
     if (field.fieldtype === 'Date') {
       return (
-        <input
-          type="date"
+        <FrappeDatePicker
           className="form-input"
           value={value ?? ''}
           disabled={disabled}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={onChange}
         />
       );
     }

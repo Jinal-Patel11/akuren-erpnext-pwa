@@ -1613,7 +1613,8 @@ const ERP_TERM_TRANSLATIONS = {
   'Holidays': { gu: 'રજાઓ', hi: 'अवकाश' },
   'Is Half Day': { gu: 'અડધો દિવસ છે', hi: 'आधा दिन है' },
   'Color': { gu: 'રંગ', hi: 'रंग' },
-  'Subdivision': { gu: 'પેટાવિભાગ', hi: 'उपविभाग' }
+  'Subdivision': { gu: 'પેટાવિભાગ', hi: 'उपविभाग' },
+  'Today': { gu: 'આજે', hi: 'आज' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

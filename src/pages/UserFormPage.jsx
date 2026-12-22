@@ -30,6 +30,7 @@ import AkurenLoader from '../components/AkurenLoader';
 import LinkPickerModal from '../components/LinkPickerModal';
 import RichTextEditor from '../components/RichTextEditor';
 import FrappeFileUploaderModal from '../components/FrappeFileUploaderModal';
+import FrappeDatePicker from '../components/FrappeDatePicker';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import {
@@ -1368,11 +1369,10 @@ export default function UserFormPage() {
                           </div>
                           <div>
                             <label className="form-label">{translateErpLabel('Birth Date', i18n.language)}</label>
-                            <input
-                              type="date"
+                            <FrappeDatePicker
                               className="form-input"
                               value={doc.birth_date || ''}
-                              onChange={(e) => updateField('birth_date', e.target.value)}
+                              onChange={(val) => updateField('birth_date', val)}
                             />
                           </div>
                           <div>
