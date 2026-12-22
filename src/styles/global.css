@@ -3508,15 +3508,15 @@ textarea {
   display: none;
 }
 
-.flb-badge-mobile {
+.flb-count-badge.flb-badge-mobile {
   display: none;
 }
 
 @media (max-width: 767px) {
-  .flb-badge-desktop {
+  .flb-count-badge.flb-badge-desktop {
     display: none;
   }
-  .flb-badge-mobile {
+  .flb-count-badge.flb-badge-mobile {
     display: inline-flex;
   }
   .flb-mobile-std-section {

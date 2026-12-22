@@ -2818,14 +2818,14 @@ export default function UserFormPage() {
       {/* Frappe Message Modal (e.g. Create User Email validation) */}
       {msgModal.open && (
         <div
-          className="modal-backdrop qe-backdrop"
+          className="modal-backdrop"
           role="dialog"
           aria-modal="true"
           onClick={() => setMsgModal({ open: false, title: 'Message', message: '' })}
         >
-          <div className="qe-sheet qe-sheet-compact" onClick={(e) => e.stopPropagation()}>
+          <div className="qe-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
             <div className="qe-header">
-              <h3 className="qe-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+              <h3 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
                 <span className="frappe-msg-dot" />
                 <span>{msgModal.title || translateErpLabel('Message', i18n.language)}</span>
               </h3>

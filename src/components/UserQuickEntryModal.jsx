@@ -85,12 +85,17 @@ export default function UserQuickEntryModal({ initialValues = {}, onClose, onSav
   const filteredRpOptions = rpOptions.filter((opt) => !roleProfiles.includes(opt.value));
 
   return (
-    <div className="modal-backdrop qe-backdrop" role="dialog" aria-modal="true" onClick={onClose}>
-      <div className="qe-sheet qe-sheet-compact" onClick={(e) => e.stopPropagation()}>
+    <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => !saving && onClose?.()}>
+      <div className="qe-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
         <div className="qe-header">
-          <h3 className="qe-title">{translateErpLabel('New User', i18n.language)}</h3>
-          <button type="button" className="qe-close-btn" onClick={onClose} aria-label={t('common.close')}>
-            <X size={16} />
+          <h3>{translateErpLabel('New User', i18n.language)}</h3>
+          <button
+            type="button"
+            className="qe-close-btn"
+            onClick={() => !saving && onClose?.()}
+            aria-label={t('common.close')}
+          >
+            <X size={17} />
           </button>
         </div>
 
@@ -104,7 +109,7 @@ export default function UserQuickEntryModal({ initialValues = {}, onClose, onSav
               </label>
               <input
                 type="email"
-                className="qe-input"
+                className="qe-input qe-input-highlight"
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
@@ -129,69 +134,67 @@ export default function UserQuickEntryModal({ initialValues = {}, onClose, onSav
               />
             </div>
 
-            <div className="qe-field">
+            <div className="qe-field" style={{ position: 'relative', marginBottom: 4 }}>
               <label className="qe-label">{translateErpLabel('Role Profiles', i18n.language)}</label>
-              <div className="qe-link-wrap">
-                <div className="qe-multiselect-box" onClick={() => setRpFocused(true)}>
-                  {roleProfiles.map((rp) => (
-                    <span key={rp} className="qe-ms-chip">
-                      <span>{rp}</span>
-                      <button
-                        type="button"
-                        className="qe-ms-chip-x"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeRoleProfile(rp);
-                        }}
-                      >
-                        <X size={11} />
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    type="text"
-                    className="qe-ms-input"
-                    value={rpQuery}
-                    onFocus={() => setRpFocused(true)}
-                    onBlur={() => setTimeout(() => setRpFocused(false), 180)}
-                    onChange={(e) => {
-                      setRpQuery(e.target.value);
-                      setRpFocused(true);
-                    }}
-                  />
-                </div>
-                {rpFocused && filteredRpOptions.length > 0 && (
-                  <div className="qe-link-menu">
-                    {filteredRpOptions.map((opt) => (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        className="qe-link-item"
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          addRoleProfile(opt.value);
-                        }}
-                      >
-                        <strong>{opt.value}</strong>
-                        {opt.description && <span>{opt.description}</span>}
-                      </button>
-                    ))}
-                  </div>
-                )}
+              <div className="qe-multiselect-box" onClick={() => setRpFocused(true)}>
+                {roleProfiles.map((rp) => (
+                  <span key={rp} className="qe-ms-chip">
+                    <span>{rp}</span>
+                    <button
+                      type="button"
+                      className="qe-ms-chip-x"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeRoleProfile(rp);
+                      }}
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+                ))}
+                <input
+                  type="text"
+                  className="qe-ms-input"
+                  value={rpQuery}
+                  onFocus={() => setRpFocused(true)}
+                  onBlur={() => setTimeout(() => setRpFocused(false), 180)}
+                  onChange={(e) => {
+                    setRpQuery(e.target.value);
+                    setRpFocused(true);
+                  }}
+                />
               </div>
+              {rpFocused && filteredRpOptions.length > 0 && (
+                <div className="qe-suggestions">
+                  {filteredRpOptions.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      className="qe-suggestion-item"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        addRoleProfile(opt.value);
+                      }}
+                    >
+                      <strong>{opt.value}</strong>
+                      {opt.description && <span> — {opt.description}</span>}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
 
           <div className="qe-footer">
             <button
               type="button"
-              className="qe-btn-secondary"
+              className="qe-edit-full-btn"
               onClick={() => onEditFullForm?.(buildPayload())}
               disabled={saving}
             >
               {t('listTools.editFullForm')}
             </button>
-            <button type="submit" className="qe-btn-primary" disabled={saving}>
+            <button type="submit" className="btn btn-primary btn-sm qe-save-btn" disabled={saving}>
               {saving ? t('common.saving') : t('common.save')}
             </button>
           </div>
