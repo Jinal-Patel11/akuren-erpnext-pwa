@@ -7,6 +7,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Territory',
   'Sales Person',
   'Selling Settings',
+  'Company',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -130,6 +131,14 @@ export function getItemsModuleDefaults(doctype, todayIso) {
   if (doctype === 'Sales Person') {
     return {
       enabled: 1,
+    };
+  }
+  if (doctype === 'Company') {
+    return {
+      country: 'India',
+      default_letter_head: 'Default Letter Head',
+      reconciliation_takes_effect_on: 'Oldest Of Invoice Or Advance',
+      auto_err_frequency: 'Daily',
     };
   }
   return {};
@@ -1047,6 +1056,228 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
         isDividedCard: true,
         isDocumentNamingTab: true,
         sections: [],
+      },
+    ];
+  }
+
+  if (doctype === 'Company') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'company_name', label: 'Company', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'abbr', label: 'Abbr', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'default_currency', label: 'Default Currency', fieldtype: 'Link', options: 'Currency', reqd: 1 },
+              { fieldname: 'country', label: 'Country', fieldtype: 'Link', options: 'Country', reqd: 1 },
+              { fieldname: 'is_group', label: 'Is Group', fieldtype: 'Check' },
+              { fieldname: 'default_holiday_list', label: 'Default Holiday List', fieldtype: 'Link', options: 'Holiday List' },
+            ],
+            right: [
+              { fieldname: 'default_letter_head', label: 'Default Letter Head', fieldtype: 'Link', options: 'Letter Head' },
+              { fieldname: 'tax_id', label: 'Tax ID', fieldtype: 'Data' },
+              { fieldname: 'domain', label: 'Domain', fieldtype: 'Link', options: 'Domain' },
+              { fieldname: 'date_of_establishment', label: 'Date of Establishment', fieldtype: 'Date' },
+              { fieldname: 'parent_company', label: 'Parent Company', fieldtype: 'Link', options: 'Company' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            full: [
+              {
+                fieldname: 'registration_details',
+                label: 'Registration Details',
+                fieldtype: 'Code',
+                isCodeEditor: true,
+                helperKey: 'companyModule.registrationDetailsHelp',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Accounts',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Chart of Accounts',
+            left: [
+              {
+                fieldname: 'create_chart_of_accounts_based_on',
+                label: 'Create Chart Of Accounts Based On',
+                fieldtype: 'Select',
+                options: '\nStandard Template\nExisting Company',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Default Accounts',
+            left: [],
+            right: [
+              { fieldname: 'payment_terms', label: 'Default Payment Terms Template', fieldtype: 'Link', options: 'Payment Terms Template' },
+              { fieldname: 'default_finance_book', label: 'Default Finance Book', fieldtype: 'Link', options: 'Finance Book' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Advance Payments',
+            left: [
+              {
+                fieldname: 'book_advance_payments_in_separate_party_account',
+                label: 'Book Advance Payments in Separate Party Account',
+                fieldtype: 'Check',
+                helperKey: 'companyModule.bookAdvancePaymentsHelp',
+              },
+              {
+                fieldname: 'reconciliation_takes_effect_on',
+                label: 'Reconciliation Takes Effect On',
+                fieldtype: 'Select',
+                options: 'Oldest Of Invoice Or Advance\nReconciliation Date',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Exchange Rate Revaluation Settings',
+            left: [
+              {
+                fieldname: 'auto_create_exchange_rate_revaluation',
+                label: 'Auto Create Exchange Rate Revaluation',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'auto_err_frequency',
+                label: 'Frequency',
+                fieldtype: 'Select',
+                options: 'Daily\nWeekly\nMonthly',
+              },
+              {
+                fieldname: 'submit_err_jv',
+                label: 'Submit ERR Journals?',
+                fieldtype: 'Check',
+                helperKey: 'companyModule.submitErrJvHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Budget Detail',
+            left: [
+              {
+                fieldname: 'exception_budget_approver_role',
+                label: 'Exception Budget Approver Role',
+                fieldtype: 'Link',
+                options: 'Role',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Fixed Asset Defaults',
+            left: [
+              {
+                fieldname: 'series_for_depreciation_entry',
+                label: 'Series for Asset Depreciation Entry (Journal Entry)',
+                fieldtype: 'Data',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Accounts Closing',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              {
+                fieldname: 'accounts_frozen_till_date',
+                label: 'Accounts Frozen Till Date',
+                fieldtype: 'Date',
+                helperKey: 'companyModule.accountsFrozenTillDateHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'role_allowed_for_frozen_entries',
+                label: 'Roles Allowed to Set and Edit Frozen Account Entries',
+                fieldtype: 'Link',
+                options: 'Role',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Buying and Selling',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Buying & Selling Settings',
+            left: [
+              { fieldname: 'default_buying_terms', label: 'Default Buying Terms', fieldtype: 'Link', options: 'Terms and Conditions' },
+              { fieldname: 'monthly_sales_target', label: 'Monthly Sales Target', fieldtype: 'Currency' },
+            ],
+            right: [
+              { fieldname: 'default_selling_terms', label: 'Default Selling Terms', fieldtype: 'Link', options: 'Terms and Conditions' },
+              { fieldname: 'default_sales_contact', label: 'Default Sales Contact', fieldtype: 'Link', options: 'Contact' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Purchase Expense',
+            left: [
+              { fieldname: 'default_purchase_expense_account', label: 'Purchase Expense Account', fieldtype: 'Link', options: 'Account' },
+              {
+                fieldname: 'service_expense_account',
+                label: 'Service Expense Account',
+                fieldtype: 'Link',
+                options: 'Account',
+                helperKey: 'companyModule.serviceExpenseAccountHelp',
+              },
+            ],
+            right: [
+              { fieldname: 'purchase_expense_contra_account', label: 'Purchase Expense Contra Account', fieldtype: 'Link', options: 'Account' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Stock Expense',
+            left: [
+              { fieldname: 'expenses_included_in_valuation', label: 'Expenses Added To Stock Account', fieldtype: 'Link', options: 'Account' },
+            ],
+            right: [
+              { fieldname: 'expenses_added_to_stock_contra_account', label: 'Expenses Added To Stock Contra Account', fieldtype: 'Link', options: 'Account' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Stock and Manufacturing',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Manufacturing',
+            left: [
+              { fieldname: 'default_operating_cost_account', label: 'Default Operating Cost Account', fieldtype: 'Link', options: 'Account' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Warehouse Defaults',
+            left: [
+              { fieldname: 'default_warehouse', label: 'Default Warehouse', fieldtype: 'Link', options: 'Warehouse' },
+              {
+                fieldname: 'sample_retention_warehouse',
+                label: 'Sample Retention Warehouse',
+                fieldtype: 'Link',
+                options: 'Warehouse',
+                infoTipKey: 'companyModule.sampleRetentionWarehouseTip',
+              },
+              { fieldname: 'default_in_transit_warehouse', label: 'Default In-Transit Warehouse', fieldtype: 'Link', options: 'Warehouse' },
+            ],
+            right: [
+              { fieldname: 'default_warehouse_for_sales_return', label: 'Default Warehouse for Sales Return', fieldtype: 'Link', options: 'Warehouse' },
+              { fieldname: 'default_wip_warehouse', label: 'Default Work In Progress Warehouse', fieldtype: 'Link', options: 'Warehouse' },
+              { fieldname: 'default_fg_warehouse', label: 'Default Finished Goods Warehouse', fieldtype: 'Link', options: 'Warehouse' },
+              { fieldname: 'default_scrap_warehouse', label: 'Default Scrap Warehouse', fieldtype: 'Link', options: 'Warehouse' },
+            ],
+          }, metaFields),
+        ],
       },
     ];
   }

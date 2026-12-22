@@ -560,7 +560,8 @@
     "documentStatus": "Document Status",
     "from": "From",
     "to": "To",
-    "quickFilters": "Module Filters"
+    "quickFilters": "Module Filters",
+    "searchFields": "Search fields..."
   },
   "manageDock": {
     "title": "Manage {{name}} Dock",
@@ -999,5 +1000,13 @@
     "secondaryItemsHelp": "If enabled, the Secondary Items generated against a Finished Good will also be added in the Stock Entry when delivering that Finished Good.",
     "transactionCol": "Transaction",
     "currentSeriesCol": "Current Series"
+  },
+  "companyModule": {
+    "registrationDetailsHelp": "Company registration numbers for your reference. Tax numbers etc.",
+    "bookAdvancePaymentsHelp": "Enabling this option will allow you to record -\n\n1. Advances Received in a Liability Account instead of the Asset Account\n\n2. Advances Paid in an Asset Account instead of the Liability Account",
+    "submitErrJvHelp": "Upon enabling this, the JV will be submitted for a different exchange rate.",
+    "accountsFrozenTillDateHelp": "Accounting entries are frozen up to this date. Only users with the specified role can create or modify entries before this date.",
+    "serviceExpenseAccountHelp": "For service item",
+    "sampleRetentionWarehouseTip": "Warehouse used to store retained quality samples."
   }
 }

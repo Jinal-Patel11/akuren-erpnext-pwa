@@ -101,6 +101,19 @@ export function pickListFields(meta) {
     spPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Company') {
+    const companyPreferred = [
+      'default_currency',
+      'country',
+      'is_group',
+      'enable_perpetual_inventory',
+      'company_name',
+      'abbr',
+      'default_valuation_method',
+    ];
+    companyPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

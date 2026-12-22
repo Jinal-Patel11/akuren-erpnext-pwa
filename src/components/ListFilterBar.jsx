@@ -223,6 +223,8 @@ export default function ListFilterBar({
   const [linkLoading, setLinkLoading] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const [openAdvFieldRow, setOpenAdvFieldRow] = useState('');
+  const [advFieldQuery, setAdvFieldQuery] = useState('');
   const [advLinkModal, setAdvLinkModal] = useState({
     open: false,
     doctype: '',
@@ -237,6 +239,8 @@ export default function ListFilterBar({
     setOpenLinkField('');
     setFilterOpen(false);
     setSortMenuOpen(false);
+    setOpenAdvFieldRow('');
+    setAdvFieldQuery('');
   }, [doctype]);
 
   useEffect(() => {
@@ -246,6 +250,7 @@ export default function ListFilterBar({
         setOpenLinkField('');
         setFilterOpen(false);
         setSortMenuOpen(false);
+        setOpenAdvFieldRow('');
       }
     };
     const handleEsc = (e) => {
@@ -254,6 +259,7 @@ export default function ListFilterBar({
         setOpenLinkField('');
         setFilterOpen(false);
         setSortMenuOpen(false);
+        setOpenAdvFieldRow('');
       }
     };
     document.addEventListener('mousedown', handleOutside);
@@ -482,7 +488,7 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
-    if (['Territory', 'Sales Person', 'Customer Group'].includes(doctype)) {
+    if (['Territory', 'Sales Person', 'Customer Group', 'Company'].includes(doctype)) {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
     if (doctype === 'User') {
@@ -530,6 +536,23 @@ export default function ListFilterBar({
 
   // Sortable fields for Sort dropdown (Image 3)
   const sortOptions = useMemo(() => {
+    if (doctype === 'Company') {
+      const companySorts = [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'company_name', label: translateErpLabel('Company', i18n.language), translated: true },
+        { fieldname: 'abbr', label: translateErpLabel('Abbr', i18n.language), translated: true },
+        { fieldname: 'default_currency', label: translateErpLabel('Default Currency', i18n.language), translated: true },
+        { fieldname: 'country', label: translateErpLabel('Country', i18n.language), translated: true },
+        { fieldname: 'is_group', label: translateErpLabel('Is Group', i18n.language), translated: true },
+        { fieldname: 'enable_perpetual_inventory', label: translateErpLabel('Enable Perpetual Inventory', i18n.language), translated: true },
+        { fieldname: 'default_valuation_method', label: translateErpLabel('Default Stock Valuation Method', i18n.language), translated: true },
+      ];
+      return companySorts;
+    }
+
     const base = [
       { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
       { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
@@ -653,10 +676,28 @@ export default function ListFilterBar({
 
   const visibleAdvRows = advFilters.length > 0 ? advFilters : [createEmptyAdvRow()];
 
+  const sortedFilterFields = useMemo(() => {
+    const idField = filterableFields.find((f) => f.fieldname === 'name');
+    const others = filterableFields
+      .filter((f) => f.fieldname !== 'name')
+      .map((f) => ({
+        ...f,
+        displayLabel: f.noTranslate
+          ? f.label
+          : translateErpLabel(f.label || f.fieldname, i18n.language),
+      }))
+      .sort((a, b) => a.displayLabel.localeCompare(b.displayLabel));
+    return idField
+      ? [{ ...idField, displayLabel: translateErpLabel('ID', i18n.language) }, ...others]
+      : others;
+  }, [filterableFields, i18n.language]);
+
   const handleOpenFilterPopover = () => {
     setSortMenuOpen(false);
     setOpenOpField('');
     setOpenLinkField('');
+    setOpenAdvFieldRow('');
+    setAdvFieldQuery('');
     if (!filterOpen && advFilters.length === 0) {
       onAdvChange([createEmptyAdvRow()]);
     }
@@ -1190,7 +1231,21 @@ export default function ListFilterBar({
           )}
 
           <div className="flb-adv-rows">
-            {visibleAdvRows.map((row, idx) => (
+            {visibleAdvRows.map((row, idx) => {
+              const selectedFieldObj = sortedFilterFields.find((f) => f.fieldname === row.fieldname);
+              const selectedFieldText = selectedFieldObj
+                ? selectedFieldObj.displayLabel
+                : t('listFilter.selectField');
+              const isFieldMenuOpen = openAdvFieldRow === row.id;
+              const q = advFieldQuery.trim().toLowerCase();
+              const filteredChoices = q
+                ? sortedFilterFields.filter(
+                    (f) =>
+                      f.displayLabel.toLowerCase().includes(q) ||
+                      f.fieldname.toLowerCase().includes(q)
+                  )
+                : sortedFilterFields;
+              return (
               <div key={row.id} className="flb-adv-row">
                 <div className="flb-adv-where">
                   <span className="flb-adv-label">
@@ -1198,18 +1253,56 @@ export default function ListFilterBar({
                   </span>
                 </div>
 
-                <select
-                  className="flb-adv-select"
-                  value={row.fieldname}
-                  onChange={(e) => updateAdvRow(idx, { fieldname: e.target.value, value: '', valueTo: '' })}
-                >
-                  <option value="">{t('listFilter.selectField')}</option>
-                  {filterableFields.map((f) => (
-                    <option key={f.fieldname} value={f.fieldname}>
-                      {f.noTranslate ? f.label : translateErpLabel(f.label || f.fieldname, i18n.language)}
-                    </option>
-                  ))}
-                </select>
+                <div className="flb-adv-field-wrap">
+                  <button
+                    type="button"
+                    className={`flb-adv-select flb-adv-field-trigger ${!selectedFieldObj ? 'placeholder' : ''}`}
+                    onClick={() => {
+                      setAdvFieldQuery('');
+                      setOpenAdvFieldRow((prev) => (prev === row.id ? '' : row.id));
+                    }}
+                  >
+                    <span className="flb-adv-field-text">{selectedFieldText}</span>
+                    <ChevronDown size={13} className="flb-adv-field-chevron" />
+                  </button>
+                  {isFieldMenuOpen && (
+                    <div className="flb-field-menu">
+                      <div className="flb-field-search-box">
+                        <Search size={13} className="flb-field-search-ico" />
+                        <input
+                          type="text"
+                          className="flb-field-search-input"
+                          placeholder={t('listFilter.searchFields')}
+                          value={advFieldQuery}
+                          onChange={(e) => setAdvFieldQuery(e.target.value)}
+                          autoFocus
+                        />
+                      </div>
+                      <div className="flb-field-options">
+                        {filteredChoices.length === 0 ? (
+                          <div className="flb-menu-item" style={{ color: 'var(--text-muted)' }}>
+                            {t('common.noRecords')}
+                          </div>
+                        ) : (
+                          filteredChoices.map((f) => (
+                            <button
+                              key={f.fieldname}
+                              type="button"
+                              className={`flb-menu-item ${row.fieldname === f.fieldname ? 'active' : ''}`}
+                              onClick={() => {
+                                updateAdvRow(idx, { fieldname: f.fieldname, value: '', valueTo: '' });
+                                setOpenAdvFieldRow('');
+                                setAdvFieldQuery('');
+                              }}
+                            >
+                              {f.displayLabel}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
 
                 <select
                   className="flb-adv-select"
@@ -1235,7 +1328,8 @@ export default function ListFilterBar({
                   <X size={14} />
                 </button>
               </div>
-            ))}
+              );
+            })}
           </div>
 
           <div className="flb-popover-footer">

@@ -2902,9 +2902,9 @@ export default function DocFormPage({ isSingleMode = false }) {
                               : 'items-divided-single'
                           }
                         >
-                          {section.leftFields?.length > 0 && (
+                          {(section.leftFields?.length > 0 || section.rightFields?.length > 0) && (
                             <div className="items-col-stack">
-                              {section.leftFields.map((f) => renderDividedField(f))}
+                              {(section.leftFields || []).map((f) => renderDividedField(f))}
                             </div>
                           )}
                           {section.midFields?.length > 0 && (
