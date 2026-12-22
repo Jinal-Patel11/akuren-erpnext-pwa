@@ -1158,6 +1158,13 @@
     "reminderCreated": "Reminder added."
   },
   "emailAccountModule": {
-    "accountNameHelp": "e.g. \"Support\", \"Sales\", \"Jerry Yang\""
+    "accountNameHelp": "e.g. \"Support\", \"Sales\", \"Jerry Yang\"",
+    "defaultOutgoingHelp": "Notifications and bulk mails will be sent from this outgoing server.",
+    "trackEmailStatusHelp": "Track if your email has been opened by the recipient. Note: If you're sending to multiple recipients, even if 1 recipient reads the email, it'll be considered \"Opened\"",
+    "replyToAddressesHelp": "Addresses added here will be used as the Reply-To header for outgoing emails sent from this account.",
+    "smtpServerHelp": "e.g. smtp.gmail.com",
+    "smtpPortHelp": "If non standard port (e.g. 587). If on Google Cloud, try port 2525.",
+    "dsnHelp": "Select which delivery events should trigger a delivery status notification (DSN) from the SMTP server.",
+    "alwaysBccHelp": "Use this, for example, if all sent emails should also be sent to an archive."
   }
 }

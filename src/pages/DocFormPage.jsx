@@ -1139,7 +1139,16 @@ export default function DocFormPage({ isSingleMode = false }) {
     return nonEmptyTabs.length > 0 ? nonEmptyTabs : [{ label: 'Details', sections: [] }];
   }, [meta, doc, showAllFields, isSingle, doctype, isNew]);
 
-  const currentTabObj = tabbedSections[activeTab] || tabbedSections[0];
+  const visibleTabs = useMemo(
+    () =>
+      tabbedSections.filter(
+        (tb) => !tb.showTabWhenCheckedField || Boolean(Number(doc[tb.showTabWhenCheckedField]))
+      ),
+    [tabbedSections, doc]
+  );
+
+  const safeActiveTab = activeTab < visibleTabs.length ? activeTab : 0;
+  const currentTabObj = visibleTabs[safeActiveTab] || visibleTabs[0] || tabbedSections[0];
 
   const handleAddComment = async (e) => {
     e.preventDefault();
@@ -2098,8 +2107,19 @@ export default function DocFormPage({ isSingleMode = false }) {
     if (ITEMS_MODULE_DOCTYPES.has(doctype) && ITEMS_CHILD_TABLE_COLUMNS[tableField?.fieldname]) {
       const specCols = ITEMS_CHILD_TABLE_COLUMNS[tableField.fieldname];
       const resolved = specCols.map((spec) => {
-        const fromMeta = allFields.find((cf) => cf.fieldname === spec.fieldname);
-        return fromMeta ? { ...fromMeta, ...spec, options: spec.options ?? fromMeta.options } : spec;
+        const fromMeta = allFields.find(
+          (cf) =>
+            cf.fieldname === spec.fieldname ||
+            (spec.label && normalizeLabelText(cf.label) === normalizeLabelText(spec.label))
+        );
+        return fromMeta
+          ? {
+              ...fromMeta,
+              ...spec,
+              fieldname: fromMeta.fieldname,
+              options: spec.options ?? fromMeta.options,
+            }
+          : spec;
       });
       if (Array.isArray(customGridCols[tableField.fieldname])) {
         const picked = customGridCols[tableField.fieldname];
@@ -2295,7 +2315,8 @@ export default function DocFormPage({ isSingleMode = false }) {
           normalizeLabelText(field.label) === 'term details' ||
           normalizeLabelText(field.label) === 'terms details' ||
           normalizeLabelText(field.label) === 'terms and conditions details')) ||
-      (doctype === 'Item' && field.fieldname === 'description')
+      (doctype === 'Item' && field.fieldname === 'description') ||
+      (doctype === 'Email Account' && field.fieldtype === 'Text Editor')
     ) {
       return (
         <RichTextEditor
@@ -2612,6 +2633,26 @@ export default function DocFormPage({ isSingleMode = false }) {
                   {!Number(doc.disabled) ? t('common.enabled') : t('common.disabled')}
                 </span>
               )}
+              {doctype === 'Email Account' && !isNew && (() => {
+                const eaLabel = Number(doc.default_outgoing)
+                  ? 'Default Sending'
+                  : Number(doc.default_incoming)
+                  ? 'Default Inbox'
+                  : Number(doc.enable_incoming) || Number(doc.enable_outgoing)
+                  ? 'Active'
+                  : 'Inactive';
+                const eaEnabled = Boolean(
+                  Number(doc.default_outgoing) ||
+                    Number(doc.default_incoming) ||
+                    Number(doc.enable_incoming) ||
+                    Number(doc.enable_outgoing)
+                );
+                return (
+                  <span className={`dlv-status-pill ${eaEnabled ? 'enabled' : 'disabled'}`}>
+                    {translateErpLabel(eaLabel, i18n.language)}
+                  </span>
+                );
+              })()}
             </div>
 
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -3059,13 +3100,13 @@ export default function DocFormPage({ isSingleMode = false }) {
           </div>
 
           {/* Frappe Form Tabs */}
-          {tabbedSections.length > 1 && (
+          {visibleTabs.length > 1 && (
             <div className="chip-row">
-              {tabbedSections.map((tb, idx) => (
+              {visibleTabs.map((tb, idx) => (
                 <button
                   key={`${tb.label}-${idx}`}
                   type="button"
-                  className={`chip ${activeTab === idx ? 'active' : ''}`}
+                  className={`chip ${safeActiveTab === idx ? 'active' : ''}`}
                   onClick={() => setActiveTab(idx)}
                 >
                   {translateErpLabel(tb.label, i18n.language)}
@@ -3396,6 +3437,16 @@ export default function DocFormPage({ isSingleMode = false }) {
             };
 
             const renderDividedField = (field) => {
+              if (field.showOnlyWhenNew && !isNew) {
+                return null;
+              }
+              if (
+                field.hideWhenFieldSet &&
+                !isNew &&
+                String(doc[field.hideWhenFieldSet] ?? '').trim()
+              ) {
+                return null;
+              }
               if (field.showWhenUncheckedField && Number(doc[field.showWhenUncheckedField])) {
                 return null;
               }

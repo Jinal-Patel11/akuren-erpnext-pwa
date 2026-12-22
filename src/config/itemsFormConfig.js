@@ -89,6 +89,10 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
     { fieldname: 'description', label: 'Description', fieldtype: 'Text', reqd: 1 },
     { fieldname: 'is_half_day', label: 'Is Half Day', fieldtype: 'Check' },
   ],
+  reply_to_addresses: [
+    { fieldname: 'sender_name', label: 'Name', fieldtype: 'Data' },
+    { fieldname: 'email', label: 'Email', fieldtype: 'Data', reqd: 1 },
+  ],
 };
 
 export function getItemsModuleDefaults(doctype, todayIso) {
@@ -1952,6 +1956,7 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 fieldname: 'email_account_name',
                 label: 'Email Account Name',
                 fieldtype: 'Data',
+                showOnlyWhenNew: true,
                 helperKey: 'emailAccountModule.accountNameHelp',
               },
               { fieldname: 'enable_incoming', label: 'Enable Incoming', fieldtype: 'Check' },
@@ -1962,6 +1967,7 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 fieldname: 'service',
                 label: 'Service',
                 fieldtype: 'Select',
+                hideWhenFieldSet: 'domain',
                 options: '\nFrappe Mail\nGMail\nSendgrid\nSparkPost\nYahoo Mail\nOutlook.com\nYandex.Mail',
               },
               { fieldname: 'domain', label: 'Domain', fieldtype: 'Link', options: 'Email Domain' },
@@ -1981,7 +1987,6 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 label: 'Password',
                 fieldtype: 'Password',
                 showWhenValues: { fieldname: 'auth_method', values: ['Basic', ''] },
-                hideWhenCheckedField: 'awaiting_password',
               },
               {
                 fieldname: 'awaiting_password',
@@ -2013,9 +2018,15 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
               },
             ],
           }, metaFields),
+        ],
+      },
+      {
+        label: 'Incoming',
+        isDividedCard: true,
+        showTabWhenCheckedField: 'enable_incoming',
+        sections: [
           buildSection(metaMap, {
             label: 'Incoming (POP/IMAP) Settings',
-            showSectionWhenCheckedField: 'enable_incoming',
             left: [
               { fieldname: 'use_imap', label: 'Use IMAP', fieldtype: 'Check' },
               { fieldname: 'email_server', label: 'Email Server', fieldtype: 'Data' },
@@ -2041,17 +2052,25 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
               { fieldname: 'enable_auto_reply', label: 'Enable Auto Reply', fieldtype: 'Check' },
             ],
           }, metaFields),
+        ],
+      },
+      {
+        label: 'Outgoing',
+        isDividedCard: true,
+        showTabWhenCheckedField: 'enable_outgoing',
+        sections: [
           buildSection(metaMap, {
-            label: 'Outgoing (SMTP) Settings',
-            showSectionWhenCheckedField: 'enable_outgoing',
+            label: '',
+            twoColLayout: true,
             left: [
-              { fieldname: 'smtp_server', label: 'SMTP Server', fieldtype: 'Data' },
-              { fieldname: 'use_tls', label: 'Use TLS', fieldtype: 'Check' },
-              { fieldname: 'use_ssl_for_outgoing', label: 'Use SSL', fieldtype: 'Check' },
-              { fieldname: 'smtp_port', label: 'SMTP Port', fieldtype: 'Data' },
+              {
+                fieldname: 'default_outgoing',
+                label: 'Default Outgoing',
+                fieldtype: 'Check',
+                helperKey: 'emailAccountModule.defaultOutgoingHelp',
+              },
             ],
             right: [
-              { fieldname: 'default_outgoing', label: 'Default Outgoing', fieldtype: 'Check' },
               {
                 fieldname: 'always_use_account_email_id_as_sender',
                 label: 'Always use this email address as sender address',
@@ -2062,9 +2081,102 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 label: 'Always use this name as sender name',
                 fieldtype: 'Check',
               },
-              { fieldname: 'send_unsubscribe_link', label: 'Send Unsubscribe Link', fieldtype: 'Check' },
-              { fieldname: 'track_email_status', label: 'Track Email Status', fieldtype: 'Check' },
-              { fieldname: 'no_smtp_authentication', label: 'No SMTP Authentication', fieldtype: 'Check' },
+              {
+                fieldname: 'send_unsubscribe_link',
+                label: 'Send unsubscribe message in email',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'track_email_status',
+                label: 'Track Email Status',
+                fieldtype: 'Check',
+                helperKey: 'emailAccountModule.trackEmailStatusHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Headers',
+            collapsible: true,
+            fullWidth: [
+              {
+                fieldname: 'add_x_original_from_header',
+                label: 'Add X-Original-From header',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'add_reply_to_header',
+                label: 'Add Reply-To header',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'reply_to_addresses',
+                label: 'Reply-To Addresses',
+                fieldtype: 'Table',
+                options: 'Email Reply To',
+                isGridTable: true,
+                subtitleKey: 'emailAccountModule.replyToAddressesHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Outgoing (SMTP) Settings',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'use_tls', label: 'Use TLS', fieldtype: 'Check' },
+              { fieldname: 'use_ssl_for_outgoing', label: 'Use SSL', fieldtype: 'Check' },
+              {
+                fieldname: 'smtp_server',
+                label: 'Outgoing Server',
+                fieldtype: 'Data',
+                helperKey: 'emailAccountModule.smtpServerHelp',
+              },
+              {
+                fieldname: 'smtp_port',
+                label: 'Port',
+                fieldtype: 'Data',
+                helperKey: 'emailAccountModule.smtpPortHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'no_smtp_authentication',
+                label: 'Disable SMTP server authentication',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'delivery_status_notification_type',
+                label: 'Delivery Status Notification Type',
+                fieldtype: 'Select',
+                options: '\nNEVER\nSUCCESS\nFAILURE\nSUCCESS,FAILURE',
+                helperKey: 'emailAccountModule.dsnHelp',
+              },
+              {
+                fieldname: 'always_bcc',
+                label: 'Always BCC Address',
+                fieldtype: 'Data',
+                helperKey: 'emailAccountModule.alwaysBccHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Signature',
+            collapsible: true,
+            fullWidth: [
+              { fieldname: 'add_signature', label: 'Add Signature', fieldtype: 'Check' },
+              {
+                fieldname: 'signature',
+                label: 'Signature',
+                fieldtype: 'Text Editor',
+                showWhenCheckedField: 'add_signature',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Footer',
+            collapsible: true,
+            fullWidth: [
+              { fieldname: 'footer', label: 'Footer Content', fieldtype: 'Text Editor' },
+              { fieldname: 'brand_logo', label: 'Brand Logo', fieldtype: 'Attach Image' },
             ],
           }, metaFields),
         ],

@@ -1725,7 +1725,29 @@ const ERP_TERM_TRANSLATIONS = {
   'Use different Email ID': { gu: 'અલગ ઈમેલ ID વાપરો', hi: 'अलग ईमेल ID उपयोग करें' },
   'Email ID': { gu: 'ઈમેલ ID', hi: 'ईमेल ID' },
   'Incoming (POP/IMAP) Settings': { gu: 'ઇનકમિંગ (POP/IMAP) સેટિંગ્સ', hi: 'इनकमिंग (POP/IMAP) सेटिंग्स' },
-  'Outgoing (SMTP) Settings': { gu: 'આઉટગોઇંગ (SMTP) સેટિંગ્સ', hi: 'आउटगोइंग (SMTP) सेटिंग्स' }
+  'Outgoing (SMTP) Settings': { gu: 'આઉટગોઇંગ (SMTP) સેટિંગ્સ', hi: 'आउटगोइंग (SMTP) सेटिंग्स' },
+  'Incoming': { gu: 'ઇનકમિંગ', hi: 'इनकमिंग' },
+  'Outgoing': { gu: 'આઉટગોઇંગ', hi: 'आउटगोइंग' },
+  'Default Outgoing': { gu: 'ડિફોલ્ટ આઉટગોઇંગ', hi: 'डिफ़ॉल्ट आउटगोइंग' },
+  'Always use this email address as sender address': { gu: 'હંમેશા આ ઈમેલ સરનામું મોકલનાર સરનામા તરીકે વાપરો', hi: 'हमेशा इस ईमेल पते को प्रेषक पते के रूप में उपयोग करें' },
+  'Always use this name as sender name': { gu: 'હંમેશા આ નામ મોકલનારના નામ તરીકે વાપરો', hi: 'हमेशा इस नाम को प्रेषक नाम के रूप में उपयोग करें' },
+  'Send unsubscribe message in email': { gu: 'ઈમેલમાં અનસબ્સ્ક્રાઇબ સંદેશ મોકલો', hi: 'ईमेल में अनसब्सक्राइब संदेश भेजें' },
+  'Track Email Status': { gu: 'ઈમેલ સ્ટેટસ ટ્રૅક કરો', hi: 'ईमेल स्थिति ट्रैक करें' },
+  'Headers': { gu: 'હેડર્સ', hi: 'हेडर्स' },
+  'Add X-Original-From header': { gu: 'X-Original-From હેડર ઉમેરો', hi: 'X-Original-From हेडर जोड़ें' },
+  'Add Reply-To header': { gu: 'Reply-To હેડર ઉમેરો', hi: 'Reply-To हेडर जोड़ें' },
+  'Reply-To Addresses': { gu: 'Reply-To સરનામાં', hi: 'Reply-To पते' },
+  'Use TLS': { gu: 'TLS વાપરો', hi: 'TLS उपयोग करें' },
+  'Use SSL': { gu: 'SSL વાપરો', hi: 'SSL उपयोग करें' },
+  'Outgoing Server': { gu: 'આઉટગોઇંગ સર્વર', hi: 'आउटगोइंग सर्वर' },
+  'Port': { gu: 'પોર્ટ', hi: 'पोर्ट' },
+  'Disable SMTP server authentication': { gu: 'SMTP સર્વર ઓથેન્ટિકેશન અક્ષમ કરો', hi: 'SMTP सर्वर प्रमाणीकरण अक्षम करें' },
+  'Delivery Status Notification Type': { gu: 'ડિલિવરી સ્ટેટસ નોટિફિકેશન પ્રકાર', hi: 'डिलीवरी स्टेटस नोटिफिकेशन प्रकार' },
+  'Always BCC Address': { gu: 'હંમેશા BCC સરનામું', hi: 'हमेशा BCC पता' },
+  'Signature': { gu: 'સહી', hi: 'हस्ताक्षर' },
+  'Add Signature': { gu: 'સહી ઉમેરો', hi: 'हस्ताक्षर जोड़ें' },
+  'Footer Content': { gu: 'ફૂટર સામગ્રી', hi: 'फ़ुटर सामग्री' },
+  'Brand Logo': { gu: 'બ્રાન્ડ લોગો', hi: 'ब्रांड लोगो' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
