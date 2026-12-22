@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { X } from 'lucide-react';
+import { ChevronsUpDown, X } from 'lucide-react';
 import { saveDoc, searchLinkOptions } from '../api/doctype';
 import { translateErpLabel } from '../utils/erpLabels';
 
@@ -74,7 +74,7 @@ export default function PrintFormatQuickModal({ initialValues = {}, onClose, onS
 
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => !saving && onClose?.()}>
-      <div className="qe-modal" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+      <div className="qe-modal" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
         <div className="qe-header">
           <h3>{t('printFormatModule.modalTitle')}</h3>
           <button
@@ -95,14 +95,17 @@ export default function PrintFormatQuickModal({ initialValues = {}, onClose, onS
               <label className="qe-label">
                 {translateErpLabel('Print Format For', i18n.language)} <span className="qe-req">*</span>
               </label>
-              <select
-                className="qe-select"
-                value={printFormatFor}
-                onChange={(e) => setPrintFormatFor(e.target.value)}
-              >
-                <option value="DocType">{translateErpLabel('DocType', i18n.language)}</option>
-                <option value="Report">{translateErpLabel('Report', i18n.language)}</option>
-              </select>
+              <div className="qe-select-wrap">
+                <select
+                  className="qe-input qe-select"
+                  value={printFormatFor}
+                  onChange={(e) => setPrintFormatFor(e.target.value)}
+                >
+                  <option value="DocType">{translateErpLabel('DocType', i18n.language)}</option>
+                  <option value="Report">{translateErpLabel('Report', i18n.language)}</option>
+                </select>
+                <ChevronsUpDown size={13} className="qe-select-chevron" />
+              </div>
             </div>
 
             {printFormatFor === 'DocType' ? (
@@ -204,14 +207,17 @@ export default function PrintFormatQuickModal({ initialValues = {}, onClose, onS
               <label className="qe-label">
                 {t('printFormatModule.startWith')}
               </label>
-              <select
-                className="qe-select"
-                value={startWith}
-                onChange={(e) => setStartWith(e.target.value)}
-              >
-                <option value="Print Format Editor">{t('printFormatModule.printFormatEditor')}</option>
-                <option value="HTML">{translateErpLabel('HTML', i18n.language)}</option>
-              </select>
+              <div className="qe-select-wrap">
+                <select
+                  className="qe-input qe-select"
+                  value={startWith}
+                  onChange={(e) => setStartWith(e.target.value)}
+                >
+                  <option value="Print Format Editor">{t('printFormatModule.printFormatEditor')}</option>
+                  <option value="HTML">{translateErpLabel('HTML', i18n.language)}</option>
+                </select>
+                <ChevronsUpDown size={13} className="qe-select-chevron" />
+              </div>
               <p className="items-field-help" style={{ marginTop: 6 }}>
                 {t('printFormatModule.startWithHelp')}
               </p>
