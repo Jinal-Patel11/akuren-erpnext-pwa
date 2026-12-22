@@ -1027,5 +1027,11 @@
   "branchModule": {
     "emptyTitle": "कोई शाखा (Branch) नहीं बनाई गई",
     "emptySubtitle": "आपकी कंपनी की एक शाखा।"
+  },
+  "holidayListModule": {
+    "emptyTitle": "कोई अवकाश सूची नहीं बनाई गई",
+    "emptySubtitle": "किसी कंपनी या कर्मचारी की छुट्टियाँ और साप्ताहिक अवकाश।",
+    "clearTableBtn": "तालिका साफ़ करें",
+    "chooseColor": "रंग चुनें"
   }
 }

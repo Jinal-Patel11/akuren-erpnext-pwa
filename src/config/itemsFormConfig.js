@@ -11,6 +11,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Branch',
   'Department',
   'Designation',
+  'Holiday List',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -77,6 +78,11 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
   customer_groups: [
     { fieldname: 'customer_group', label: 'Customer Group', fieldtype: 'Link', options: 'Customer Group', reqd: 1 },
   ],
+  holidays: [
+    { fieldname: 'holiday_date', label: 'Date', fieldtype: 'Date', reqd: 1 },
+    { fieldname: 'description', label: 'Description', fieldtype: 'Text', reqd: 1 },
+    { fieldname: 'is_half_day', label: 'Is Half Day', fieldtype: 'Check' },
+  ],
 };
 
 export function getItemsModuleDefaults(doctype, todayIso) {
@@ -142,6 +148,12 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       default_letter_head: 'Default Letter Head',
       reconciliation_takes_effect_on: 'Oldest Of Invoice Or Advance',
       auto_err_frequency: 'Daily',
+    };
+  }
+  if (doctype === 'Holiday List') {
+    return {
+      total_holidays: 0,
+      holidays: [],
     };
   }
   return {};
@@ -1338,6 +1350,51 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
               { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', reqd: 1 },
               { fieldname: 'is_group', label: 'Is Group', fieldtype: 'Check' },
               { fieldname: 'disabled', label: 'Disabled', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Holiday List') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'holiday_list_name', label: 'Holiday List Name', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'from_date', label: 'From Date', fieldtype: 'Date', reqd: 1 },
+              { fieldname: 'to_date', label: 'To Date', fieldtype: 'Date', reqd: 1 },
+            ],
+            right: [
+              { fieldname: 'total_holidays', label: 'Total Holidays', fieldtype: 'Int', read_only: 1 },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Holidays',
+            full: [
+              {
+                fieldname: 'holidays',
+                label: 'Holidays',
+                fieldtype: 'Table',
+                options: 'Holiday',
+                isGridTable: true,
+                hasClearTable: true,
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'color',
+                label: 'Color',
+                fieldtype: 'Color',
+                isColorPicker: true,
+              },
             ],
           }, metaFields),
         ],

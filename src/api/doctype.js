@@ -137,6 +137,11 @@ export function pickListFields(meta) {
     });
   } else if (meta?.name === 'Designation') {
     if (metaFieldMap.has('designation_name')) fields.add('designation_name');
+  } else if (meta?.name === 'Holiday List') {
+    const hlPreferred = ['holiday_list_name', 'from_date', 'to_date', 'total_holidays', 'weekly_off'];
+    hlPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

@@ -705,9 +705,9 @@ function getGridTableConfig(doctype, field) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
   if (field?.isGridTable || (ITEMS_MODULE_DOCTYPES.has(doctype) && ITEMS_CHILD_TABLE_COLUMNS[field?.fieldname])) {
-    return { isGrid: true, hasUpload: false, hasMultiple: false };
+    return { isGrid: true, hasUpload: false, hasMultiple: false, hasClearTable: Boolean(field?.hasClearTable) };
   }
-  return { isGrid: false, hasUpload: false, hasMultiple: false };
+  return { isGrid: false, hasUpload: false, hasMultiple: false, hasClearTable: false };
 }
 
 function isLineItemsTable(doctype, field) {
@@ -800,6 +800,7 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [customGridCols, setCustomGridCols] = useState({});
   const [getItemsOpen, setGetItemsOpen] = useState(false);
   const [expandedCodeFields, setExpandedCodeFields] = useState({});
+  const [openColorPickerField, setOpenColorPickerField] = useState('');
 
   const loadForm = useCallback(async () => {
     setLoading(true);
@@ -1160,6 +1161,13 @@ export default function DocFormPage({ isSingleMode = false }) {
       : `${docCurrency} `;
 
   const withSalesDocTotals = (prevDoc, itemsFieldname, nextItems) => {
+    if (doctype === 'Holiday List' && itemsFieldname === 'holidays') {
+      return {
+        ...prevDoc,
+        [itemsFieldname]: nextItems,
+        total_holidays: (nextItems || []).length,
+      };
+    }
     if (
       !['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice'].includes(doctype) ||
       itemsFieldname !== 'items'
@@ -2109,6 +2117,78 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
+    if (field.isColorPicker || field.fieldtype === 'Color') {
+      const presetColors = [
+        '#1f272e', '#687178', '#d32f2f', '#e65100', '#ed8936', '#b7791f', '#2f855a',
+        '#00897b', '#0097a7', '#1e88e5', '#5e35b1', '#8e24aa', '#d81b60',
+      ];
+      const currentHex = String(value || '').trim();
+      const isPickerOpen = openColorPickerField === field.fieldname;
+      return (
+        <div className="hl-color-wrap">
+          <button
+            type="button"
+            className="hl-color-trigger"
+            disabled={disabled}
+            onClick={() => setOpenColorPickerField((prev) => (prev === field.fieldname ? '' : field.fieldname))}
+          >
+            <span
+              className={`hl-color-swatch ${currentHex ? 'filled' : 'wheel'}`}
+              style={currentHex ? { background: currentHex } : undefined}
+            />
+            <span className={currentHex ? 'hl-color-val' : 'hl-color-placeholder'}>
+              {currentHex || t('holidayListModule.chooseColor')}
+            </span>
+          </button>
+          {isPickerOpen && !disabled && (
+            <div className="hl-color-popover" onClick={(e) => e.stopPropagation()}>
+              <div className="hl-color-native-row">
+                <input
+                  type="color"
+                  className="hl-color-spectrum"
+                  value={/^#[0-9a-f]{6}$/i.test(currentHex) ? currentHex : '#d32f2f'}
+                  onChange={(e) => onChange(e.target.value)}
+                />
+                <input
+                  type="text"
+                  className="form-input"
+                  value={currentHex}
+                  placeholder="#rrggbb"
+                  onChange={(e) => onChange(e.target.value)}
+                  style={{ height: 30, fontSize: 12.5 }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() => {
+                    onChange('');
+                    setOpenColorPickerField('');
+                  }}
+                >
+                  {t('listFilter.clear')}
+                </button>
+              </div>
+              <div className="hl-color-dots">
+                {presetColors.map((hex) => (
+                  <button
+                    key={hex}
+                    type="button"
+                    className={`hl-color-dot ${currentHex.toLowerCase() === hex ? 'active' : ''}`}
+                    style={{ background: hex }}
+                    onClick={() => {
+                      onChange(hex);
+                      setOpenColorPickerField('');
+                    }}
+                    title={hex}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     if (['Small Text', 'Text', 'Long Text', 'Text Editor', 'Code'].includes(field.fieldtype)) {
       return (
         <textarea
@@ -2630,6 +2710,20 @@ export default function DocFormPage({ isSingleMode = false }) {
                             {t('gridImport.uploadBtn')}
                           </button>
                         )}
+                      </div>
+                    )}
+                    {!disabled && gridCfg.hasClearTable && (
+                      <div style={{ marginTop: 10 }}>
+                        <button
+                          type="button"
+                          className="grid-action-btn"
+                          onClick={() => {
+                            setDoc((prev) => withSalesDocTotals(prev, field.fieldname, []));
+                            setSelectedGridRows((prev) => ({ ...prev, [field.fieldname]: [] }));
+                          }}
+                        >
+                          {t('holidayListModule.clearTableBtn')}
+                        </button>
                       </div>
                     )}
                   </div>

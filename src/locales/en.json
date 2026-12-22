@@ -1027,5 +1027,11 @@
   "branchModule": {
     "emptyTitle": "No Branch created",
     "emptySubtitle": "A branch of your company."
+  },
+  "holidayListModule": {
+    "emptyTitle": "No Holiday List created",
+    "emptySubtitle": "The holidays and weekly offs of a company or employee.",
+    "clearTableBtn": "Clear Table",
+    "chooseColor": "Choose a color"
   }
 }

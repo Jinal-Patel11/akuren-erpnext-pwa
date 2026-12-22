@@ -502,6 +502,22 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (doctype === 'Holiday List') {
+      const hlOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        {
+          fieldname: 'weekly_off',
+          label: 'Weekly Off',
+          fieldtype: 'Select',
+          options: '\nSunday\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday',
+        },
+      ];
+      return hlOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     if (doctype === 'User') {
       const userOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -625,6 +641,19 @@ export default function ListFilterBar({
         { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'designation_name', label: translateErpLabel('Designation', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Holiday List') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'holiday_list_name', label: translateErpLabel('Holiday List Name', i18n.language), translated: true },
+        { fieldname: 'from_date', label: translateErpLabel('From Date', i18n.language), translated: true },
+        { fieldname: 'to_date', label: translateErpLabel('To Date', i18n.language), translated: true },
+        { fieldname: 'total_holidays', label: translateErpLabel('Total Holidays', i18n.language), translated: true },
       ];
     }
 

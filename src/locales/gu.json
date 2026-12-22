@@ -1027,5 +1027,11 @@
   "branchModule": {
     "emptyTitle": "કોઈ શાખા (Branch) બનાવેલ નથી",
     "emptySubtitle": "તમારી કંપનીની શાખા."
+  },
+  "holidayListModule": {
+    "emptyTitle": "કોઈ રજાની યાદી બનાવેલ નથી",
+    "emptySubtitle": "કંપની અથવા કર્મચારીની રજાઓ અને સાપ્તાહિક રજાઓ.",
+    "clearTableBtn": "કોષ્ટક સાફ કરો",
+    "chooseColor": "રંગ પસંદ કરો"
   }
 }

@@ -1597,7 +1597,23 @@ const ERP_TERM_TRANSLATIONS = {
   'Liked By': { gu: 'પસંદ કરનાર', hi: 'पसंद करने वाले' },
   'Tags': { gu: 'ટેગ્સ', hi: 'टैग' },
   'Parent Department': { gu: 'મૂળ વિભાગ', hi: 'मूल विभाग' },
-  'New Designation': { gu: 'નવો હોદ્દો', hi: 'नया पद' }
+  'New Designation': { gu: 'નવો હોદ્દો', hi: 'नया पद' },
+  'Weekly Off': { gu: 'સાપ્તાહિક રજા', hi: 'साप्ताहिक अवकाश' },
+  'Sunday': { gu: 'રવિવાર', hi: 'रविवार' },
+  'Monday': { gu: 'સોમવાર', hi: 'सोमवार' },
+  'Tuesday': { gu: 'મંગળવાર', hi: 'मंगलवार' },
+  'Wednesday': { gu: 'બુધવાર', hi: 'बुधवार' },
+  'Thursday': { gu: 'ગુરુવાર', hi: 'गुरुवार' },
+  'Friday': { gu: 'શુક્રવાર', hi: 'शुक्रवार' },
+  'Saturday': { gu: 'શનિવાર', hi: 'शनिवार' },
+  'Holiday List Name': { gu: 'રજાની યાદીનું નામ', hi: 'अवकाश सूची का नाम' },
+  'From Date': { gu: 'શરૂઆતની તારીખ', hi: 'प्रारंभ तिथि' },
+  'To Date': { gu: 'અંતિમ તારીખ', hi: 'समाप्ति तिथि' },
+  'Total Holidays': { gu: 'કુલ રજાઓ', hi: 'कुल अवकाश' },
+  'Holidays': { gu: 'રજાઓ', hi: 'अवकाश' },
+  'Is Half Day': { gu: 'અડધો દિવસ છે', hi: 'आधा दिन है' },
+  'Color': { gu: 'રંગ', hi: 'रंग' },
+  'Subdivision': { gu: 'પેટાવિભાગ', hi: 'उपविभाग' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
