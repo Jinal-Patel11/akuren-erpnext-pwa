@@ -827,7 +827,7 @@ export default function DocFormPage({ isSingleMode = false }) {
               initial[k] = v;
             }
           });
-          if (['Pricing Rule', 'POS Profile'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
+          if (['Pricing Rule', 'POS Profile', 'Department'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
             initial.company = defaultCompanyRef.current;
           }
         }

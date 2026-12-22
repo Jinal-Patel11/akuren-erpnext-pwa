@@ -1595,7 +1595,8 @@ const ERP_TERM_TRANSLATIONS = {
   'Index': { gu: 'અનુક્રમ', hi: 'सूचकांक' },
   'Last Updated By': { gu: 'છેલ્લે અપડેટ કરનાર', hi: 'अंतिम अद्यतनकर्ता' },
   'Liked By': { gu: 'પસંદ કરનાર', hi: 'पसंद करने वाले' },
-  'Tags': { gu: 'ટેગ્સ', hi: 'टैग' }
+  'Tags': { gu: 'ટેગ્સ', hi: 'टैग' },
+  'Parent Department': { gu: 'મૂળ વિભાગ', hi: 'मूल विभाग' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

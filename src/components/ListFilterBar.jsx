@@ -491,6 +491,17 @@ export default function ListFilterBar({
     if (['Territory', 'Sales Person', 'Customer Group', 'Company', 'Branch'].includes(doctype)) {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Department') {
+      const deptOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+      ];
+      return deptOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     if (doctype === 'User') {
       const userOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -591,6 +602,19 @@ export default function ListFilterBar({
         { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'branch', label: translateErpLabel('Branch', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Department') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'department_name', label: translateErpLabel('Department', i18n.language), translated: true },
+        { fieldname: 'parent_department', label: translateErpLabel('Parent Department', i18n.language), translated: true },
+        { fieldname: 'company', label: translateErpLabel('Company', i18n.language), translated: true },
+        { fieldname: 'is_group', label: translateErpLabel('Is Group', i18n.language), translated: true },
       ];
     }
 

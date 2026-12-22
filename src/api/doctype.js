@@ -130,6 +130,11 @@ export function pickListFields(meta) {
     });
   } else if (meta?.name === 'Branch') {
     if (metaFieldMap.has('branch')) fields.add('branch');
+  } else if (meta?.name === 'Department') {
+    const deptPreferred = ['disabled', 'department_name', 'parent_department', 'is_group', 'company'];
+    deptPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

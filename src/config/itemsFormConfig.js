@@ -9,6 +9,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Selling Settings',
   'Company',
   'Branch',
+  'Department',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -1292,6 +1293,28 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
           buildSection(metaMap, {
             left: [
               { fieldname: 'branch', label: 'Branch', fieldtype: 'Data', reqd: 1 },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Department') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'department_name', label: 'Department', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'parent_department', label: 'Parent Department', fieldtype: 'Link', options: 'Department' },
+            ],
+            right: [
+              { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', reqd: 1 },
+              { fieldname: 'is_group', label: 'Is Group', fieldtype: 'Check' },
+              { fieldname: 'disabled', label: 'Disabled', fieldtype: 'Check' },
             ],
           }, metaFields),
         ],
