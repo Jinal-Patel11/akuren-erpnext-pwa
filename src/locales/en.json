@@ -1008,5 +1008,20 @@
     "accountsFrozenTillDateHelp": "Accounting entries are frozen up to this date. Only users with the specified role can create or modify entries before this date.",
     "serviceExpenseAccountHelp": "For service item",
     "sampleRetentionWarehouseTip": "Warehouse used to store retained quality samples."
+  },
+  "userModule": {
+    "emailMandatoryForUserEmail": "Email is mandatory to create User Email",
+    "saveBeforeKeysMsg": "Please save the User first before generating API Keys.",
+    "customizeRolesToggle": "Customize Individual Roles & Modules",
+    "showMySpaceHelp": "Add a link to your own private workspaces in the user menu.",
+    "dockHelp": "Pinned sits beside the sidebar. Floating slides in from the left edge.",
+    "splitViewHelp": "Open linked documents in a side panel instead of navigating away from the report.",
+    "defaultWorkspaceHelp": "If left empty, the default workspace will be the last visited workspace",
+    "defaultAppHelp": "Redirect to the selected app after login",
+    "restrictIpHelp": "Restrict user from this IP address only. Multiple IP addresses can be added by separating with commas. Also accepts partial IP addresses like (111.111.111)",
+    "loginAfterHelp": "Allow user to login only after this hour (0-24)",
+    "loginBeforeHelp": "Allow user to login only before this hour (0-24)",
+    "userTypeHelp": "If the user has any role checked, then the user becomes a \"System User\". \"System User\" has access to the desktop",
+    "apiAccessHelp": "Click here to learn about token-based authentication"
   }
 }

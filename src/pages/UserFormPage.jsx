@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   Camera,
   ChevronDown,
+  ChevronUp,
   Copy,
   Eye,
   EyeOff,
@@ -18,6 +19,7 @@ import {
   Save,
   Search,
   Send,
+  Settings,
   Shield,
   Trash2,
   UserCheck,
@@ -26,6 +28,8 @@ import {
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import LinkPickerModal from '../components/LinkPickerModal';
+import RichTextEditor from '../components/RichTextEditor';
+import FrappeFileUploaderModal from '../components/FrappeFileUploaderModal';
 import { useAuth } from '../hooks/useAuth';
 import { useTranslation } from 'react-i18next';
 import {
@@ -129,8 +133,13 @@ function createNewUserTemplate() {
     dashboard: 1,
     report_split_view: 1,
     document_follow_frequency: 'Daily',
+    document_follow_notify: 0,
     thread_notify: 1,
+    send_me_a_copy: 0,
+    send_read_receipt: 0,
     allowed_in_mentions: 1,
+    user_emails: [],
+    social_logins: [],
     simultaneous_sessions: 2,
     new_password: '',
   };
@@ -176,6 +185,7 @@ export default function UserFormPage() {
   const { t, i18n } = useTranslation();
   const { user: currentUser, permissions, refreshSession } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [doc, setDoc] = useState(() => createNewUserTemplate());
   const [docinfo, setDocinfo] = useState({});
@@ -213,6 +223,17 @@ export default function UserFormPage() {
 
   const [roleInfoModal, setRoleInfoModal] = useState({ open: false, role: '', loading: false, perms: [] });
   const [apiKeysModal, setApiKeysModal] = useState({ open: false, apiKey: '', apiSecret: '' });
+  const [msgModal, setMsgModal] = useState({ open: false, title: 'Message', message: '' });
+  const [bannerUploaderOpen, setBannerUploaderOpen] = useState(false);
+  const [langFocused, setLangFocused] = useState(false);
+  const [showNewUserRoleMatrix, setShowNewUserRoleMatrix] = useState(false);
+  const [collapsedSettings, setCollapsedSettings] = useState({});
+  const [selectedUserEmailRows, setSelectedUserEmailRows] = useState([]);
+  const [selectedSocialLoginRows, setSelectedSocialLoginRows] = useState([]);
+
+  const toggleSettingsSection = (secKey) => {
+    setCollapsedSettings((prev) => ({ ...prev, [secKey]: !prev[secKey] }));
+  };
 
   // Comments & attachments
   const [commentText, setCommentText] = useState('');
@@ -240,7 +261,15 @@ export default function UserFormPage() {
       if (isNew) {
         const modList = await getAllSystemModules().catch(() => []);
         setAllModules(modList);
-        setDoc(createNewUserTemplate());
+        const prefill = location.state?.prefill;
+        const baseDoc = createNewUserTemplate();
+        if (prefill && typeof prefill === 'object') {
+          Object.assign(baseDoc, prefill);
+          baseDoc.full_name = [baseDoc.first_name, baseDoc.middle_name, baseDoc.last_name]
+            .filter((x) => String(x || '').trim())
+            .join(' ');
+        }
+        setDoc(baseDoc);
         setDocinfo({});
         setAttachments([]);
         setConnectionsCount({});
@@ -492,8 +521,12 @@ export default function UserFormPage() {
   };
 
   const handleCreateUserEmail = async () => {
-    if (!doc.email) {
-      setError('Email is mandatory to create User Email.');
+    if (!doc.email?.trim()) {
+      setMsgModal({
+        open: true,
+        title: translateErpLabel('Message', i18n.language),
+        message: t('userModule.emailMandatoryForUserEmail'),
+      });
       return;
     }
     try {
@@ -527,7 +560,14 @@ export default function UserFormPage() {
   };
 
   const handleGenerateKeys = async () => {
-    if (isNew) return;
+    if (isNew) {
+      setMsgModal({
+        open: true,
+        title: translateErpLabel('Message', i18n.language),
+        message: t('userModule.saveBeforeKeysMsg'),
+      });
+      return;
+    }
     setSaving(true);
     setError('');
     try {
@@ -801,14 +841,13 @@ export default function UserFormPage() {
                     </div>
                   )}
 
-                  {!isNew && canManageUsers && (
+                  {canManageUsers && (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
                       onClick={handleCreateUserEmail}
                     >
-                      <Mail size={14} />
-                      <span className="desktop-only">{translateErpLabel('Create User Email', i18n.language)}</span>
+                      <span>{translateErpLabel('Create User Email', i18n.language)}</span>
                     </button>
                   )}
 
@@ -924,54 +963,101 @@ export default function UserFormPage() {
 
                 {/* TAB 1: User Details */}
                 {activeTab === 'details' && (
-                  <div className="erp-card stack-md">
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 600 }}>
-                      <input
-                        type="checkbox"
-                        checked={Boolean(Number(doc.enabled))}
-                        onChange={(e) => updateField('enabled', e.target.checked ? 1 : 0)}
-                        disabled={doc.name === 'Administrator'}
-                        style={{ width: 17, height: 17 }}
-                      />
-                      <span>{translateErpLabel('Enabled', i18n.language)}</span>
-                    </label>
+                  <div className="erp-card qtn-addr-card">
+                    <div className="qtn-addr-section">
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontWeight: 500, fontSize: 13 }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(Number(doc.enabled))}
+                          onChange={(e) => updateField('enabled', e.target.checked ? 1 : 0)}
+                          disabled={doc.name === 'Administrator'}
+                          style={{ width: 15, height: 15, accentColor: 'var(--text-primary)' }}
+                        />
+                        <span>{translateErpLabel('Enabled', i18n.language)}</span>
+                      </label>
+                    </div>
 
-                    <div>
+                    <div className="qtn-addr-section">
                       <div className="user-section-heading">{translateErpLabel('Basic Info', i18n.language)}</div>
-                      <div className="grid-3">
-                        <div>
-                          <label className="form-label">{translateErpLabel('Email *', i18n.language)}</label>
-                          <input
-                            type="email"
-                            className="form-input"
-                            value={doc.email || ''}
-                            readOnly={!isNew && doc.name !== 'Administrator'}
-                            onChange={(e) => updateField('email', e.target.value)}
-                            placeholder="user@akurenmhe.com"
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Full Name', i18n.language)}</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.full_name || ''}
-                            readOnly
-                            style={{ background: 'var(--bg-subtle)' }}
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Language', i18n.language)}</label>
-                          <div style={{ display: 'flex', gap: 6 }}>
+                      <div className="user-cols-3">
+                        <div className="user-col-stack">
+                          <div>
+                            <label className="form-label">
+                              {translateErpLabel('Email', i18n.language)} <span className="qe-req">*</span>
+                            </label>
+                            <input
+                              type="email"
+                              className="form-input"
+                              value={doc.email || ''}
+                              readOnly={!isNew && doc.name !== 'Administrator'}
+                              onChange={(e) => updateField('email', e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label">
+                              {translateErpLabel('First Name', i18n.language)} <span className="qe-req">*</span>
+                            </label>
                             <input
                               type="text"
                               className="form-input"
-                              value={doc.language || ''}
-                              onChange={(e) => updateField('language', e.target.value)}
+                              value={doc.first_name || ''}
+                              onChange={(e) => updateField('first_name', e.target.value)}
                             />
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
+                          </div>
+                          <div>
+                            <label className="form-label">{translateErpLabel('Middle Name', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={doc.middle_name || ''}
+                              onChange={(e) => updateField('middle_name', e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label">{translateErpLabel('Last Name', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={doc.last_name || ''}
+                              onChange={(e) => updateField('last_name', e.target.value)}
+                            />
+                          </div>
+                        </div>
+
+                        <div className="user-col-stack">
+                          <div>
+                            <label className="form-label">{translateErpLabel('Username', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={doc.username || ''}
+                              onChange={(e) => updateField('username', e.target.value)}
+                            />
+                          </div>
+                          {!isNew && (
+                            <div>
+                              <label className="form-label">{translateErpLabel('Full Name', i18n.language)}</label>
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={doc.full_name || ''}
+                                readOnly
+                                style={{ background: 'var(--bg-subtle)' }}
+                              />
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="user-col-stack">
+                          <div>
+                            <label className="form-label">{translateErpLabel('Language', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={!langFocused && doc.language === 'en' ? 'English' : (doc.language || '')}
+                              onFocus={() => setLangFocused(true)}
+                              onBlur={() => setLangFocused(false)}
+                              onChange={(e) => updateField('language', e.target.value)}
                               onClick={() =>
                                 setLinkModal({
                                   open: true,
@@ -981,99 +1067,48 @@ export default function UserFormPage() {
                                   label: translateErpLabel('Select Language', i18n.language),
                                 })
                               }
-                            >
-                              <Search size={14} />
-                            </button>
+                            />
                           </div>
-                        </div>
-
-                        <div>
-                          <label className="form-label">{t('mySettings.firstName')}</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.first_name || ''}
-                            onChange={(e) => updateField('first_name', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Username', i18n.language)}</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.username || ''}
-                            onChange={(e) => updateField('username', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">{t('mySettings.timezone')}</label>
-                          <select
-                            className="form-select"
-                            value={doc.time_zone || ''}
-                            onChange={(e) => updateField('time_zone', e.target.value)}
-                          >
-                            <option value="">{translateErpLabel('Select Time Zone...', i18n.language)}</option>
-                            {timezones.map((tz) => (
-                              <option key={tz} value={tz}>
-                                {tz}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="form-label">{translateErpLabel('Middle Name', i18n.language)}</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.middle_name || ''}
-                            onChange={(e) => updateField('middle_name', e.target.value)}
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Last Name', i18n.language)}</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.last_name || ''}
-                            onChange={(e) => updateField('last_name', e.target.value)}
-                          />
-                        </div>
-                        {isNew && (
                           <div>
-                            <label className="form-label">{translateErpLabel('Initial Password (Optional)', i18n.language)}</label>
-                            <input
-                              type="password"
-                              className="form-input"
-                              value={doc.new_password || ''}
-                              onChange={(e) => updateField('new_password', e.target.value)}
-                              placeholder={translateErpLabel('Leave blank to send welcome email', i18n.language)}
-                            />
+                            <label className="form-label">{t('mySettings.timezone')}</label>
+                            <select
+                              className="form-select"
+                              value={doc.time_zone || ''}
+                              onChange={(e) => updateField('time_zone', e.target.value)}
+                            >
+                              <option value="">{translateErpLabel('Select Time Zone...', i18n.language)}</option>
+                              {timezones.map((tz) => (
+                                <option key={tz} value={tz}>
+                                  {tz}
+                                </option>
+                              ))}
+                            </select>
                           </div>
-                        )}
-                      </div>
-
-                      <div style={{ display: 'flex', gap: 18, marginTop: 12, flexWrap: 'wrap' }}>
-                        {isNew && (
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                            <input
-                              type="checkbox"
-                              checked={Boolean(Number(doc.send_welcome_email))}
-                              onChange={(e) => updateField('send_welcome_email', e.target.checked ? 1 : 0)}
-                              style={{ width: 16, height: 16 }}
-                            />
-                            <span style={{ fontSize: 13 }}>{translateErpLabel('Send Welcome Email', i18n.language)}</span>
-                          </label>
-                        )}
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.unsubscribed))}
-                            onChange={(e) => updateField('unsubscribed', e.target.checked ? 1 : 0)}
-                            style={{ width: 16, height: 16 }}
-                          />
-                          <span style={{ fontSize: 13 }}>{translateErpLabel('Unsubscribed', i18n.language)}</span>
-                        </label>
+                          <div style={{ paddingTop: 6 }}>
+                            <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                              <input
+                                type="checkbox"
+                                checked={Boolean(Number(doc.send_welcome_email))}
+                                onChange={(e) => updateField('send_welcome_email', e.target.checked ? 1 : 0)}
+                                style={{ width: 15, height: 15 }}
+                              />
+                              <span style={{ fontSize: 13 }}>{translateErpLabel('Send Welcome Email', i18n.language)}</span>
+                            </label>
+                          </div>
+                          {!isNew && (
+                            <div>
+                              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer' }}>
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(Number(doc.unsubscribed))}
+                                  onChange={(e) => updateField('unsubscribed', e.target.checked ? 1 : 0)}
+                                  style={{ width: 15, height: 15 }}
+                                />
+                                <span style={{ fontSize: 13 }}>{translateErpLabel('Unsubscribed', i18n.language)}</span>
+                              </label>
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1081,119 +1116,131 @@ export default function UserFormPage() {
 
                 {/* TAB 2: Roles & Permissions */}
                 {activeTab === 'roles' && (
-                  <div className="erp-card stack-lg">
+                  <div className="erp-card qtn-addr-card">
                     {/* Roles Section */}
-                    <div className="stack-sm">
-                      <div className="user-section-heading">{translateErpLabel('Roles', i18n.language)}</div>
+                    <div className="qtn-addr-section stack-sm">
+                      <div className="user-section-heading" style={{ marginBottom: 4 }}>{translateErpLabel('Roles', i18n.language)}</div>
 
                       <div>
                         <label className="form-label">{translateErpLabel('Role Profiles', i18n.language)}</label>
-                        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', marginBottom: 8 }}>
+                        <div
+                          className="user-rp-input-box"
+                          onClick={() =>
+                            setLinkModal({
+                              open: true,
+                              doctype: 'Role Profile',
+                              field: 'role_profiles',
+                              multi: true,
+                              label: translateErpLabel('Add Role Profile', i18n.language),
+                            })
+                          }
+                        >
                           {activeRoleProfiles.map((rp) => (
-                            <span key={rp} className="badge badge-info" style={{ gap: 6, padding: '4px 10px' }}>
+                            <span key={rp} className="qe-ms-chip" onClick={(e) => e.stopPropagation()}>
                               <span>{rp}</span>
                               <button
                                 type="button"
+                                className="qe-ms-chip-x"
                                 onClick={() => removeRoleProfile(rp)}
-                                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
                                 title={translateErpLabel('Remove Role Profile', i18n.language)}
                               >
-                                <X size={12} />
+                                <X size={11} />
                               </button>
                             </span>
                           ))}
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() =>
-                              setLinkModal({
-                                open: true,
-                                doctype: 'Role Profile',
-                                field: 'role_profiles',
-                                multi: true,
-                                label: translateErpLabel('Add Role Profile', i18n.language),
-                              })
-                            }
-                          >
-                            <Plus size={14} /> {translateErpLabel('Add Role Profile', i18n.language)}
-                          </button>
                         </div>
                         {rolesLockedByProfile && (
-                          <div className="banner banner-info" style={{ fontSize: 12 }}>
+                          <div className="banner banner-info" style={{ fontSize: 12, marginTop: 8 }}>
                             Roles are currently populated from Role Profile ({activeRoleProfiles.join(', ')}). Remove the Role Profile to edit individual roles.
                           </div>
                         )}
                       </div>
 
-                      <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', gap: 8 }}>
+                      {isNew && (
+                        <div style={{ paddingTop: 2 }}>
                           <button
                             type="button"
                             className="btn btn-secondary btn-sm"
-                            disabled={rolesLockedByProfile}
-                            onClick={() => setRolesFromArray(allRoles)}
+                            onClick={() => setShowNewUserRoleMatrix((v) => !v)}
                           >
-                            {translateErpLabel('Select All', i18n.language)}
+                            {showNewUserRoleMatrix
+                              ? translateErpLabel('Hide individual Roles & Modules', i18n.language)
+                              : t('userModule.customizeRolesToggle')}
                           </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            disabled={rolesLockedByProfile}
-                            onClick={() => setRolesFromArray([])}
-                          >
-                            {translateErpLabel('Unselect All', i18n.language)}
-                          </button>
-                          <span style={{ fontSize: 12, color: 'var(--text-muted)', alignSelf: 'center' }}>
-                            {checkedRolesSet.size} / {allRoles.length} {translateErpLabel('selected', i18n.language)}
-                          </span>
                         </div>
-                        <input
-                          type="text"
-                          className="form-input"
-                          value={roleSearch}
-                          onChange={(e) => setRoleSearch(e.target.value)}
-                          placeholder={translateErpLabel('Filter roles...', i18n.language)}
-                          style={{ maxWidth: 220, minHeight: 34 }}
-                        />
-                      </div>
+                      )}
 
-                      <div className="perm-checkbox-grid">
-                        {filteredRoles.map((role) => {
-                          const checked = checkedRolesSet.has(role);
-                          return (
-                            <div key={role} className={`perm-checkbox-item ${checked ? 'checked' : ''}`}>
-                              <label style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, cursor: rolesLockedByProfile ? 'not-allowed' : 'pointer' }}>
-                                <input
-                                  type="checkbox"
-                                  checked={checked}
-                                  disabled={rolesLockedByProfile}
-                                  onChange={() => toggleRole(role)}
-                                  style={{ width: 15, height: 15, accentColor: 'var(--akuren-maroon)', flexShrink: 0 }}
-                                />
-                                <span style={{ fontSize: 13, fontWeight: checked ? 600 : 400, overflowWrap: 'anywhere' }}>
-                                  {translateErpLabel(role, i18n.language)}
-                                </span>
-                              </label>
+                      {(!isNew || showNewUserRoleMatrix) && (
+                        <>
+                          <div className="row-between" style={{ gap: 8, flexWrap: 'wrap', marginTop: 4 }}>
+                            <div style={{ display: 'flex', gap: 8 }}>
                               <button
                                 type="button"
-                                className="icon-btn"
-                                style={{ width: 24, height: 24, border: 'none', background: 'transparent' }}
-                                onClick={() => inspectRolePermissions(role)}
-                                title={`View permissions for ${role}`}
+                                className="btn btn-secondary btn-sm"
+                                disabled={rolesLockedByProfile}
+                                onClick={() => setRolesFromArray(allRoles)}
                               >
-                                <Info size={13} color="var(--text-muted)" />
+                                {translateErpLabel('Select All', i18n.language)}
                               </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={rolesLockedByProfile}
+                                onClick={() => setRolesFromArray([])}
+                              >
+                                {translateErpLabel('Unselect All', i18n.language)}
+                              </button>
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)', alignSelf: 'center' }}>
+                                {checkedRolesSet.size} / {allRoles.length} {translateErpLabel('selected', i18n.language)}
+                              </span>
                             </div>
-                          );
-                        })}
-                      </div>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={roleSearch}
+                              onChange={(e) => setRoleSearch(e.target.value)}
+                              placeholder={translateErpLabel('Filter roles...', i18n.language)}
+                              style={{ maxWidth: 220, minHeight: 34 }}
+                            />
+                          </div>
+
+                          <div className="perm-checkbox-grid">
+                            {filteredRoles.map((role) => {
+                              const checked = checkedRolesSet.has(role);
+                              return (
+                                <div key={role} className={`perm-checkbox-item ${checked ? 'checked' : ''}`}>
+                                  <label style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1, minWidth: 0, cursor: rolesLockedByProfile ? 'not-allowed' : 'pointer' }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={checked}
+                                      disabled={rolesLockedByProfile}
+                                      onChange={() => toggleRole(role)}
+                                      style={{ width: 15, height: 15, accentColor: 'var(--akuren-maroon)', flexShrink: 0 }}
+                                    />
+                                    <span style={{ fontSize: 13, fontWeight: checked ? 600 : 400, overflowWrap: 'anywhere' }}>
+                                      {translateErpLabel(role, i18n.language)}
+                                    </span>
+                                  </label>
+                                  <button
+                                    type="button"
+                                    className="icon-btn"
+                                    style={{ width: 24, height: 24, border: 'none', background: 'transparent' }}
+                                    onClick={() => inspectRolePermissions(role)}
+                                    title={`View permissions for ${role}`}
+                                  >
+                                    <Info size={13} color="var(--text-muted)" />
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
                     </div>
 
-                    <hr style={{ border: 'none', borderTop: '1px solid var(--border-color)', margin: 0 }} />
-
                     {/* Allow Modules Section */}
-                    <div className="stack-sm">
-                      <div className="user-section-heading">{translateErpLabel('Allow Modules', i18n.language)}</div>
+                    <div className="qtn-addr-section stack-sm">
+                      <div className="user-section-heading" style={{ marginBottom: 4 }}>{translateErpLabel('Allow Modules', i18n.language)}</div>
 
                       <div>
                         <label className="form-label">{translateErpLabel('Module Profile', i18n.language)}</label>
@@ -1203,11 +1250,6 @@ export default function UserFormPage() {
                             className="form-input"
                             value={doc.module_profile || ''}
                             readOnly
-                            placeholder={translateErpLabel('Optional Module Profile...', i18n.language)}
-                          />
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
                             onClick={() =>
                               setLinkModal({
                                 open: true,
@@ -1217,9 +1259,8 @@ export default function UserFormPage() {
                                 label: translateErpLabel('Select Module Profile', i18n.language),
                               })
                             }
-                          >
-                            <Search size={14} />
-                          </button>
+                            style={{ cursor: 'pointer' }}
+                          />
                           {doc.module_profile && (
                             <button
                               type="button"
@@ -1238,151 +1279,154 @@ export default function UserFormPage() {
                         )}
                       </div>
 
-                      <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
-                        <div style={{ display: 'flex', gap: 8 }}>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            disabled={modulesLockedByProfile}
-                            onClick={allowAllModules}
-                          >
-                            {translateErpLabel('Select All', i18n.language)}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            disabled={modulesLockedByProfile}
-                            onClick={unselectAllModules}
-                          >
-                            {translateErpLabel('Unselect All', i18n.language)}
-                          </button>
-                          <span style={{ fontSize: 12, color: 'var(--text-muted)', alignSelf: 'center' }}>
-                            {Math.max(0, allModules.length - blockedModulesSet.size)} / {allModules.length} {translateErpLabel('allowed', i18n.language)}
-                          </span>
-                        </div>
-                        <input
-                          type="text"
-                          className="form-input"
-                          value={moduleSearch}
-                          onChange={(e) => setModuleSearch(e.target.value)}
-                          placeholder={translateErpLabel('Filter modules...', i18n.language)}
-                          style={{ maxWidth: 220, minHeight: 34 }}
-                        />
-                      </div>
-
-                      <div className="perm-checkbox-grid">
-                        {filteredModules.map((modName) => {
-                          const allowed = !blockedModulesSet.has(modName);
-                          return (
-                            <label
-                              key={modName}
-                              className={`perm-checkbox-item ${allowed ? 'checked' : ''}`}
-                              style={{ cursor: modulesLockedByProfile ? 'not-allowed' : 'pointer' }}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={allowed}
+                      {(!isNew || showNewUserRoleMatrix) && (
+                        <>
+                          <div className="row-between" style={{ gap: 8, flexWrap: 'wrap' }}>
+                            <div style={{ display: 'flex', gap: 8 }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
                                 disabled={modulesLockedByProfile}
-                                onChange={() => toggleModuleAllowed(modName)}
-                                style={{ width: 15, height: 15, accentColor: 'var(--akuren-maroon)', flexShrink: 0 }}
-                              />
-                              <span style={{ fontSize: 13, fontWeight: allowed ? 600 : 400, overflowWrap: 'anywhere' }}>
-                                {translateErpLabel(modName, i18n.language)}
+                                onClick={allowAllModules}
+                              >
+                                {translateErpLabel('Select All', i18n.language)}
+                              </button>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                disabled={modulesLockedByProfile}
+                                onClick={unselectAllModules}
+                              >
+                                {translateErpLabel('Unselect All', i18n.language)}
+                              </button>
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)', alignSelf: 'center' }}>
+                                {Math.max(0, allModules.length - blockedModulesSet.size)} / {allModules.length} {translateErpLabel('allowed', i18n.language)}
                               </span>
-                            </label>
-                          );
-                        })}
-                      </div>
+                            </div>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={moduleSearch}
+                              onChange={(e) => setModuleSearch(e.target.value)}
+                              placeholder={translateErpLabel('Filter modules...', i18n.language)}
+                              style={{ maxWidth: 220, minHeight: 34 }}
+                            />
+                          </div>
+
+                          <div className="perm-checkbox-grid">
+                            {filteredModules.map((modName) => {
+                              const allowed = !blockedModulesSet.has(modName);
+                              return (
+                                <label
+                                  key={modName}
+                                  className={`perm-checkbox-item ${allowed ? 'checked' : ''}`}
+                                  style={{ cursor: modulesLockedByProfile ? 'not-allowed' : 'pointer' }}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={allowed}
+                                    disabled={modulesLockedByProfile}
+                                    onChange={() => toggleModuleAllowed(modName)}
+                                    style={{ width: 15, height: 15, accentColor: 'var(--akuren-maroon)', flexShrink: 0 }}
+                                  />
+                                  <span style={{ fontSize: 13, fontWeight: allowed ? 600 : 400, overflowWrap: 'anywhere' }}>
+                                    {translateErpLabel(modName, i18n.language)}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        </>
+                      )}
                     </div>
                   </div>
                 )}
 
                 {/* TAB 3: More Information */}
                 {activeTab === 'more' && (
-                  <div className="erp-card">
-                    <div className="grid-3">
-                      <div>
-                        <label className="form-label">{translateErpLabel('Gender', i18n.language)}</label>
-                        <div style={{ display: 'flex', gap: 6 }}>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.gender || ''}
-                            onChange={(e) => updateField('gender', e.target.value)}
-                          />
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() =>
-                              setLinkModal({
-                                open: true,
-                                doctype: 'Gender',
-                                field: 'gender',
-                                multi: false,
-                                label: translateErpLabel('Select Gender', i18n.language),
-                              })
-                            }
-                          >
-                            <Search size={14} />
-                          </button>
+                  <div className="erp-card qtn-addr-card">
+                    <div className="qtn-addr-section">
+                      <div className="user-cols-3">
+                        <div className="user-col-stack">
+                          <div>
+                            <label className="form-label">{translateErpLabel('Gender', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={doc.gender || ''}
+                              onChange={(e) => updateField('gender', e.target.value)}
+                              onClick={() =>
+                                setLinkModal({
+                                  open: true,
+                                  doctype: 'Gender',
+                                  field: 'gender',
+                                  multi: false,
+                                  label: translateErpLabel('Select Gender', i18n.language),
+                                })
+                              }
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label">{translateErpLabel('Birth Date', i18n.language)}</label>
+                            <input
+                              type="date"
+                              className="form-input"
+                              value={doc.birth_date || ''}
+                              onChange={(e) => updateField('birth_date', e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label">{translateErpLabel('Interests', i18n.language)}</label>
+                            <textarea
+                              className="form-input"
+                              rows={5}
+                              value={doc.interest || ''}
+                              onChange={(e) => updateField('interest', e.target.value)}
+                            />
+                          </div>
                         </div>
-                      </div>
-                      <div>
-                        <label className="form-label">{translateErpLabel('Phone', i18n.language)}</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          value={doc.phone || ''}
-                          onChange={(e) => updateField('phone', e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <label className="form-label">{translateErpLabel('Mobile No', i18n.language)}</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          value={doc.mobile_no || ''}
-                          onChange={(e) => updateField('mobile_no', e.target.value)}
-                        />
-                      </div>
 
-                      <div>
-                        <label className="form-label">{translateErpLabel('Birth Date', i18n.language)}</label>
-                        <input
-                          type="date"
-                          className="form-input"
-                          value={doc.birth_date || ''}
-                          onChange={(e) => updateField('birth_date', e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <label className="form-label">{translateErpLabel('Location', i18n.language)}</label>
-                        <input
-                          type="text"
-                          className="form-input"
-                          value={doc.location || ''}
-                          onChange={(e) => updateField('location', e.target.value)}
-                        />
-                      </div>
-                      <div />
+                        <div className="user-col-stack">
+                          <div>
+                            <label className="form-label">{translateErpLabel('Phone', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={doc.phone || ''}
+                              onChange={(e) => updateField('phone', e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label">{translateErpLabel('Location', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={doc.location || ''}
+                              onChange={(e) => updateField('location', e.target.value)}
+                            />
+                          </div>
+                          <div>
+                            <label className="form-label">{translateErpLabel('Bio', i18n.language)}</label>
+                            <textarea
+                              className="form-input"
+                              rows={5}
+                              value={doc.bio || ''}
+                              onChange={(e) => updateField('bio', e.target.value)}
+                            />
+                          </div>
+                        </div>
 
-                      <div style={{ gridColumn: 'span 1' }}>
-                        <label className="form-label">{translateErpLabel('Interests', i18n.language)}</label>
-                        <textarea
-                          className="form-input"
-                          rows={4}
-                          value={doc.interest || ''}
-                          onChange={(e) => updateField('interest', e.target.value)}
-                        />
-                      </div>
-                      <div style={{ gridColumn: 'span 1' }}>
-                        <label className="form-label">{translateErpLabel('Bio', i18n.language)}</label>
-                        <textarea
-                          className="form-input"
-                          rows={4}
-                          value={doc.bio || ''}
-                          onChange={(e) => updateField('bio', e.target.value)}
-                        />
+                        <div className="user-col-stack">
+                          <div>
+                            <label className="form-label">{translateErpLabel('Mobile No', i18n.language)}</label>
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={doc.mobile_no || ''}
+                              onChange={(e) => updateField('mobile_no', e.target.value)}
+                            />
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1390,416 +1434,837 @@ export default function UserFormPage() {
 
                 {/* TAB 4: Settings */}
                 {activeTab === 'settings' && (
-                  <div className="erp-card stack-md">
+                  <div className="erp-card qtn-addr-card">
                     {/* Desk Settings */}
-                    <div>
-                      <div className="user-section-heading">{translateErpLabel('Desk Settings', i18n.language)}</div>
-                      <div className="grid-2">
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.mute_sounds))}
-                            onChange={(e) => updateField('mute_sounds', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Mute Sounds', i18n.language)}</span>
-                        </label>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Desk Theme', i18n.language)}</label>
-                          <select
-                            className="form-select"
-                            value={doc.desk_theme || 'Light'}
-                            onChange={(e) => updateField('desk_theme', e.target.value)}
-                          >
-                            <option value="Light">{translateErpLabel('Light', i18n.language)}</option>
-                            <option value="Dark">{translateErpLabel('Dark', i18n.language)}</option>
-                            <option value="Automatic">{translateErpLabel('Automatic', i18n.language)}</option>
-                          </select>
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('desk')}
+                      >
+                        <span>{translateErpLabel('Desk Settings', i18n.language)}</span>
+                        {collapsedSettings.desk ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.desk && (
+                        <div className="user-settings-stack">
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.mute_sounds))}
+                              onChange={(e) => updateField('mute_sounds', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Mute Sounds', i18n.language)}</span>
+                          </label>
+                          <div className="user-setting-field">
+                            <label className="form-label">{translateErpLabel('Desk Theme', i18n.language)}</label>
+                            <select
+                              className="form-select"
+                              value={doc.desk_theme || 'Light'}
+                              onChange={(e) => updateField('desk_theme', e.target.value)}
+                            >
+                              <option value="Light">{translateErpLabel('Light', i18n.language)}</option>
+                              <option value="Dark">{translateErpLabel('Dark', i18n.language)}</option>
+                              <option value="Automatic">{translateErpLabel('Automatic', i18n.language)}</option>
+                            </select>
+                          </div>
+                          <div className="user-setting-field">
+                            <label className="form-label">{translateErpLabel('Code Editor Type', i18n.language)}</label>
+                            <select
+                              className="form-select"
+                              value={doc.code_editor_type || 'vscode'}
+                              onChange={(e) => updateField('code_editor_type', e.target.value)}
+                            >
+                              <option value="vscode">vscode</option>
+                              <option value="vim">vim</option>
+                              <option value="emacs">emacs</option>
+                            </select>
+                          </div>
+                          <div className="user-setting-field">
+                            <label className="form-label">{translateErpLabel('Banner Image', i18n.language)}</label>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm user-banner-attach-btn"
+                                onClick={() => setBannerUploaderOpen(true)}
+                              >
+                                {translateErpLabel('Attach', i18n.language)}
+                              </button>
+                              {doc.banner_image && (
+                                <>
+                                  <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>{doc.banner_image}</span>
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary btn-sm"
+                                    onClick={() => updateField('banner_image', '')}
+                                  >
+                                    {t('listFilter.clear')}
+                                  </button>
+                                </>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Code Editor Type', i18n.language)}</label>
-                          <select
-                            className="form-select"
-                            value={doc.code_editor_type || 'vscode'}
-                            onChange={(e) => updateField('code_editor_type', e.target.value)}
-                          >
-                            <option value="vscode">vscode</option>
-                            <option value="vim">vim</option>
-                            <option value="emacs">emacs</option>
-                          </select>
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Banner Image', i18n.language)}</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.banner_image || ''}
-                            onChange={(e) => updateField('banner_image', e.target.value)}
-                            placeholder="/files/banner.png"
-                          />
-                        </div>
-                      </div>
+                      )}
                     </div>
 
-                    {/* Navigation / List / Form / Report */}
-                    <div>
-                      <div className="user-section-heading">{translateErpLabel('Navigation Settings', i18n.language)}</div>
-                      <div className="grid-2">
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.search_bar))}
-                            onChange={(e) => updateField('search_bar', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Search Bar', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.notifications))}
-                            onChange={(e) => updateField('notifications', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Notifications', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.show_my_space))}
-                            onChange={(e) => updateField('show_my_space', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Show My Space', i18n.language)}</span>
-                        </label>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Dock', i18n.language)}</label>
-                          <select
-                            className="form-select"
-                            value={doc.dock_mode || 'Pinned'}
-                            onChange={(e) => updateField('dock_mode', e.target.value)}
-                          >
-                            <option value="Pinned">{translateErpLabel('Pinned', i18n.language)}</option>
-                            <option value="Floating">{translateErpLabel('Floating', i18n.language)}</option>
-                          </select>
+                    {/* Navigation Settings */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('nav')}
+                      >
+                        <span>{translateErpLabel('Navigation Settings', i18n.language)}</span>
+                        {collapsedSettings.nav ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.nav && (
+                        <div className="user-settings-stack">
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.search_bar))}
+                              onChange={(e) => updateField('search_bar', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Search Bar', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.notifications))}
+                              onChange={(e) => updateField('notifications', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Notifications', i18n.language)}</span>
+                          </label>
+                          <div className="user-setting-field">
+                            <label className="user-check-row">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(Number(doc.show_my_space))}
+                                onChange={(e) => updateField('show_my_space', e.target.checked ? 1 : 0)}
+                              />
+                              <span>{translateErpLabel('Show My Space', i18n.language)}</span>
+                            </label>
+                            <p className="user-field-help">{t('userModule.showMySpaceHelp')}</p>
+                          </div>
+                          <div className="user-setting-field">
+                            <label className="form-label">{translateErpLabel('Dock', i18n.language)}</label>
+                            <select
+                              className="form-select"
+                              value={doc.dock_mode || 'Pinned'}
+                              onChange={(e) => updateField('dock_mode', e.target.value)}
+                            >
+                              <option value="Pinned">{translateErpLabel('Pinned', i18n.language)}</option>
+                              <option value="Floating">{translateErpLabel('Floating', i18n.language)}</option>
+                            </select>
+                            <p className="user-field-help">{t('userModule.dockHelp')}</p>
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
 
-                    <div>
-                      <div className="user-section-heading">{translateErpLabel('List, Form & Report Settings', i18n.language)}</div>
-                      <div className="grid-3">
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.bulk_actions))}
-                            onChange={(e) => updateField('bulk_actions', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Bulk Actions', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.view_switcher))}
-                            onChange={(e) => updateField('view_switcher', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('View Switcher', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.form_sidebar))}
-                            onChange={(e) => updateField('form_sidebar', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Form Sidebar', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.form_navigation_buttons))}
-                            onChange={(e) => updateField('form_navigation_buttons', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Show navigation buttons', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.timeline))}
-                            onChange={(e) => updateField('timeline', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Timeline', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.dashboard))}
-                            onChange={(e) => updateField('dashboard', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Dashboard', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.show_absolute_datetime_in_timeline))}
-                            onChange={(e) => updateField('show_absolute_datetime_in_timeline', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Show Absolute Datetime', i18n.language)}</span>
-                        </label>
-                        <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                          <input
-                            type="checkbox"
-                            checked={Boolean(Number(doc.report_split_view))}
-                            onChange={(e) => updateField('report_split_view', e.target.checked ? 1 : 0)}
-                          />
-                          <span>{translateErpLabel('Split view in reports', i18n.language)}</span>
-                        </label>
-                      </div>
+                    {/* List Settings */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('list')}
+                      >
+                        <span>{translateErpLabel('List Settings', i18n.language)}</span>
+                        {collapsedSettings.list ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.list && (
+                        <div className="user-settings-stack">
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.bulk_actions))}
+                              onChange={(e) => updateField('bulk_actions', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Bulk Actions', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.view_switcher))}
+                              onChange={(e) => updateField('view_switcher', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('View Switcher', i18n.language)}</span>
+                          </label>
+                        </div>
+                      )}
                     </div>
 
-                    {/* Change Password inline fields */}
-                    <div>
-                      <div className="user-section-heading">{translateErpLabel('Change Password', i18n.language)}</div>
-                      <div className="grid-2">
-                        <div>
-                          <label className="form-label">{translateErpLabel('Set New Password', i18n.language)}</label>
-                          <input
-                            type="password"
-                            autoComplete="new-password"
-                            className="form-input"
-                            value={doc.new_password || ''}
-                            onChange={(e) => updateField('new_password', e.target.value)}
-                            placeholder={translateErpLabel('Enter new password and Save', i18n.language)}
-                          />
+                    {/* Form Settings */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('form')}
+                      >
+                        <span>{translateErpLabel('Form Settings', i18n.language)}</span>
+                        {collapsedSettings.form ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.form && (
+                        <div className="user-settings-stack">
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.form_sidebar))}
+                              onChange={(e) => updateField('form_sidebar', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Sidebar', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.form_navigation_buttons))}
+                              onChange={(e) => updateField('form_navigation_buttons', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Show navigation buttons', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.timeline))}
+                              onChange={(e) => updateField('timeline', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Timeline', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.dashboard))}
+                              onChange={(e) => updateField('dashboard', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Dashboard', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.show_absolute_datetime_in_timeline))}
+                              onChange={(e) => updateField('show_absolute_datetime_in_timeline', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Show Absolute Datetime in Timeline', i18n.language)}</span>
+                          </label>
                         </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Redirect URL', i18n.language)}</label>
-                          <input
-                            type="text"
-                            className="form-input"
-                            value={doc.redirect_url || ''}
-                            onChange={(e) => updateField('redirect_url', e.target.value)}
-                          />
-                        </div>
-                      </div>
-                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginTop: 8 }}>
-                        <input
-                          type="checkbox"
-                          checked={Boolean(Number(doc.logout_all_sessions))}
-                          onChange={(e) => updateField('logout_all_sessions', e.target.checked ? 1 : 0)}
-                        />
-                        <span style={{ fontSize: 13 }}>{translateErpLabel('Logout From All Devices After Changing Password', i18n.language)}</span>
-                      </label>
+                      )}
                     </div>
 
-                    {/* Document Follow & Email */}
-                    <div>
-                      <div className="user-section-heading">{translateErpLabel('Document Follow & Email', i18n.language)}</div>
-                      <div className="grid-2">
-                        <div>
-                          <label className="form-label">{translateErpLabel('Frequency', i18n.language)}</label>
-                          <select
-                            className="form-select"
-                            value={doc.document_follow_frequency || 'Daily'}
-                            onChange={(e) => updateField('document_follow_frequency', e.target.value)}
-                          >
-                            <option value="Hourly">{translateErpLabel('Hourly', i18n.language)}</option>
-                            <option value="Daily">{translateErpLabel('Daily', i18n.language)}</option>
-                            <option value="Weekly">{translateErpLabel('Weekly', i18n.language)}</option>
-                          </select>
+                    {/* Report Settings */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('report')}
+                      >
+                        <span>{translateErpLabel('Report Settings', i18n.language)}</span>
+                        {collapsedSettings.report ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.report && (
+                        <div className="user-settings-stack">
+                          <div className="user-setting-field">
+                            <label className="user-check-row">
+                              <input
+                                type="checkbox"
+                                checked={Boolean(Number(doc.report_split_view))}
+                                onChange={(e) => updateField('report_split_view', e.target.checked ? 1 : 0)}
+                              />
+                              <span>{translateErpLabel('Split view in reports', i18n.language)}</span>
+                            </label>
+                            <p className="user-field-help">{t('userModule.splitViewHelp')}</p>
+                          </div>
                         </div>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 6, justifyContent: 'center' }}>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                      )}
+                    </div>
+
+                    {/* Document Follow */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('follow')}
+                      >
+                        <span>{translateErpLabel('Document Follow', i18n.language)}</span>
+                        {collapsedSettings.follow ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.follow && (
+                        <div className="user-settings-stack">
+                          <label className="user-check-row">
                             <input
                               type="checkbox"
                               checked={Boolean(Number(doc.document_follow_notify))}
                               onChange={(e) => updateField('document_follow_notify', e.target.checked ? 1 : 0)}
                             />
-                            <span style={{ fontSize: 13 }}>{translateErpLabel('Notify Followed Documents', i18n.language)}</span>
+                            <span>{translateErpLabel('Send Notifications For Documents Followed By Me', i18n.language)}</span>
                           </label>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          {Boolean(Number(doc.document_follow_notify)) && (
+                            <div className="user-setting-field">
+                              <label className="form-label">{translateErpLabel('Frequency', i18n.language)}</label>
+                              <select
+                                className="form-select"
+                                value={doc.document_follow_frequency || 'Daily'}
+                                onChange={(e) => updateField('document_follow_frequency', e.target.value)}
+                              >
+                                <option value="Hourly">{translateErpLabel('Hourly', i18n.language)}</option>
+                                <option value="Daily">{translateErpLabel('Daily', i18n.language)}</option>
+                                <option value="Weekly">{translateErpLabel('Weekly', i18n.language)}</option>
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Email */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('email')}
+                      >
+                        <span>{translateErpLabel('Email', i18n.language)}</span>
+                        {collapsedSettings.email ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.email && (
+                        <div className="user-settings-stack" style={{ maxWidth: '100%' }}>
+                          <div>
+                            <label className="form-label">{translateErpLabel('Email Signature', i18n.language)}</label>
+                            <RichTextEditor
+                              value={doc.email_signature || ''}
+                              onChange={(val) => updateField('email_signature', val)}
+                              placeholder={t('mySettings.typeSomething')}
+                            />
+                          </div>
+                          <label className="user-check-row">
                             <input
                               type="checkbox"
                               checked={Boolean(Number(doc.thread_notify))}
                               onChange={(e) => updateField('thread_notify', e.target.checked ? 1 : 0)}
                             />
-                            <span style={{ fontSize: 13 }}>{translateErpLabel('Send Notifications For Email Threads', i18n.language)}</span>
+                            <span>{translateErpLabel('Send Notifications For Email Threads', i18n.language)}</span>
                           </label>
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.send_me_a_copy))}
+                              onChange={(e) => updateField('send_me_a_copy', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Send Me A Copy of Outgoing Emails', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(Number(doc.send_read_receipt))}
+                              onChange={(e) => updateField('send_read_receipt', e.target.checked ? 1 : 0)}
+                            />
+                            <span>{translateErpLabel('Send Read Receipt', i18n.language)}</span>
+                          </label>
+                          <label className="user-check-row">
                             <input
                               type="checkbox"
                               checked={Boolean(Number(doc.allowed_in_mentions))}
                               onChange={(e) => updateField('allowed_in_mentions', e.target.checked ? 1 : 0)}
                             />
-                            <span style={{ fontSize: 13 }}>{translateErpLabel('Allowed In Mentions', i18n.language)}</span>
+                            <span>{translateErpLabel('Allowed In Mentions', i18n.language)}</span>
                           </label>
-                        </div>
-                      </div>
-                      <div style={{ marginTop: 8 }}>
-                        <label className="form-label">{translateErpLabel('Email Signature', i18n.language)}</label>
-                        <textarea
-                          className="form-input"
-                          rows={3}
-                          value={doc.email_signature || ''}
-                          onChange={(e) => updateField('email_signature', e.target.value)}
-                        />
-                      </div>
-                    </div>
 
-                    {/* Workspace & App */}
-                    <div>
-                      <div className="user-section-heading">{translateErpLabel('Workspace & App', i18n.language)}</div>
-                      <div className="grid-2">
-                        <div>
-                          <label className="form-label">{translateErpLabel('Default Workspace', i18n.language)}</label>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={doc.default_workspace || ''}
-                              onChange={(e) => updateField('default_workspace', e.target.value)}
-                            />
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              onClick={() =>
-                                setLinkModal({
-                                  open: true,
-                                  doctype: 'Workspace',
-                                  field: 'default_workspace',
-                                  multi: false,
-                                  label: translateErpLabel('Select Default Workspace', i18n.language),
-                                })
-                              }
-                            >
-                              <Search size={14} />
-                            </button>
+                          <div>
+                            <label className="form-label">{translateErpLabel('User Emails', i18n.language)}</label>
+                            <div className="grid-import-table-wrap">
+                              <table className="grid-import-table">
+                                <thead>
+                                  <tr>
+                                    <th style={{ width: 34 }}>
+                                      <input
+                                        type="checkbox"
+                                        checked={
+                                          (doc.user_emails || []).length > 0 &&
+                                          selectedUserEmailRows.length === (doc.user_emails || []).length
+                                        }
+                                        onChange={(e) =>
+                                          setSelectedUserEmailRows(
+                                            e.target.checked ? (doc.user_emails || []).map((_, i) => i) : []
+                                          )
+                                        }
+                                      />
+                                    </th>
+                                    <th style={{ width: 48 }}>{translateErpLabel('No.', i18n.language)}</th>
+                                    <th>
+                                      {translateErpLabel('Email Account', i18n.language)} <span className="qe-req">*</span>
+                                    </th>
+                                    <th>{translateErpLabel('Awaiting Password', i18n.language)}</th>
+                                    <th>{translateErpLabel('Used OAuth', i18n.language)}</th>
+                                    <th style={{ width: 36, textAlign: 'center' }}>
+                                      <Settings size={13} />
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {(doc.user_emails || []).length === 0 ? (
+                                    <tr>
+                                      <td colSpan={6} className="grid-empty-row">
+                                        {t('desk.noRows')}
+                                      </td>
+                                    </tr>
+                                  ) : (
+                                    (doc.user_emails || []).map((row, idx) => (
+                                      <tr key={row.name || idx}>
+                                        <td>
+                                          <input
+                                            type="checkbox"
+                                            checked={selectedUserEmailRows.includes(idx)}
+                                            onChange={() =>
+                                              setSelectedUserEmailRows((prev) =>
+                                                prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
+                                              )
+                                            }
+                                          />
+                                        </td>
+                                        <td>{idx + 1}</td>
+                                        <td>
+                                          <input
+                                            type="text"
+                                            className="form-input"
+                                            value={row.email_account || ''}
+                                            onChange={(e) => {
+                                              const next = [...(doc.user_emails || [])];
+                                              next[idx] = { ...next[idx], email_account: e.target.value };
+                                              updateField('user_emails', next);
+                                            }}
+                                          />
+                                        </td>
+                                        <td>
+                                          <input
+                                            type="checkbox"
+                                            checked={Boolean(Number(row.awaiting_password))}
+                                            onChange={(e) => {
+                                              const next = [...(doc.user_emails || [])];
+                                              next[idx] = { ...next[idx], awaiting_password: e.target.checked ? 1 : 0 };
+                                              updateField('user_emails', next);
+                                            }}
+                                          />
+                                        </td>
+                                        <td>
+                                          <input
+                                            type="checkbox"
+                                            checked={Boolean(Number(row.used_oauth))}
+                                            onChange={(e) => {
+                                              const next = [...(doc.user_emails || [])];
+                                              next[idx] = { ...next[idx], used_oauth: e.target.checked ? 1 : 0 };
+                                              updateField('user_emails', next);
+                                            }}
+                                          />
+                                        </td>
+                                        <td />
+                                      </tr>
+                                    ))
+                                  )}
+                                </tbody>
+                              </table>
+                            </div>
+                            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() =>
+                                  updateField('user_emails', [
+                                    ...(doc.user_emails || []),
+                                    { doctype: 'User Email', email_account: '', awaiting_password: 0, used_oauth: 0 },
+                                  ])
+                                }
+                              >
+                                {t('desk.addRow')}
+                              </button>
+                              {selectedUserEmailRows.length > 0 && (
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary btn-sm"
+                                  onClick={() => {
+                                    const rem = new Set(selectedUserEmailRows);
+                                    updateField(
+                                      'user_emails',
+                                      (doc.user_emails || []).filter((_, i) => !rem.has(i))
+                                    );
+                                    setSelectedUserEmailRows([]);
+                                  }}
+                                >
+                                  {t('common.delete')}
+                                </button>
+                              )}
+                            </div>
                           </div>
                         </div>
-                        <div>
+                      )}
+                    </div>
+
+                    {/* Workspace */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('workspace')}
+                      >
+                        <span>{translateErpLabel('Workspace', i18n.language)}</span>
+                        {collapsedSettings.workspace ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.workspace && (
+                        <div className="user-setting-field">
+                          <label className="form-label">{translateErpLabel('Default Workspace', i18n.language)}</label>
+                          <input
+                            type="text"
+                            className="form-input"
+                            value={doc.default_workspace || ''}
+                            onChange={(e) => updateField('default_workspace', e.target.value)}
+                            onClick={() =>
+                              setLinkModal({
+                                open: true,
+                                doctype: 'Workspace',
+                                field: 'default_workspace',
+                                multi: false,
+                                label: translateErpLabel('Select Default Workspace', i18n.language),
+                              })
+                            }
+                          />
+                          <p className="user-field-help">{t('userModule.defaultWorkspaceHelp')}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* App */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('app')}
+                      >
+                        <span>{translateErpLabel('App', i18n.language)}</span>
+                        {collapsedSettings.app ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.app && (
+                        <div className="user-setting-field">
                           <label className="form-label">{translateErpLabel('Default App', i18n.language)}</label>
                           <select
                             className="form-select"
                             value={doc.default_app || ''}
                             onChange={(e) => updateField('default_app', e.target.value)}
                           >
-                            <option value="">{translateErpLabel('Default', i18n.language)}</option>
+                            <option value="" />
                             {installedApps.map((appName) => (
                               <option key={appName} value={appName}>
                                 {appName}
                               </option>
                             ))}
                           </select>
+                          <p className="user-field-help">{t('userModule.defaultAppHelp')}</p>
                         </div>
-                      </div>
+                      )}
                     </div>
 
                     {/* Security Settings */}
-                    <div>
-                      <div className="user-section-heading">{translateErpLabel('Security Settings', i18n.language)}</div>
-                      <div className="grid-3">
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('security')}
+                      >
+                        <span>{translateErpLabel('Security Settings', i18n.language)}</span>
+                        {collapsedSettings.security ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.security && (
+                        <>
+                          <div className="user-cols-3">
+                            <div className="user-col-stack">
+                              <div>
+                                <label className="form-label">{translateErpLabel('Simultaneous Sessions', i18n.language)}</label>
+                                <input
+                                  type="number"
+                                  className="form-input"
+                                  value={doc.simultaneous_sessions ?? 2}
+                                  onChange={(e) => updateField('simultaneous_sessions', Number(e.target.value))}
+                                />
+                              </div>
+                              <div>
+                                <label className="form-label">{translateErpLabel('Restrict IP', i18n.language)}</label>
+                                <textarea
+                                  className="form-input"
+                                  rows={3}
+                                  value={doc.restrict_ip || ''}
+                                  onChange={(e) => updateField('restrict_ip', e.target.value)}
+                                />
+                                <p className="user-field-help">{t('userModule.restrictIpHelp')}</p>
+                              </div>
+                            </div>
+
+                            <div className="user-col-stack">
+                              <div>
+                                <label className="form-label">{translateErpLabel('Login After', i18n.language)}</label>
+                                <input
+                                  type="number"
+                                  className="form-input"
+                                  value={doc.login_after ?? ''}
+                                  onChange={(e) =>
+                                    updateField('login_after', e.target.value === '' ? '' : Number(e.target.value))
+                                  }
+                                />
+                                <p className="user-field-help">{t('userModule.loginAfterHelp')}</p>
+                              </div>
+                              <div>
+                                <label className="form-label">{translateErpLabel('User Type', i18n.language)}</label>
+                                <input
+                                  type="text"
+                                  className="form-input"
+                                  value={doc.user_type || 'System User'}
+                                  onChange={(e) => updateField('user_type', e.target.value)}
+                                  onClick={() =>
+                                    setLinkModal({
+                                      open: true,
+                                      doctype: 'User Type',
+                                      field: 'user_type',
+                                      multi: false,
+                                      label: translateErpLabel('Select User Type', i18n.language),
+                                    })
+                                  }
+                                />
+                                <p className="user-field-help">{t('userModule.userTypeHelp')}</p>
+                              </div>
+                            </div>
+
+                            <div className="user-col-stack">
+                              <div>
+                                <label className="form-label">{translateErpLabel('Login Before', i18n.language)}</label>
+                                <input
+                                  type="number"
+                                  className="form-input"
+                                  value={doc.login_before ?? ''}
+                                  onChange={(e) =>
+                                    updateField('login_before', e.target.value === '' ? '' : Number(e.target.value))
+                                  }
+                                />
+                                <p className="user-field-help">{t('userModule.loginBeforeHelp')}</p>
+                              </div>
+                            </div>
+                          </div>
+
+                          {!isNew && (
+                            <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid var(--border-color)' }}>
+                              <div className="user-cols-3">
+                                <div>
+                                  <label className="form-label">{translateErpLabel('Set New Password', i18n.language)}</label>
+                                  <input
+                                    type="password"
+                                    autoComplete="new-password"
+                                    className="form-input"
+                                    value={doc.new_password || ''}
+                                    onChange={(e) => updateField('new_password', e.target.value)}
+                                    placeholder={translateErpLabel('Enter new password and Save', i18n.language)}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="form-label">{translateErpLabel('Redirect URL', i18n.language)}</label>
+                                  <input
+                                    type="text"
+                                    className="form-input"
+                                    value={doc.redirect_url || ''}
+                                    onChange={(e) => updateField('redirect_url', e.target.value)}
+                                  />
+                                </div>
+                                <div>
+                                  <label className="form-label">{translateErpLabel('Last Login', i18n.language)}</label>
+                                  <input type="text" className="form-input" value={doc.last_login || '—'} readOnly />
+                                </div>
+                                <div>
+                                  <label className="form-label">{translateErpLabel('Last Active', i18n.language)}</label>
+                                  <input type="text" className="form-input" value={doc.last_active || '—'} readOnly />
+                                </div>
+                                <div>
+                                  <label className="form-label">{translateErpLabel('Last IP', i18n.language)}</label>
+                                  <input type="text" className="form-input" value={doc.last_ip || '—'} readOnly />
+                                </div>
+                              </div>
+                              <label className="user-check-row" style={{ marginTop: 8 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={Boolean(Number(doc.logout_all_sessions))}
+                                  onChange={(e) => updateField('logout_all_sessions', e.target.checked ? 1 : 0)}
+                                />
+                                <span>{translateErpLabel('Logout From All Devices After Changing Password', i18n.language)}</span>
+                              </label>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </div>
+
+                    {/* Third Party Authentication */}
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('third_party')}
+                      >
+                        <span>{translateErpLabel('Third Party Authentication', i18n.language)}</span>
+                        {collapsedSettings.third_party ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.third_party && (
                         <div>
-                          <label className="form-label">{translateErpLabel('User Type', i18n.language)}</label>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={doc.user_type || ''}
-                              onChange={(e) => updateField('user_type', e.target.value)}
-                            />
+                          <label className="form-label">{translateErpLabel('Social Logins', i18n.language)}</label>
+                          <div className="grid-import-table-wrap">
+                            <table className="grid-import-table">
+                              <thead>
+                                <tr>
+                                  <th style={{ width: 34 }}>
+                                    <input
+                                      type="checkbox"
+                                      checked={
+                                        (doc.social_logins || []).length > 0 &&
+                                        selectedSocialLoginRows.length === (doc.social_logins || []).length
+                                      }
+                                      onChange={(e) =>
+                                        setSelectedSocialLoginRows(
+                                          e.target.checked ? (doc.social_logins || []).map((_, i) => i) : []
+                                        )
+                                      }
+                                    />
+                                  </th>
+                                  <th style={{ width: 48 }}>{translateErpLabel('No.', i18n.language)}</th>
+                                  <th>{translateErpLabel('Provider', i18n.language)}</th>
+                                  <th>{translateErpLabel('Username', i18n.language)}</th>
+                                  <th>{translateErpLabel('User ID', i18n.language)}</th>
+                                  <th style={{ width: 36, textAlign: 'center' }}>
+                                    <Settings size={13} />
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {(doc.social_logins || []).length === 0 ? (
+                                  <tr>
+                                    <td colSpan={6} className="grid-empty-row">
+                                      {t('desk.noRows')}
+                                    </td>
+                                  </tr>
+                                ) : (
+                                  (doc.social_logins || []).map((row, idx) => (
+                                    <tr key={row.name || idx}>
+                                      <td>
+                                        <input
+                                          type="checkbox"
+                                          checked={selectedSocialLoginRows.includes(idx)}
+                                          onChange={() =>
+                                            setSelectedSocialLoginRows((prev) =>
+                                              prev.includes(idx) ? prev.filter((x) => x !== idx) : [...prev, idx]
+                                            )
+                                          }
+                                        />
+                                      </td>
+                                      <td>{idx + 1}</td>
+                                      <td>
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          value={row.provider || ''}
+                                          onChange={(e) => {
+                                            const next = [...(doc.social_logins || [])];
+                                            next[idx] = { ...next[idx], provider: e.target.value };
+                                            updateField('social_logins', next);
+                                          }}
+                                        />
+                                      </td>
+                                      <td>
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          value={row.username || ''}
+                                          onChange={(e) => {
+                                            const next = [...(doc.social_logins || [])];
+                                            next[idx] = { ...next[idx], username: e.target.value };
+                                            updateField('social_logins', next);
+                                          }}
+                                        />
+                                      </td>
+                                      <td>
+                                        <input
+                                          type="text"
+                                          className="form-input"
+                                          value={row.userid || ''}
+                                          onChange={(e) => {
+                                            const next = [...(doc.social_logins || [])];
+                                            next[idx] = { ...next[idx], userid: e.target.value };
+                                            updateField('social_logins', next);
+                                          }}
+                                        />
+                                      </td>
+                                      <td />
+                                    </tr>
+                                  ))
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
                             <button
                               type="button"
                               className="btn btn-secondary btn-sm"
                               onClick={() =>
-                                setLinkModal({
-                                  open: true,
-                                  doctype: 'User Type',
-                                  field: 'user_type',
-                                  multi: false,
-                                  label: translateErpLabel('Select User Type', i18n.language),
-                                })
+                                updateField('social_logins', [
+                                  ...(doc.social_logins || []),
+                                  { doctype: 'User Social Login', provider: '', username: '', userid: '' },
+                                ])
                               }
                             >
-                              <Search size={14} />
+                              {t('desk.addRow')}
                             </button>
+                            {selectedSocialLoginRows.length > 0 && (
+                              <button
+                                type="button"
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => {
+                                  const rem = new Set(selectedSocialLoginRows);
+                                  updateField(
+                                    'social_logins',
+                                    (doc.social_logins || []).filter((_, i) => !rem.has(i))
+                                  );
+                                  setSelectedSocialLoginRows([]);
+                                }}
+                              >
+                                {t('common.delete')}
+                              </button>
+                            )}
                           </div>
                         </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Simultaneous Sessions', i18n.language)}</label>
-                          <input
-                            type="number"
-                            className="form-input"
-                            value={doc.simultaneous_sessions ?? 2}
-                            onChange={(e) => updateField('simultaneous_sessions', Number(e.target.value))}
-                          />
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Login After / Before (Hour)', i18n.language)}</label>
-                          <div style={{ display: 'flex', gap: 6 }}>
-                            <input
-                              type="number"
-                              className="form-input"
-                              value={doc.login_after ?? 0}
-                              onChange={(e) => updateField('login_after', Number(e.target.value))}
-                              title="Login After"
-                            />
-                            <input
-                              type="number"
-                              className="form-input"
-                              value={doc.login_before ?? 0}
-                              onChange={(e) => updateField('login_before', Number(e.target.value))}
-                              title="Login Before"
-                            />
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="form-label">{translateErpLabel('Last Login', i18n.language)}</label>
-                          <input type="text" className="form-input" value={doc.last_login || '—'} readOnly />
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Last Active', i18n.language)}</label>
-                          <input type="text" className="form-input" value={doc.last_active || '—'} readOnly />
-                        </div>
-                        <div>
-                          <label className="form-label">{translateErpLabel('Last IP', i18n.language)}</label>
-                          <input type="text" className="form-input" value={doc.last_ip || '—'} readOnly />
-                        </div>
-                      </div>
-                      <div style={{ marginTop: 8 }}>
-                        <label className="form-label">{translateErpLabel('Restrict IP', i18n.language)}</label>
-                        <textarea
-                          className="form-input"
-                          rows={2}
-                          value={doc.restrict_ip || ''}
-                          onChange={(e) => updateField('restrict_ip', e.target.value)}
-                          placeholder={translateErpLabel('Comma-separated IP addresses or subnets', i18n.language)}
-                        />
-                      </div>
+                      )}
                     </div>
 
                     {/* API Access */}
-                    {!isNew && canManageUsers && (
-                      <div>
-                        <div className="user-section-heading">{translateErpLabel('API Access', i18n.language)}</div>
-                        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-                          <div style={{ minWidth: 220 }}>
-                            <label className="form-label">{translateErpLabel('API Key', i18n.language)}</label>
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={doc.api_key || translateErpLabel('Not generated', i18n.language)}
-                              readOnly
-                            />
+                    <div className="qtn-addr-section user-settings-section">
+                      <button
+                        type="button"
+                        className="user-settings-heading-btn"
+                        onClick={() => toggleSettingsSection('api')}
+                      >
+                        <span>{translateErpLabel('API Access', i18n.language)}</span>
+                        {collapsedSettings.api ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                      </button>
+                      {!collapsedSettings.api && (
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                            <button
+                              type="button"
+                              className="btn btn-secondary btn-sm user-banner-attach-btn"
+                              disabled={saving}
+                              onClick={handleGenerateKeys}
+                            >
+                              <span>{translateErpLabel('Generate Keys', i18n.language)}</span>
+                            </button>
+                            {!isNew && doc.api_key && (
+                              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                                {translateErpLabel('API Key', i18n.language)}: <strong>{doc.api_key}</strong>
+                              </span>
+                            )}
                           </div>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            style={{ marginTop: 18 }}
-                            disabled={saving}
-                            onClick={handleGenerateKeys}
-                          >
-                            <KeyRound size={14} />
-                            <span>{translateErpLabel('Generate Keys', i18n.language)}</span>
-                          </button>
+                          <p className="user-field-help">{t('userModule.apiAccessHelp')}</p>
                         </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -2349,6 +2814,63 @@ export default function UserFormPage() {
             </div>
           </div>
         </div>
+      )}
+      {/* Frappe Message Modal (e.g. Create User Email validation) */}
+      {msgModal.open && (
+        <div
+          className="modal-backdrop qe-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setMsgModal({ open: false, title: 'Message', message: '' })}
+        >
+          <div className="qe-sheet qe-sheet-compact" onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <h3 className="qe-title" style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                <span className="frappe-msg-dot" />
+                <span>{msgModal.title || translateErpLabel('Message', i18n.language)}</span>
+              </h3>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => setMsgModal({ open: false, title: 'Message', message: '' })}
+                aria-label={t('common.close')}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="qe-body" style={{ paddingBottom: 20 }}>
+              <p style={{ margin: 0, fontSize: 13.5, color: 'var(--text-primary)' }}>{msgModal.message}</p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Banner Image Attach Modal */}
+      {bannerUploaderOpen && (
+        <FrappeFileUploaderModal
+          accept="image/*"
+          restrictionsText="Images (.png, .jpg, .webp) up to 10 MB"
+          onClose={() => setBannerUploaderOpen(false)}
+          onSelectResult={async ({ file, linkUrl, libraryUrl }) => {
+            if (linkUrl || libraryUrl) {
+              updateField('banner_image', linkUrl || libraryUrl);
+              setBannerUploaderOpen(false);
+              return;
+            }
+            if (file) {
+              try {
+                const targetName = isNew ? doc.email || 'new-user' : doc.name;
+                const uploaded = await uploadDocFile(file, isNew ? '' : 'User', isNew ? '' : targetName);
+                if (uploaded?.file_url) {
+                  updateField('banner_image', uploaded.file_url);
+                }
+              } catch (err) {
+                setError(err?.message || t('common.saveError'));
+              }
+            }
+            setBannerUploaderOpen(false);
+          }}
+        />
       )}
     </AppShell>
   );

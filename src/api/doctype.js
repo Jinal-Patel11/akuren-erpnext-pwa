@@ -114,6 +114,20 @@ export function pickListFields(meta) {
     companyPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'User') {
+    const userPreferred = [
+      'full_name',
+      'enabled',
+      'user_type',
+      'email',
+      'first_name',
+      'last_name',
+      'username',
+      'send_welcome_email',
+    ];
+    userPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

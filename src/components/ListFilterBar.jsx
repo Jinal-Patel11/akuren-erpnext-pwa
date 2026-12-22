@@ -553,6 +553,21 @@ export default function ListFilterBar({
       return companySorts;
     }
 
+    if (doctype === 'User') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'full_name', label: translateErpLabel('Full Name', i18n.language), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'email', label: translateErpLabel('Email', i18n.language), translated: true },
+        { fieldname: 'first_name', label: translateErpLabel('First Name', i18n.language), translated: true },
+        { fieldname: 'last_name', label: translateErpLabel('Last Name', i18n.language), translated: true },
+        { fieldname: 'send_welcome_email', label: translateErpLabel('Send Welcome Email', i18n.language), translated: true },
+        { fieldname: 'user_type', label: translateErpLabel('User Type', i18n.language), translated: true },
+      ];
+    }
+
     const base = [
       { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
       { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
@@ -711,6 +726,10 @@ export default function ListFilterBar({
   };
 
   const removeAdvRow = (idx) => {
+    const targetRow = visibleAdvRows[idx];
+    if (targetRow?.fieldname && stdValues?.[targetRow.fieldname]?.value && onStdChange) {
+      onStdChange(targetRow.fieldname, { value: '', op: '=' });
+    }
     if (advFilters.length <= 1) {
       onAdvChange([createEmptyAdvRow()]);
       return;
