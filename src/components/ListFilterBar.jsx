@@ -518,6 +518,19 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (doctype === 'User Permission') {
+      const upOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'user', label: 'User', fieldtype: 'Link', options: 'User' },
+        { fieldname: 'allow', label: 'Allow', fieldtype: 'Link', options: 'DocType' },
+        { fieldname: 'for_value', label: 'For Value', fieldtype: 'Data' },
+      ];
+      return upOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     if (doctype === 'User') {
       const userOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -666,6 +679,19 @@ export default function ListFilterBar({
         { fieldname: 'role_name', label: translateErpLabel('Role Name', i18n.language), translated: true },
         { fieldname: 'is_custom', label: translateErpLabel('Is Custom', i18n.language), translated: true },
         { fieldname: 'desk_access', label: translateErpLabel('Desk Access', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'User Permission') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'user', label: translateErpLabel('User', i18n.language), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'allow', label: translateErpLabel('Allow', i18n.language), translated: true },
+        { fieldname: 'for_value', label: translateErpLabel('For Value', i18n.language), translated: true },
+        { fieldname: 'applicable_for', label: translateErpLabel('Applicable For', i18n.language), translated: true },
       ];
     }
 

@@ -44,6 +44,7 @@ import {
   getDocTypeMeta,
   listDocs,
   saveDoc,
+  searchLinkOptions,
   submitDoc,
   uploadDocFile,
 } from '../api/doctype';
@@ -803,6 +804,7 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [getItemsOpen, setGetItemsOpen] = useState(false);
   const [expandedCodeFields, setExpandedCodeFields] = useState({});
   const [openColorPickerField, setOpenColorPickerField] = useState('');
+  const [inlineLinkState, setInlineLinkState] = useState({ fieldname: '', options: [] });
   const [roleViewOpen, setRoleViewOpen] = useState(false);
   const [roleActionOpen, setRoleActionOpen] = useState(false);
   const [replicateModalOpen, setReplicateModalOpen] = useState(false);
@@ -2062,34 +2064,73 @@ export default function DocFormPage({ isSingleMode = false }) {
       );
     }
 
-    if (field.fieldtype === 'Link') {
+    if (field.fieldtype === 'Link' || field.fieldtype === 'Dynamic Link') {
+      const targetDt =
+        field.fieldtype === 'Dynamic Link' ? String(doc[field.options] || '').trim() : field.options;
+      const isInlineOpen = inlineLinkState.fieldname === field.fieldname && inlineLinkState.options.length > 0;
+      const loadInlineSuggestions = (txt = '') => {
+        if (!targetDt) {
+          setInlineLinkState({ fieldname: '', options: [] });
+          return;
+        }
+        searchLinkOptions(targetDt, String(txt || '').trim(), 20)
+          .then((opts) => setInlineLinkState({ fieldname: field.fieldname, options: opts || [] }))
+          .catch(() => setInlineLinkState({ fieldname: field.fieldname, options: [] }));
+      };
       return (
-        <div style={{ display: 'flex', gap: 6 }}>
-          <input
-            type="text"
-            className="form-input"
-            value={value ?? ''}
-            disabled={disabled}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder={t('desk.selectItemTitle', { name: translateErpLabel(field.options, i18n.language) })}
-          />
-          {!disabled && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              style={{ width: 42, padding: 0, flexShrink: 0 }}
-              onClick={() =>
-                setLinkModal({
-                  open: true,
-                  targetDoctype: field.options,
-                  label: translateErpLabel(field.label || field.fieldname, i18n.language),
-                  onPick: (picked) => onChange(picked),
-                })
-              }
-              title={t('desk.searchItemTitle', { name: translateErpLabel(field.options, i18n.language) })}
-            >
-              <Search size={16} />
-            </button>
+        <div style={{ position: 'relative' }}>
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input
+              type="text"
+              className="form-input"
+              value={value ?? ''}
+              disabled={disabled}
+              onFocus={() => loadInlineSuggestions(value ?? '')}
+              onBlur={() => setTimeout(() => setInlineLinkState((p) => (p.fieldname === field.fieldname ? { fieldname: '', options: [] } : p)), 160)}
+              onChange={(e) => {
+                onChange(e.target.value);
+                loadInlineSuggestions(e.target.value);
+              }}
+              placeholder={targetDt ? t('desk.selectItemTitle', { name: translateErpLabel(targetDt, i18n.language) }) : ''}
+            />
+            {!disabled && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                style={{ width: 42, padding: 0, flexShrink: 0 }}
+                onClick={() => {
+                  if (!targetDt) return;
+                  setLinkModal({
+                    open: true,
+                    targetDoctype: targetDt,
+                    label: translateErpLabel(field.label || field.fieldname, i18n.language),
+                    onPick: (picked) => onChange(picked),
+                  });
+                }}
+                title={targetDt ? t('desk.searchItemTitle', { name: translateErpLabel(targetDt, i18n.language) }) : ''}
+              >
+                <Search size={16} />
+              </button>
+            )}
+          </div>
+          {!disabled && isInlineOpen && (
+            <div className="qe-suggestions">
+              {inlineLinkState.options.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  className="qe-suggestion-item"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    onChange(opt.value);
+                    setInlineLinkState({ fieldname: '', options: [] });
+                  }}
+                >
+                  <strong>{opt.value}</strong>
+                  {opt.description && <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{opt.description}</div>}
+                </button>
+              ))}
+            </div>
           )}
         </div>
       );
@@ -2525,6 +2566,22 @@ export default function DocFormPage({ isSingleMode = false }) {
                   }
                 >
                   <span>{t('itemsModule.addEditPrices')}</span>
+                </button>
+              )}
+
+              {doctype === 'User Permission' && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  onClick={() =>
+                    navigate(
+                      `/desk/query-report/${encodeURIComponent('Permitted Documents For User')}${
+                        doc.user ? `?user=${encodeURIComponent(doc.user)}` : ''
+                      }`
+                    )
+                  }
+                >
+                  <span>{t('userPermissionModule.viewPermittedDocuments')}</span>
                 </button>
               )}
 
@@ -2983,6 +3040,9 @@ export default function DocFormPage({ isSingleMode = false }) {
             };
 
             const renderDividedField = (field) => {
+              if (field.showWhenUncheckedField && Number(doc[field.showWhenUncheckedField])) {
+                return null;
+              }
               const disabled = !isFieldEditable(field, isSubmitted || isCancelled);
               if (field.fieldtype === 'Table') {
                 return renderTableField(field, disabled);

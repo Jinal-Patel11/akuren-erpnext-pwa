@@ -147,6 +147,11 @@ export function pickListFields(meta) {
     rolePreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'User Permission') {
+    const upPreferred = ['user', 'allow', 'for_value', 'is_default', 'applicable_for'];
+    upPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

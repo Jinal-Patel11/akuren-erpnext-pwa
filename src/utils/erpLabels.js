@@ -1626,7 +1626,14 @@ const ERP_TERM_TRANSLATIONS = {
   'Pages': { gu: 'પેજિસ', hi: 'पृष्ठ' },
   'Replicate Role': { gu: 'રોલની નકલ કરો', hi: 'भूमिका की प्रतिलिपि बनाएँ' },
   'View': { gu: 'વ્યૂ', hi: 'देखें' },
-  'Action': { gu: 'ક્રિયા', hi: 'कार्रवाई' }
+  'Action': { gu: 'ક્રિયા', hi: 'कार्रवाई' },
+  'Allow': { gu: 'મંજૂરી આપો', hi: 'अनुमति दें' },
+  'For Value': { gu: 'મૂલ્ય માટે', hi: 'मान के लिए' },
+  'Is Default': { gu: 'ડિફોલ્ટ છે', hi: 'डिफ़ॉल्ट है' },
+  'Applicable For': { gu: 'લાગુ પડે છે', hi: 'के लिए लागू' },
+  'Advanced Control': { gu: 'અદ્યતન નિયંત્રણ', hi: 'उन्नत नियंत्रण' },
+  'Apply To All Document Types': { gu: 'તમામ દસ્તાવેજ પ્રકારો પર લાગુ કરો', hi: 'सभी दस्तावेज़ प्रकारों पर लागू करें' },
+  'Hide Descendants': { gu: 'પેટા-રેકોર્ડ છુપાવો', hi: 'वंशज छिपाएँ' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

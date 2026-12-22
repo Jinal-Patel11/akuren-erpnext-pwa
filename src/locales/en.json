@@ -1110,5 +1110,16 @@
     "newRoleNameLabel": "New Role Name",
     "replicateBtn": "Replicate",
     "noLinkedRecords": "No records found for this role."
+  },
+  "userPermissionModule": {
+    "emptyTitle": "No User Permission created",
+    "emptySubtitle": "Create your first User Permission to get started.",
+    "addUpdateBtn": "Add / Update",
+    "bulkDeleteBtn": "Bulk Delete",
+    "addModalTitle": "Add User Permissions",
+    "clearModalTitle": "Clear User Permissions",
+    "forUser": "For User",
+    "forDocumentType": "For Document Type",
+    "viewPermittedDocuments": "View Permitted Documents"
   }
 }

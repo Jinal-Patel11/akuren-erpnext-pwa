@@ -1110,5 +1110,16 @@
     "newRoleNameLabel": "નવા રોલનું નામ",
     "replicateBtn": "નકલ કરો",
     "noLinkedRecords": "આ રોલ માટે કોઈ રેકોર્ડ મળ્યો નથી."
+  },
+  "userPermissionModule": {
+    "emptyTitle": "કોઈ યુઝર પરવાનગી બનાવેલ નથી",
+    "emptySubtitle": "શરૂ કરવા માટે તમારી પ્રથમ યુઝર પરવાનગી બનાવો.",
+    "addUpdateBtn": "ઉમેરો / અપડેટ કરો",
+    "bulkDeleteBtn": "એકસાથે કાઢી નાખો",
+    "addModalTitle": "યુઝર પરવાનગીઓ ઉમેરો",
+    "clearModalTitle": "યુઝર પરવાનગીઓ સાફ કરો",
+    "forUser": "યુઝર માટે",
+    "forDocumentType": "ડોક્યુમેન્ટ પ્રકાર માટે",
+    "viewPermittedDocuments": "મંજૂર દસ્તાવેજો જુઓ"
   }
 }

@@ -13,6 +13,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Designation',
   'Holiday List',
   'Role',
+  'User Permission',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -163,6 +164,13 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       is_custom: 0,
       desk_access: 1,
       two_factor_auth: 0,
+    };
+  }
+  if (doctype === 'User Permission') {
+    return {
+      is_default: 0,
+      apply_to_all_document_types: 1,
+      hide_descendants: 0,
     };
   }
   return {};
@@ -1457,6 +1465,35 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
       { label: 'Reports', isRoleInfoTab: 'reports', sections: [] },
       { label: 'Pages', isRoleInfoTab: 'pages', sections: [] },
       { label: 'Workspaces', isRoleInfoTab: 'workspaces', sections: [] },
+    ];
+  }
+
+  if (doctype === 'User Permission') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'user', label: 'User', fieldtype: 'Link', options: 'User', reqd: 1 },
+              { fieldname: 'allow', label: 'Allow', fieldtype: 'Link', options: 'DocType', reqd: 1 },
+              { fieldname: 'for_value', label: 'For Value', fieldtype: 'Dynamic Link', options: 'allow', reqd: 1 },
+            ],
+            right: [
+              { fieldname: 'is_default', label: 'Is Default', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Advanced Control',
+            left: [
+              { fieldname: 'apply_to_all_document_types', label: 'Apply To All Document Types', fieldtype: 'Check' },
+              { fieldname: 'applicable_for', label: 'Applicable For', fieldtype: 'Link', options: 'DocType', showWhenUncheckedField: 'apply_to_all_document_types' },
+              { fieldname: 'hide_descendants', label: 'Hide Descendants', fieldtype: 'Check', showWhenUncheckedField: 'apply_to_all_document_types' },
+            ],
+          }, metaFields),
+        ],
+      },
     ];
   }
 
