@@ -10,6 +10,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Company',
   'Branch',
   'Department',
+  'Designation',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -178,6 +179,7 @@ function buildSection(metaMap, cfg, metaFields = []) {
     learnMoreUrl: cfg.learnMoreUrl || '',
     bannerKey: cfg.bannerKey || '',
     collapsible: Boolean(cfg.collapsible),
+    twoColLayout: Boolean(cfg.twoColLayout),
     isDividedColumns: true,
     leftFields,
     midFields,
@@ -1291,8 +1293,29 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
         isDividedCard: true,
         sections: [
           buildSection(metaMap, {
+            twoColLayout: true,
             left: [
               { fieldname: 'branch', label: 'Branch', fieldtype: 'Data', reqd: 1 },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Designation') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            twoColLayout: true,
+            left: [
+              { fieldname: 'designation_name', label: 'Designation', fieldtype: 'Data', reqd: 1 },
+            ],
+            full: [
+              { fieldname: 'description', label: 'Description', fieldtype: 'Text' },
             ],
           }, metaFields),
         ],

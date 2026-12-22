@@ -4,28 +4,37 @@ import { X } from 'lucide-react';
 import { saveDoc } from '../api/doctype';
 import { translateErpLabel } from '../utils/erpLabels';
 
-export default function BranchQuickEntryModal({ initialValues = {}, onClose, onSaved, onEditFullForm }) {
+function SingleFieldQuickEntryModal({
+  doctype,
+  titleLabel,
+  fieldLabel,
+  fieldname,
+  initialValues = {},
+  onClose,
+  onSaved,
+  onEditFullForm,
+}) {
   const { t, i18n } = useTranslation();
-  const [branch, setBranch] = useState(initialValues.branch || '');
+  const [value, setValue] = useState(initialValues[fieldname] || '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
 
   const buildPayload = () => ({
-    doctype: 'Branch',
-    branch: branch.trim(),
+    doctype,
+    [fieldname]: value.trim(),
   });
 
   const handleSave = async (e) => {
     e?.preventDefault();
-    if (!branch.trim()) {
-      setError(`${translateErpLabel('Branch', i18n.language)} ${t('listTools.isRequired')}`);
+    if (!value.trim()) {
+      setError(`${translateErpLabel(fieldLabel, i18n.language)} ${t('listTools.isRequired')}`);
       return;
     }
 
     setSaving(true);
     setError('');
     try {
-      const created = await saveDoc('Branch', buildPayload(), { isNew: true });
+      const created = await saveDoc(doctype, buildPayload(), { isNew: true });
       onSaved?.(created);
     } catch (err) {
       setError(err?.message || t('common.saveError'));
@@ -38,7 +47,7 @@ export default function BranchQuickEntryModal({ initialValues = {}, onClose, onS
     <div className="modal-backdrop" role="dialog" aria-modal="true" onClick={() => !saving && onClose?.()}>
       <div className="qe-modal" style={{ maxWidth: 460 }} onClick={(e) => e.stopPropagation()}>
         <div className="qe-header">
-          <h3>{translateErpLabel('New Branch', i18n.language)}</h3>
+          <h3>{translateErpLabel(titleLabel, i18n.language)}</h3>
           <button
             type="button"
             className="qe-close-btn"
@@ -55,14 +64,14 @@ export default function BranchQuickEntryModal({ initialValues = {}, onClose, onS
 
             <div className="qe-field" style={{ marginBottom: 4 }}>
               <label className="qe-label">
-                {translateErpLabel('Branch', i18n.language)} <span className="qe-req">*</span>
+                {translateErpLabel(fieldLabel, i18n.language)} <span className="qe-req">*</span>
               </label>
               <input
                 type="text"
                 className="qe-input qe-input-highlight"
-                value={branch}
+                value={value}
                 onChange={(e) => {
-                  setBranch(e.target.value);
+                  setValue(e.target.value);
                   if (error) setError('');
                 }}
                 autoFocus
@@ -86,5 +95,29 @@ export default function BranchQuickEntryModal({ initialValues = {}, onClose, onS
         </form>
       </div>
     </div>
+  );
+}
+
+export default function BranchQuickEntryModal(props) {
+  return (
+    <SingleFieldQuickEntryModal
+      {...props}
+      doctype="Branch"
+      titleLabel="New Branch"
+      fieldLabel="Branch"
+      fieldname="branch"
+    />
+  );
+}
+
+export function DesignationQuickEntryModal(props) {
+  return (
+    <SingleFieldQuickEntryModal
+      {...props}
+      doctype="Designation"
+      titleLabel="New Designation"
+      fieldLabel="Designation"
+      fieldname="designation_name"
+    />
   );
 }

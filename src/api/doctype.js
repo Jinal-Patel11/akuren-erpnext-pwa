@@ -135,6 +135,8 @@ export function pickListFields(meta) {
     deptPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Designation') {
+    if (metaFieldMap.has('designation_name')) fields.add('designation_name');
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

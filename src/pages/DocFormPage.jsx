@@ -2897,7 +2897,7 @@ export default function DocFormPage({ isSingleMode = false }) {
                           className={
                             section.midFields?.length > 0
                               ? 'items-divided-cols-3'
-                              : section.rightFields?.length > 0
+                              : (section.rightFields?.length > 0 || section.twoColLayout)
                               ? 'items-divided-cols'
                               : 'items-divided-single'
                           }
