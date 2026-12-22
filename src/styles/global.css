@@ -4857,10 +4857,13 @@ textarea {
   color: #4b5563;
 }
 
+.frappe-list-table th.dlv-meta-col-head,
+.frappe-list-table td.dlv-meta-cell,
 .dlv-meta-col-head,
 .dlv-meta-cell {
   text-align: right;
   color: var(--text-muted);
+  text-transform: none;
 }
 
 .dlv-meta-header-inner,
@@ -4870,6 +4873,10 @@ textarea {
   justify-content: flex-end;
   gap: 8px;
   font-size: 12px;
+}
+
+.dlv-meta-header-inner {
+  width: 100%;
 }
 
 .dlv-comment-count {
