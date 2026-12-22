@@ -1023,5 +1023,9 @@
     "loginBeforeHelp": "Allow user to login only before this hour (0-24)",
     "userTypeHelp": "If the user has any role checked, then the user becomes a \"System User\". \"System User\" has access to the desktop",
     "apiAccessHelp": "Click here to learn about token-based authentication"
+  },
+  "branchModule": {
+    "emptyTitle": "No Branch created",
+    "emptySubtitle": "A branch of your company."
   }
 }

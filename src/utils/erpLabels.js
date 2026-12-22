@@ -1587,7 +1587,15 @@ const ERP_TERM_TRANSLATIONS = {
   'Social Logins': { gu: 'સોશિયલ લોગિન્સ', hi: 'सोशल लॉगिन' },
   'Provider': { gu: 'પ્રોવાઇડર', hi: 'प्रदाता' },
   'User ID': { gu: 'યુઝર ID', hi: 'यूज़र आईडी' },
-  'Attach': { gu: 'જોડો', hi: 'संलग्न करें' }
+  'Attach': { gu: 'જોડો', hi: 'संलग्न करें' },
+  'Branch': { gu: 'શાખા (Branch)', hi: 'शाखा (Branch)' },
+  'New Branch': { gu: 'નવી શાખા', hi: 'नई शाखा' },
+  'Assigned To': { gu: 'સોંપાયેલ', hi: 'सौंपा गया' },
+  'Created By': { gu: 'બનાવનાર', hi: 'निर्माता' },
+  'Index': { gu: 'અનુક્રમ', hi: 'सूचकांक' },
+  'Last Updated By': { gu: 'છેલ્લે અપડેટ કરનાર', hi: 'अंतिम अद्यतनकर्ता' },
+  'Liked By': { gu: 'પસંદ કરનાર', hi: 'पसंद करने वाले' },
+  'Tags': { gu: 'ટેગ્સ', hi: 'टैग' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

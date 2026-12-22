@@ -488,7 +488,7 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
-    if (['Territory', 'Sales Person', 'Customer Group', 'Company'].includes(doctype)) {
+    if (['Territory', 'Sales Person', 'Customer Group', 'Company', 'Branch'].includes(doctype)) {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
     if (doctype === 'User') {
@@ -509,11 +509,27 @@ export default function ListFilterBar({
 
   // All filterable fields for Advanced Filter Popover ("Where [Select field] ...")
   const filterableFields = useMemo(() => {
-    const seen = new Set(['name', 'creation', 'modified', 'owner', 'modified_by']);
+    const seen = new Set([
+      'name',
+      'creation',
+      'modified',
+      'owner',
+      'modified_by',
+      '_assign',
+      'idx',
+      '_liked_by',
+      '_user_tags',
+    ]);
     const list = [
       { fieldname: 'name', label: 'ID', fieldtype: 'Data' },
-      { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), fieldtype: 'Datetime', noTranslate: true },
+      { fieldname: '_assign', label: 'Assigned To', fieldtype: 'Data' },
+      { fieldname: 'owner', label: 'Created By', fieldtype: 'Link', options: 'User' },
       { fieldname: 'creation', label: t('listFilter.createdOn'), fieldtype: 'Datetime', noTranslate: true },
+      { fieldname: 'idx', label: 'Index', fieldtype: 'Int' },
+      { fieldname: 'modified_by', label: 'Last Updated By', fieldtype: 'Link', options: 'User' },
+      { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), fieldtype: 'Datetime', noTranslate: true },
+      { fieldname: '_liked_by', label: 'Liked By', fieldtype: 'Data' },
+      { fieldname: '_user_tags', label: 'Tags', fieldtype: 'Data' },
     ];
     if (meta?.is_submittable) {
       seen.add('docstatus');
@@ -565,6 +581,16 @@ export default function ListFilterBar({
         { fieldname: 'last_name', label: translateErpLabel('Last Name', i18n.language), translated: true },
         { fieldname: 'send_welcome_email', label: translateErpLabel('Send Welcome Email', i18n.language), translated: true },
         { fieldname: 'user_type', label: translateErpLabel('User Type', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Branch') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'branch', label: translateErpLabel('Branch', i18n.language), translated: true },
       ];
     }
 

@@ -8,6 +8,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Sales Person',
   'Selling Settings',
   'Company',
+  'Branch',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -1275,6 +1276,22 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
               { fieldname: 'default_wip_warehouse', label: 'Default Work In Progress Warehouse', fieldtype: 'Link', options: 'Warehouse' },
               { fieldname: 'default_fg_warehouse', label: 'Default Finished Goods Warehouse', fieldtype: 'Link', options: 'Warehouse' },
               { fieldname: 'default_scrap_warehouse', label: 'Default Scrap Warehouse', fieldtype: 'Link', options: 'Warehouse' },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Branch') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'branch', label: 'Branch', fieldtype: 'Data', reqd: 1 },
             ],
           }, metaFields),
         ],

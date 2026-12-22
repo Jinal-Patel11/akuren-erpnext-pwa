@@ -128,6 +128,8 @@ export function pickListFields(meta) {
     userPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Branch') {
+    if (metaFieldMap.has('branch')) fields.add('branch');
   } else {
     const listCandidates = metaFields.filter(
       (f) =>
