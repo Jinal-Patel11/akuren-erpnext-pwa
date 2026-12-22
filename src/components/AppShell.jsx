@@ -110,10 +110,36 @@ const LANGUAGES = [
 ];
 
 const ACTIVE_MODULE_KEY = 'akuren_active_module_id';
+const MODULE_HISTORY_KEY = 'akuren_module_by_loc_key';
 let lastNotifCache = [];
 let lastNotifFetchAt = 0;
 let lastPermRefreshAt = 0;
 let lastGlobalSyncAt = Date.now();
+
+function readModuleForLocationKey(locKey) {
+  if (!locKey) return '';
+  try {
+    const raw = sessionStorage.getItem(MODULE_HISTORY_KEY);
+    if (!raw) return '';
+    const parsed = JSON.parse(raw);
+    return typeof parsed?.[locKey] === 'string' ? parsed[locKey] : '';
+  } catch {
+    return '';
+  }
+}
+
+function saveModuleForLocationKey(locKey, modId) {
+  if (!locKey || !modId) return;
+  try {
+    const raw = sessionStorage.getItem(MODULE_HISTORY_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    const entries = Object.entries(parsed).filter(([k]) => k !== locKey);
+    entries.push([locKey, modId]);
+    sessionStorage.setItem(MODULE_HISTORY_KEY, JSON.stringify(Object.fromEntries(entries.slice(-60))));
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function itemMatchesPath(item, pathname, fullUrl) {
   if (!item?.route) return false;
@@ -377,6 +403,21 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
       if (isAllowed(targetId)) return targetId;
     }
 
+    // Restore exact module associated with this history entry (e.g. Back/Forward navigation)
+    const historyModId = readModuleForLocationKey(location.key);
+    if (historyModId) {
+      const histMod = allowedList.find((m) => m.id === historyModId);
+      const resolvedHist = histMod ? resolveModuleWithPermissions(histMod, permissions) : null;
+      if (
+        histMod &&
+        ((location.key !== 'default' && (p === '/' || p === '/dashboard')) ||
+          moduleContainsPath(resolvedHist, p, currentUrl) ||
+          moduleContainsPath(histMod, p, currentUrl))
+      ) {
+        return histMod.id;
+      }
+    }
+
     // Keep the currently selected module sidebar active for shared routes
     const storedId = sessionStorage.getItem(ACTIVE_MODULE_KEY);
     if (storedId) {
@@ -403,7 +444,7 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
     if ((p.startsWith('/parts') || p.startsWith('/stock') || p.startsWith('/warehouses')) && isAllowed('stock')) return 'stock';
 
     return fallbackId;
-  }, [activeModule, currentPathname, currentUrl, permittedModules, permissions]);
+  }, [activeModule, currentPathname, currentUrl, location.key, permittedModules, permissions]);
 
   const rawCurrentModuleObj = useMemo(
     () =>
@@ -427,8 +468,9 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
   useEffect(() => {
     if (currentModuleObj?.id) {
       sessionStorage.setItem(ACTIVE_MODULE_KEY, currentModuleObj.id);
+      saveModuleForLocationKey(location.key || 'default', currentModuleObj.id);
     }
-  }, [currentModuleObj]);
+  }, [currentModuleObj, location.key]);
 
   // Initialize accordion state whenever module changes, auto-opening the group containing the active route
   useEffect(() => {
