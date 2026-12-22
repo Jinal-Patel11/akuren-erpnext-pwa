@@ -1148,6 +1148,13 @@
     "maxBulkHelp": "Maximum number of documents that can be combined into a single bulk PDF export.",
     "maxConcurrentHelp": "Maximum number of bulk PDF export jobs a single user can have queued or running at once.",
     "fontSizeHelp": "In points. Default is 9.",
-    "noPreview": "No Preview"
+    "noPreview": "No Preview",
+    "emailTo": "To",
+    "emailSubject": "Subject",
+    "emailMessage": "Message",
+    "emailSent": "Email sent.",
+    "remindAt": "Remind At",
+    "remindDesc": "Description",
+    "reminderCreated": "Reminder added."
   }
 }

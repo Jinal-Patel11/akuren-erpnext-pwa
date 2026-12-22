@@ -814,6 +814,15 @@ export default function DocFormPage({ isSingleMode = false }) {
   const [roleViewOpen, setRoleViewOpen] = useState(false);
   const [roleActionOpen, setRoleActionOpen] = useState(false);
   const [singleMoreOpen, setSingleMoreOpen] = useState(false);
+  const [undoStack, setUndoStack] = useState([]);
+  const [redoStack, setRedoStack] = useState([]);
+  const [jumpModalOpen, setJumpModalOpen] = useState(false);
+  const [jumpQuery, setJumpQuery] = useState('');
+  const [emailModalOpen, setEmailModalOpen] = useState(false);
+  const [emailForm, setEmailForm] = useState({ recipients: '', subject: '', content: '' });
+  const [remindModalOpen, setRemindModalOpen] = useState(false);
+  const [remindForm, setRemindForm] = useState({ remind_at: '', description: '' });
+  const singleMoreRef = useRef(null);
   const [replicateModalOpen, setReplicateModalOpen] = useState(false);
   const [replicateRoleName, setReplicateRoleName] = useState('');
   const [replicatingRole, setReplicatingRole] = useState(false);
@@ -1164,8 +1173,81 @@ export default function DocFormPage({ isSingleMode = false }) {
   };
 
   const setField = (fieldname, value) => {
-    setDoc((prev) => ({ ...prev, [fieldname]: value }));
+    setDoc((prev) => {
+      if (doctype === 'Print Settings') {
+        setUndoStack((u) => [...u.slice(-24), prev]);
+        setRedoStack([]);
+      }
+      return { ...prev, [fieldname]: value };
+    });
   };
+
+  const handleUndo = useCallback(() => {
+    setUndoStack((u) => {
+      if (u.length === 0) return u;
+      const previous = u[u.length - 1];
+      setDoc((curr) => {
+        setRedoStack((r) => [...r.slice(-24), curr]);
+        return previous;
+      });
+      return u.slice(0, -1);
+    });
+  }, []);
+
+  const handleRedo = useCallback(() => {
+    setRedoStack((r) => {
+      if (r.length === 0) return r;
+      const next = r[r.length - 1];
+      setDoc((curr) => {
+        setUndoStack((u) => [...u.slice(-24), curr]);
+        return next;
+      });
+      return r.slice(0, -1);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!singleMoreOpen) return undefined;
+    const onOutside = (e) => {
+      if (singleMoreRef.current && !singleMoreRef.current.contains(e.target)) {
+        setSingleMoreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutside);
+    document.addEventListener('touchstart', onOutside);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('touchstart', onOutside);
+    };
+  }, [singleMoreOpen]);
+
+  useEffect(() => {
+    if (doctype !== 'Print Settings') return undefined;
+    const onKey = (e) => {
+      const tag = String(e.target?.tagName || '').toLowerCase();
+      const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'e') {
+        e.preventDefault();
+        setEmailForm((p) => ({ ...p, subject: p.subject || doc.name || doctype }));
+        setEmailModalOpen(true);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'j') {
+        e.preventDefault();
+        setJumpQuery('');
+        setJumpModalOpen(true);
+      } else if (!inInput && e.shiftKey && e.key.toLowerCase() === 'r') {
+        e.preventDefault();
+        setRemindModalOpen(true);
+      } else if (!inInput && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        handleUndo();
+      } else if (!inInput && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [doctype, doc.name, handleUndo, handleRedo]);
 
   const handleSave = async () => {
     setError('');
@@ -2698,7 +2780,7 @@ export default function DocFormPage({ isSingleMode = false }) {
               )}
 
               {doctype === 'Print Settings' && (
-                <div style={{ position: 'relative' }}>
+                <div style={{ position: 'relative' }} ref={singleMoreRef}>
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -2710,16 +2792,53 @@ export default function DocFormPage({ isSingleMode = false }) {
                     <MoreHorizontal size={15} />
                   </button>
                   {singleMoreOpen && (
-                    <div className="dlv-popover" style={{ minWidth: 195, right: 0, left: 'auto' }}>
+                    <div className="dlv-popover ps-more-popover">
                       <button
                         type="button"
                         className="dlv-menu-row"
                         onClick={() => {
                           setSingleMoreOpen(false);
-                          window.location.reload();
+                          window.dispatchEvent(new CustomEvent('akuren:toggle-sidebar'));
+                        }}
+                      >
+                        <span>{translateErpLabel('Toggle Sidebar', i18n.language)}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setSingleMoreOpen(false);
+                          setEmailForm((p) => ({ ...p, subject: p.subject || doc.name || doctype }));
+                          setEmailModalOpen(true);
+                        }}
+                      >
+                        <span>{translateErpLabel('Email', i18n.language)}</span>
+                        <span className="ps-shortcut-hint">Ctrl+E</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setSingleMoreOpen(false);
+                          loadForm();
                         }}
                       >
                         <span>{translateErpLabel('Reload', i18n.language)}</span>
+                      </button>
+
+                      <div className="ps-menu-divider" />
+
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setSingleMoreOpen(false);
+                          setJumpQuery('');
+                          setJumpModalOpen(true);
+                        }}
+                      >
+                        <span>{translateErpLabel('Jump to field', i18n.language)}</span>
+                        <span className="ps-shortcut-hint">Ctrl+J</span>
                       </button>
                       <button
                         type="button"
@@ -2727,12 +2846,53 @@ export default function DocFormPage({ isSingleMode = false }) {
                         onClick={() => {
                           setSingleMoreOpen(false);
                           if (navigator.clipboard?.writeText) {
-                            navigator.clipboard.writeText(JSON.stringify(doc || {}, null, 2)).catch(() => {});
+                            navigator.clipboard
+                              .writeText(JSON.stringify(doc || {}, null, 2))
+                              .then(() => setSuccess(t('listTools.actionCopy')))
+                              .catch(() => {});
                           }
                         }}
                       >
                         <span>{t('listTools.actionCopy')}</span>
                       </button>
+                      <button
+                        type="button"
+                        className="dlv-menu-row"
+                        onClick={() => {
+                          setSingleMoreOpen(false);
+                          setRemindModalOpen(true);
+                        }}
+                      >
+                        <span>{translateErpLabel('Remind Me', i18n.language)}</span>
+                        <span className="ps-shortcut-hint">Shift+R</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`dlv-menu-row ${undoStack.length === 0 ? 'disabled' : ''}`}
+                        onClick={() => {
+                          if (undoStack.length === 0) return;
+                          setSingleMoreOpen(false);
+                          handleUndo();
+                        }}
+                      >
+                        <span>{translateErpLabel('Undo', i18n.language)}</span>
+                        <span className="ps-shortcut-hint">Ctrl+Z</span>
+                      </button>
+                      <button
+                        type="button"
+                        className={`dlv-menu-row ${redoStack.length === 0 ? 'disabled' : ''}`}
+                        onClick={() => {
+                          if (redoStack.length === 0) return;
+                          setSingleMoreOpen(false);
+                          handleRedo();
+                        }}
+                      >
+                        <span>{translateErpLabel('Redo', i18n.language)}</span>
+                        <span className="ps-shortcut-hint">Ctrl+Y</span>
+                      </button>
+
+                      <div className="ps-menu-divider" />
+
                       <a
                         href="https://docs.erpnext.com/docs/user/manual/en/print-settings"
                         target="_blank"
@@ -3223,7 +3383,12 @@ export default function DocFormPage({ isSingleMode = false }) {
                 return renderTableField(field, disabled);
               }
               return (
-                <div key={field.fieldname} className="form-group" style={{ marginBottom: 0 }}>
+                <div
+                  key={field.fieldname}
+                  data-fieldname={field.fieldname}
+                  className="form-group"
+                  style={{ marginBottom: 0 }}
+                >
                   {field.fieldtype !== 'Check' ? (
                     <label className="form-label items-label-row">
                       <span>
@@ -4251,6 +4416,236 @@ if (el.length > 0 && vars["page"] == 1) {
                 )}
               </div>
             </div>
+          </div>
+        </div>
+      )}
+      {jumpModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setJumpModalOpen(false)}
+        >
+          <div className="qe-modal" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <h3>{translateErpLabel('Jump to field', i18n.language)}</h3>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => setJumpModalOpen(false)}
+                aria-label={t('common.close')}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <div className="qe-body">
+              <input
+                type="text"
+                className="qe-input"
+                placeholder={t('desk.searchPlaceholder')}
+                value={jumpQuery}
+                onChange={(e) => setJumpQuery(e.target.value)}
+                autoFocus
+                style={{ marginBottom: 10 }}
+              />
+              <div style={{ maxHeight: 260, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {(tabs || [])
+                  .flatMap((tb) => (tb.sections || []).flatMap((sec) => sec.fields || []))
+                  .filter((f) => {
+                    if (!f?.fieldname) return false;
+                    if (!jumpQuery.trim()) return true;
+                    const q = jumpQuery.trim().toLowerCase();
+                    const lbl = translateErpLabel(f.label || f.fieldname, i18n.language).toLowerCase();
+                    return lbl.includes(q) || f.fieldname.toLowerCase().includes(q);
+                  })
+                  .map((f) => (
+                    <button
+                      key={f.fieldname}
+                      type="button"
+                      className="dlv-menu-row"
+                      onClick={() => {
+                        setJumpModalOpen(false);
+                        setTimeout(() => {
+                          const el = document.querySelector(`[data-fieldname="${f.fieldname}"]`);
+                          if (el) {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            const input = el.querySelector('input, select, textarea');
+                            input?.focus?.();
+                          }
+                        }, 60);
+                      }}
+                    >
+                      <span>{translateErpLabel(f.label || f.fieldname, i18n.language)}</span>
+                      <span className="ps-shortcut-hint">{f.fieldname}</span>
+                    </button>
+                  ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {emailModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setEmailModalOpen(false)}
+        >
+          <div className="qe-modal" style={{ maxWidth: 480 }} onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <h3>{translateErpLabel('Email', i18n.language)}</h3>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => setEmailModalOpen(false)}
+                aria-label={t('common.close')}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!emailForm.recipients.trim()) return;
+                setSaving(true);
+                setError('');
+                try {
+                  await apiRequest('/api/method/frappe.core.doctype.communication.email.make', {
+                    method: 'POST',
+                    body: {
+                      recipients: emailForm.recipients.trim(),
+                      subject: emailForm.subject.trim() || doc.name || doctype,
+                      content: emailForm.content,
+                      doctype,
+                      name: doc.name || doctype,
+                      send_email: 1,
+                    },
+                  });
+                  setEmailModalOpen(false);
+                  setEmailForm({ recipients: '', subject: '', content: '' });
+                  setSuccess(t('printSettingsModule.emailSent'));
+                } catch (err) {
+                  setError(err?.message || t('common.saveError'));
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              <div className="qe-body">
+                <div className="qe-field">
+                  <label className="qe-label">{t('printSettingsModule.emailTo')} *</label>
+                  <input
+                    type="text"
+                    className="qe-input"
+                    value={emailForm.recipients}
+                    onChange={(e) => setEmailForm((p) => ({ ...p, recipients: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="qe-field">
+                  <label className="qe-label">{t('printSettingsModule.emailSubject')}</label>
+                  <input
+                    type="text"
+                    className="qe-input"
+                    value={emailForm.subject}
+                    onChange={(e) => setEmailForm((p) => ({ ...p, subject: e.target.value }))}
+                  />
+                </div>
+                <div className="qe-field" style={{ marginBottom: 4 }}>
+                  <label className="qe-label">{t('printSettingsModule.emailMessage')}</label>
+                  <textarea
+                    rows={4}
+                    className="form-textarea"
+                    value={emailForm.content}
+                    onChange={(e) => setEmailForm((p) => ({ ...p, content: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="qe-footer" style={{ justifyContent: 'flex-end' }}>
+                <button type="submit" className="btn btn-primary btn-sm qe-save-btn" disabled={saving}>
+                  {t('common.save')}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {remindModalOpen && (
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setRemindModalOpen(false)}
+        >
+          <div className="qe-modal" style={{ maxWidth: 440 }} onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <h3>{translateErpLabel('Remind Me', i18n.language)}</h3>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => setRemindModalOpen(false)}
+                aria-label={t('common.close')}
+              >
+                <X size={17} />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!remindForm.remind_at) return;
+                setSaving(true);
+                setError('');
+                try {
+                  await saveDoc(
+                    'Reminder',
+                    {
+                      doctype: 'Reminder',
+                      remind_at: remindForm.remind_at.replace('T', ' '),
+                      description: remindForm.description || doc.name || doctype,
+                      reminder_doctype: doctype,
+                      reminder_docname: doc.name || doctype,
+                    },
+                    { isNew: true }
+                  );
+                  setRemindModalOpen(false);
+                  setRemindForm({ remind_at: '', description: '' });
+                  setSuccess(t('printSettingsModule.reminderCreated'));
+                } catch (err) {
+                  setError(err?.message || t('common.saveError'));
+                } finally {
+                  setSaving(false);
+                }
+              }}
+            >
+              <div className="qe-body">
+                <div className="qe-field">
+                  <label className="qe-label">{t('printSettingsModule.remindAt')} *</label>
+                  <input
+                    type="datetime-local"
+                    className="qe-input"
+                    value={remindForm.remind_at}
+                    onChange={(e) => setRemindForm((p) => ({ ...p, remind_at: e.target.value }))}
+                    required
+                  />
+                </div>
+                <div className="qe-field" style={{ marginBottom: 4 }}>
+                  <label className="qe-label">{t('printSettingsModule.remindDesc')}</label>
+                  <input
+                    type="text"
+                    className="qe-input"
+                    value={remindForm.description}
+                    onChange={(e) => setRemindForm((p) => ({ ...p, description: e.target.value }))}
+                  />
+                </div>
+              </div>
+              <div className="qe-footer" style={{ justifyContent: 'flex-end' }}>
+                <button type="submit" className="btn btn-primary btn-sm qe-save-btn" disabled={saving}>
+                  {t('common.save')}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

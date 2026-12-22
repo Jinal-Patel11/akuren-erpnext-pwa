@@ -256,8 +256,19 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
 
   useEffect(() => {
     const onNet = (e) => setNetworkBusy(Boolean(e?.detail?.busy));
+    const onToggleSidebar = () => {
+      if (window.innerWidth >= 960) {
+        document.body.classList.toggle('desk-sidebar-hidden');
+      } else {
+        setDrawerOpen((v) => !v);
+      }
+    };
     window.addEventListener('akuren:network', onNet);
-    return () => window.removeEventListener('akuren:network', onNet);
+    window.addEventListener('akuren:toggle-sidebar', onToggleSidebar);
+    return () => {
+      window.removeEventListener('akuren:network', onNet);
+      window.removeEventListener('akuren:toggle-sidebar', onToggleSidebar);
+    };
   }, []);
 
   const [notifications, setNotifications] = useState(() => lastNotifCache);

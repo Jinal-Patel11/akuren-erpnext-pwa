@@ -1701,7 +1701,13 @@ const ERP_TERM_TRANSLATIONS = {
   'Print Style': { gu: 'પ્રિન્ટ સ્ટાઇલ', hi: 'प्रिंट स्टाइल' },
   'Fonts': { gu: 'ફોન્ટ્સ', hi: 'फ़ॉन्ट्स' },
   'Font': { gu: 'ફોન્ટ', hi: 'फ़ॉन्ट' },
-  'Font Size': { gu: 'ફોન્ટ સાઇઝ', hi: 'फ़ॉन्ट आकार' }
+  'Font Size': { gu: 'ફોન્ટ સાઇઝ', hi: 'फ़ॉन्ट आकार' },
+  'Toggle Sidebar': { gu: 'સાઇડબાર ટૉગલ કરો', hi: 'साइडबार टॉगल करें' },
+  'Email': { gu: 'ઈમેલ', hi: 'ईमेल' },
+  'Jump to field': { gu: 'ફીલ્ડ પર જાઓ', hi: 'फ़ील्ड पर जाएँ' },
+  'Remind Me': { gu: 'મને યાદ અપાવો', hi: 'मुझे याद दिलाएँ' },
+  'Undo': { gu: 'પાછું લાવો (Undo)', hi: 'पूर्ववत करें' },
+  'Redo': { gu: 'ફરીથી કરો (Redo)', hi: 'पुनः करें' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
