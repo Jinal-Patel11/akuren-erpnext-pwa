@@ -230,6 +230,11 @@ export function pickListFields(meta) {
     cmPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Code List') {
+    const clistPreferred = ['title', 'canonical_uri', 'version', 'publisher', 'publisher_id'];
+    clistPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

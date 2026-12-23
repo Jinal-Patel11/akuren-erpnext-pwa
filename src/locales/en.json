@@ -1258,5 +1258,11 @@
     "emptyTitle": "No Communication Medium created",
     "emptySubtitle": "A channel customers reach you on, like a phone line.",
     "catchAllHelp": "If there is no assigned timeslot, then communication will be handled by this group"
+  },
+  "codeListModule": {
+    "emptyTitle": "No Code List created",
+    "emptySubtitle": "A published list of codes, like units or tax categories, used in e-invoicing.",
+    "importGenericodeBtn": "Import Genericode File",
+    "defaultCommonCodeHelp": "This value shall be used when no matching Common Code for a record is found."
   }
 }

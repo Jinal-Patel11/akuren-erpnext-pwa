@@ -1851,7 +1851,14 @@ const ERP_TERM_TRANSLATIONS = {
   'Chat': { gu: 'ચેટ', hi: 'चैट' },
   'Catch All': { gu: 'કેચ ઓલ (Catch All)', hi: 'कैच ऑल (Catch All)' },
   'Timeslots': { gu: 'ટાઇમસ્લોટ્સ', hi: 'टाइमस्लॉट्स' },
-  'Communication Medium Timeslot': { gu: 'સંપર્ક માધ્યમ ટાઇમસ્લોટ', hi: 'संचार माध्यम टाइमस्लॉट' }
+  'Communication Medium Timeslot': { gu: 'સંપર્ક માધ્યમ ટાઇમસ્લોટ', hi: 'संचार माध्यम टाइमस्लॉट' },
+  'New Code List': { gu: 'નવી કોડ યાદી', hi: 'नई कोड सूची' },
+  'Canonical URI': { gu: 'કેનોનિકલ URI', hi: 'कैनोनिकल URI' },
+  'URL': { gu: 'URL', hi: 'URL' },
+  'Default Common Code': { gu: 'ડિફોલ્ટ સામાન્ય કોડ', hi: 'डिफ़ॉल्ट सामान्य कोड' },
+  'Version': { gu: 'સંસ્કરણ', hi: 'संस्करण' },
+  'Publisher': { gu: 'પ્રકાશક', hi: 'प्रकाशक' },
+  'Publisher ID': { gu: 'પ્રકાશક ID', hi: 'प्रकाशक ID' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

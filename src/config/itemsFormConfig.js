@@ -27,6 +27,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Call Log',
   'Telephony Call Type',
   'Communication Medium',
+  'Code List',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -2685,6 +2686,51 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 options: 'Communication Medium Timeslot',
                 isGridTable: true,
               },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Code List') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: '__newname',
+                label: 'Name',
+                fieldtype: 'Data',
+                reqd: 1,
+                showOnlyWhenNew: true,
+              },
+              { fieldname: 'title', label: 'Title', fieldtype: 'Data' },
+              { fieldname: 'canonical_uri', label: 'Canonical URI', fieldtype: 'Data' },
+              { fieldname: 'url', label: 'URL', fieldtype: 'Data' },
+              {
+                fieldname: 'default_common_code',
+                label: 'Default Common Code',
+                fieldtype: 'Link',
+                options: 'Common Code',
+                helperKey: 'codeListModule.defaultCommonCodeHelp',
+              },
+            ],
+            right: [
+              { fieldname: 'version', label: 'Version', fieldtype: 'Data' },
+              { fieldname: 'publisher', label: 'Publisher', fieldtype: 'Data' },
+              { fieldname: 'publisher_id', label: 'Publisher ID', fieldtype: 'Data' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              { fieldname: 'description', label: 'Description', fieldtype: 'Small Text' },
             ],
           }, metaFields),
         ],
