@@ -1843,7 +1843,15 @@ const ERP_TERM_TRANSLATIONS = {
   'Link DocType': { gu: 'લિંક ડોકટાઇપ', hi: 'लिंक डॉकटाइप' },
   'Link Name': { gu: 'લિંક નામ', hi: 'लिंक नाम' },
   'Call Type': { gu: 'કોલ પ્રકાર', hi: 'कॉल प्रकार' },
-  'New Telephony Call Type': { gu: 'નવો ટેલિફોની કોલ પ્રકાર', hi: 'नया टेलीफोनी कॉल प्रकार' }
+  'New Telephony Call Type': { gu: 'નવો ટેલિફોની કોલ પ્રકાર', hi: 'नया टेलीफोनी कॉल प्रकार' },
+  'New Communication Medium': { gu: 'નવું સંપર્ક માધ્યમ', hi: 'नया संचार माध्यम' },
+  'Communication Channel': { gu: 'સંપર્ક ચેનલ', hi: 'संचार चैनल' },
+  'Communication Medium Type': { gu: 'સંપર્ક માધ્યમ પ્રકાર', hi: 'संचार माध्यम प्रकार' },
+  'Voice': { gu: 'વોઇસ', hi: 'वॉइस' },
+  'Chat': { gu: 'ચેટ', hi: 'चैट' },
+  'Catch All': { gu: 'કેચ ઓલ (Catch All)', hi: 'कैच ऑल (Catch All)' },
+  'Timeslots': { gu: 'ટાઇમસ્લોટ્સ', hi: 'टाइमस्लॉट्स' },
+  'Communication Medium Timeslot': { gu: 'સંપર્ક માધ્યમ ટાઇમસ્લોટ', hi: 'संचार माध्यम टाइमस्लॉट' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

@@ -26,6 +26,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Voice Call Settings',
   'Call Log',
   'Telephony Call Type',
+  'Communication Medium',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -128,6 +129,18 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
   links: [
     { fieldname: 'link_doctype', label: 'Link DocType', fieldtype: 'Link', options: 'DocType', reqd: 1 },
     { fieldname: 'link_name', label: 'Link Name', fieldtype: 'Dynamic Link', options: 'link_doctype', reqd: 1 },
+  ],
+  timeslots: [
+    {
+      fieldname: 'day_of_week',
+      label: 'Day of Week',
+      fieldtype: 'Select',
+      options: 'Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday',
+      reqd: 1,
+    },
+    { fieldname: 'from_time', label: 'From Time', fieldtype: 'Time', reqd: 1 },
+    { fieldname: 'to_time', label: 'To Time', fieldtype: 'Time', reqd: 1 },
+    { fieldname: 'employee_group', label: 'Employee Group', fieldtype: 'Link', options: 'Employee Group', reqd: 1 },
   ],
 };
 
@@ -295,6 +308,13 @@ export function getItemsModuleDefaults(doctype, todayIso) {
   if (doctype === 'Voice Call Settings') {
     return {
       call_receiving_device: 'Computer',
+    };
+  }
+  if (doctype === 'Communication Medium') {
+    return {
+      communication_medium_type: 'Voice',
+      disabled: 0,
+      timeslots: [],
     };
   }
   return {};
@@ -2605,6 +2625,66 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
             label: '',
             full: [
               { fieldname: 'call_type', label: 'Call Type', fieldtype: 'Data', reqd: 1 },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Communication Medium') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: '__newname',
+                label: 'Name',
+                fieldtype: 'Data',
+                reqd: 1,
+                showOnlyWhenNew: true,
+              },
+              {
+                fieldname: 'communication_channel',
+                label: 'Communication Channel',
+                fieldtype: 'Select',
+                options: '',
+              },
+              {
+                fieldname: 'communication_medium_type',
+                label: 'Communication Medium Type',
+                fieldtype: 'Select',
+                options: 'Voice\nEmail\nChat',
+                reqd: 1,
+              },
+            ],
+            right: [
+              {
+                fieldname: 'catch_all',
+                label: 'Catch All',
+                fieldtype: 'Link',
+                options: 'Employee Group',
+                helperKey: 'communicationMediumModule.catchAllHelp',
+              },
+              { fieldname: 'provider', label: 'Provider', fieldtype: 'Link', options: 'Supplier' },
+              { fieldname: 'disabled', label: 'Disabled', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Timeslots',
+            full: [
+              {
+                fieldname: 'timeslots',
+                label: 'Timeslots',
+                fieldtype: 'Table',
+                options: 'Communication Medium Timeslot',
+                isGridTable: true,
+              },
             ],
           }, metaFields),
         ],

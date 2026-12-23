@@ -225,6 +225,11 @@ export function pickListFields(meta) {
     tctPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Communication Medium') {
+    const cmPreferred = ['communication_medium_type', 'communication_channel', 'catch_all', 'provider', 'disabled'];
+    cmPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

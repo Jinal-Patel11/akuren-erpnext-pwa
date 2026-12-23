@@ -558,6 +558,9 @@ export default function ListFilterBar({
     if (doctype === 'Telephony Call Type') {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Communication Medium') {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -792,6 +795,23 @@ export default function ListFilterBar({
       });
       return list;
     }
+    if (doctype === 'Communication Medium') {
+      const cmExtras = [
+        { fieldname: 'catch_all', label: 'Catch All', fieldtype: 'Link', options: 'Employee Group' },
+        { fieldname: 'communication_channel', label: 'Communication Channel', fieldtype: 'Select', options: '' },
+        { fieldname: 'communication_medium_type', label: 'Communication Medium Type', fieldtype: 'Select', options: '\nVoice\nEmail\nChat' },
+        { fieldname: 'disabled', label: 'Disabled', fieldtype: 'Check' },
+        { fieldname: 'provider', label: 'Provider', fieldtype: 'Link', options: 'Supplier' },
+      ];
+      cmExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
     if (doctype === 'Voice Call Settings') {
       const vcsExtras = [
         { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
@@ -847,6 +867,23 @@ export default function ListFilterBar({
         { fieldname: 'docstatus', label: t('listFilter.documentStatus'), fieldtype: 'Select', options: '0\n1\n2', noTranslate: true },
       ];
       tctExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
+    if (doctype === 'Communication Medium') {
+      const cmExtras = [
+        { fieldname: 'catch_all', label: 'Catch All', fieldtype: 'Link', options: 'Employee Group' },
+        { fieldname: 'communication_channel', label: 'Communication Channel', fieldtype: 'Select', options: '' },
+        { fieldname: 'communication_medium_type', label: 'Communication Medium Type', fieldtype: 'Select', options: '\nVoice\nEmail\nChat' },
+        { fieldname: 'disabled', label: 'Disabled', fieldtype: 'Check' },
+        { fieldname: 'provider', label: 'Provider', fieldtype: 'Link', options: 'Supplier' },
+      ];
+      cmExtras.forEach((fallback) => {
         if (!seen.has(fallback.fieldname)) {
           seen.add(fallback.fieldname);
           const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
@@ -1130,6 +1167,16 @@ export default function ListFilterBar({
         { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'call_type', label: translateErpLabel('Call Type', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Communication Medium') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'communication_medium_type', label: translateErpLabel('Communication Medium Type', i18n.language), translated: true },
       ];
     }
 

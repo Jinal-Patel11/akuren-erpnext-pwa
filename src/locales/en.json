@@ -1253,5 +1253,10 @@
   "telephonyCallTypeModule": {
     "emptyTitle": "No Telephony Call Type created",
     "emptySubtitle": "A grouping of calls, like sales or support."
+  },
+  "communicationMediumModule": {
+    "emptyTitle": "No Communication Medium created",
+    "emptySubtitle": "A channel customers reach you on, like a phone line.",
+    "catchAllHelp": "If there is no assigned timeslot, then communication will be handled by this group"
   }
 }
