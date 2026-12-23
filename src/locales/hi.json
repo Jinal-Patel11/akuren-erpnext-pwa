@@ -1233,5 +1233,9 @@
   "bulkTransactionLogModule": {
     "emptyTitle": "कोई बल्क लेनदेन लॉग नहीं बनाया गया",
     "emptySubtitle": "एक साथ कई दस्तावेज़ बनाने या सबमिट करने का परिणाम।"
+  },
+  "transactionDeletionModule": {
+    "emptyTitle": "कोई लेनदेन विलोपन रिकॉर्ड नहीं बनाया गया",
+    "emptySubtitle": "कंपनी के मास्टर्स को रखते हुए उसके लेनदेन हटाता है।"
   }
 }

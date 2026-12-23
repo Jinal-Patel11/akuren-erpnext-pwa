@@ -540,6 +540,9 @@ export default function ListFilterBar({
         { fieldname: 'date', label: 'Date', fieldtype: 'Date', isFrappeDatePicker: true },
       ];
     }
+    if (doctype === 'Transaction Deletion Record') {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -685,6 +688,25 @@ export default function ListFilterBar({
         { fieldname: 'succeeded', label: 'Succeeded', fieldtype: 'Int' },
       ];
       btlExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
+    if (doctype === 'Transaction Deletion Record') {
+      const tdrExtras = [
+        { fieldname: 'amended_from', label: 'Amended From', fieldtype: 'Link', options: 'Transaction Deletion Record' },
+        { fieldname: 'clear_notifications', label: 'Clear Notifications', fieldtype: 'Check' },
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+        { fieldname: 'delete_leads_and_addresses', label: 'Delete Leads, Addresses and Contacts', fieldtype: 'Check' },
+        { fieldname: 'delete_transactions', label: 'Delete Transactions', fieldtype: 'Check' },
+        { fieldname: 'error_log', label: 'Error Log', fieldtype: 'Data' },
+        { fieldname: 'status', label: 'Status', fieldtype: 'Select', options: '\nQueued\nRunning\nFailed\nCompleted\nCancelled' },
+      ];
+      tdrExtras.forEach((fallback) => {
         if (!seen.has(fallback.fieldname)) {
           seen.add(fallback.fieldname);
           const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
@@ -915,6 +937,16 @@ export default function ListFilterBar({
         { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'log_entries', label: translateErpLabel('Log Entries', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Transaction Deletion Record') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'company', label: translateErpLabel('Company', i18n.language), translated: true },
       ];
     }
 

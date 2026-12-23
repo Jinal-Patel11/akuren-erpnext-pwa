@@ -1233,5 +1233,9 @@
   "bulkTransactionLogModule": {
     "emptyTitle": "No Bulk Transaction Log created",
     "emptySubtitle": "The result of creating or submitting many documents at once."
+  },
+  "transactionDeletionModule": {
+    "emptyTitle": "No Transaction Deletion Record created",
+    "emptySubtitle": "Deletes a company's transactions, keeping its masters."
   }
 }

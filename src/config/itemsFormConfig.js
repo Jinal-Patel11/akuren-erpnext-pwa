@@ -21,6 +21,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Email Template',
   'Email Digest',
   'Bulk Transaction Log',
+  'Transaction Deletion Record',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -102,6 +103,11 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
     { fieldname: 'transaction_status', label: 'Transaction Status', fieldtype: 'Data' },
     { fieldname: 'retried', label: 'Retried', fieldtype: 'Int' },
     { fieldname: 'error_description', label: 'Error Description', fieldtype: 'Text' },
+  ],
+  doctypes: [
+    { fieldname: 'doctype_name', label: 'DocType', fieldtype: 'Link', options: 'DocType' },
+    { fieldname: 'no_of_docs', label: 'No of Docs', fieldtype: 'Int' },
+    { fieldname: 'done', label: 'Done', fieldtype: 'Check' },
   ],
 };
 
@@ -2383,6 +2389,44 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 isGridTable: true,
                 read_only: 1,
               },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Transaction Deletion Record') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', reqd: 1 },
+              { fieldname: 'status', label: 'Status', fieldtype: 'Select', options: 'Queued\nRunning\nFailed\nCompleted\nCancelled', read_only: 1 },
+            ],
+            right: [
+              { fieldname: 'clear_notifications', label: 'Clear Notifications', fieldtype: 'Check' },
+              { fieldname: 'delete_transactions', label: 'Delete Transactions', fieldtype: 'Check' },
+              { fieldname: 'delete_leads_and_addresses', label: 'Delete Leads, Addresses and Contacts', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Transactions to be Deleted',
+            full: [
+              {
+                fieldname: 'doctypes',
+                label: 'Transactions to be Deleted',
+                fieldtype: 'Table',
+                options: 'Transaction Deletion Record Item',
+                isGridTable: true,
+                read_only: 1,
+              },
+              { fieldname: 'error_log', label: 'Error Log', fieldtype: 'Text', read_only: 1 },
             ],
           }, metaFields),
         ],

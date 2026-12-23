@@ -200,6 +200,11 @@ export function pickListFields(meta) {
     btlPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Transaction Deletion Record') {
+    const tdrPreferred = ['status', 'company', 'clear_notifications', 'delete_transactions'];
+    tdrPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

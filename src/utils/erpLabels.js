@@ -1799,7 +1799,15 @@ const ERP_TERM_TRANSLATIONS = {
   'Transaction Type': { gu: 'ટ્રાન્ઝેક્શન પ્રકાર', hi: 'लेनदेन प्रकार' },
   'Transaction Status': { gu: 'ટ્રાન્ઝેક્શન સ્થિતિ', hi: 'लेनदेन स्थिति' },
   'Retried': { gu: 'ફરી પ્રયાસ કરેલ', hi: 'पुनः प्रयास किया गया' },
-  'Error Description': { gu: 'ભૂલ વર્ણન', hi: 'त्रुटि विवरण' }
+  'Error Description': { gu: 'ભૂલ વર્ણન', hi: 'त्रुटि विवरण' },
+  'Transaction Deletion Record': { gu: 'ટ્રાન્ઝેક્શન ડિલીશન રેકોર્ડ', hi: 'लेनदेन विलोपन रिकॉर्ड' },
+  'Clear Notifications': { gu: 'સૂચનાઓ સાફ કરો', hi: 'सूचनाएँ साफ़ करें' },
+  'Delete Transactions': { gu: 'ટ્રાન્ઝેક્શન્સ કાઢી નાખો', hi: 'लेनदेन हटाएँ' },
+  'Delete Leads, Addresses and Contacts': { gu: 'લીડ્સ, સરનામાં અને સંપર્કો કાઢી નાખો', hi: 'लीड्स, पते और संपर्क हटाएँ' },
+  'Transactions to be Deleted': { gu: 'કાઢી નાખવાના ટ્રાન્ઝેક્શન્સ', hi: 'हटाए जाने वाले लेनदेन' },
+  'No of Docs': { gu: 'દસ્તાવેજોની સંખ્યા', hi: 'दस्तावेज़ों की संख्या' },
+  'Running': { gu: 'ચાલુ', hi: 'चल रहा है' },
+  'Completed': { gu: 'પૂર્ણ', hi: 'पूर्ण' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
