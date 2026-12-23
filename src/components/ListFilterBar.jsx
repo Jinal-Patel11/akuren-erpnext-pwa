@@ -546,6 +546,9 @@ export default function ListFilterBar({
     if (doctype === 'Incoming Call Settings') {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Voice Call Settings') {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -726,6 +729,27 @@ export default function ListFilterBar({
         { fieldname: 'greeting_message', label: 'Greeting Message', fieldtype: 'Data' },
       ];
       icsExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      const [idField, ...restFields] = list;
+      restFields.sort((a, b) =>
+        String(a.label || a.fieldname).localeCompare(String(b.label || b.fieldname))
+      );
+      return [idField, ...restFields];
+    }
+    if (doctype === 'Voice Call Settings') {
+      const vcsExtras = [
+        { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
+        { fieldname: 'agent_unavailable_message', label: 'Agent Unavailable Message', fieldtype: 'Data' },
+        { fieldname: 'call_receiving_device', label: 'Call Receiving Device', fieldtype: 'Select', options: '\nComputer\nPhone' },
+        { fieldname: 'greeting_message', label: 'Greeting Message', fieldtype: 'Data' },
+        { fieldname: 'user', label: 'User', fieldtype: 'Link', options: 'User' },
+      ];
+      vcsExtras.forEach((fallback) => {
         if (!seen.has(fallback.fieldname)) {
           seen.add(fallback.fieldname);
           const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
@@ -980,6 +1004,16 @@ export default function ListFilterBar({
         { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'call_routing', label: translateErpLabel('Call Routing', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Voice Call Settings') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'user', label: translateErpLabel('User', i18n.language), translated: true },
       ];
     }
 

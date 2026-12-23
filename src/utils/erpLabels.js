@@ -1821,7 +1821,10 @@ const ERP_TERM_TRANSLATIONS = {
   'From Time': { gu: 'શરૂઆતનો સમય', hi: 'आरंभ समय' },
   'To Time': { gu: 'સમાપ્તિનો સમય', hi: 'समाप्ति समय' },
   'Agent Group': { gu: 'એજન્ટ જૂથ', hi: 'एजेंट समूह' },
-  'Employee Group': { gu: 'કર્મચારી જૂથ', hi: 'कर्मचारी समूह' }
+  'Employee Group': { gu: 'કર્મચારી જૂથ', hi: 'कर्मचारी समूह' },
+  'New Voice Call Settings': { gu: 'નવું વોઇસ કોલ સેટિંગ્સ', hi: 'नई वॉइस कॉल सेटिंग्स' },
+  'Call Receiving Device': { gu: 'કોલ રિસીવિંગ ડિવાઇસ', hi: 'कॉल रिसीविंग डिवाइस' },
+  'Computer': { gu: 'કમ્પ્યુટર', hi: 'कंप्यूटर' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

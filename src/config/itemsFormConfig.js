@@ -23,6 +23,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Bulk Transaction Log',
   'Transaction Deletion Record',
   'Incoming Call Settings',
+  'Voice Call Settings',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -283,6 +284,11 @@ export function getItemsModuleDefaults(doctype, todayIso) {
           agent_group: '',
         },
       ],
+    };
+  }
+  if (doctype === 'Voice Call Settings') {
+    return {
+      call_receiving_device: 'Computer',
     };
   }
   return {};
@@ -2501,6 +2507,41 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 options: 'Incoming Call Handling Schedule',
                 isGridTable: true,
               },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Voice Call Settings') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'user',
+                label: 'User',
+                fieldtype: 'Link',
+                options: 'User',
+                reqd: 1,
+              },
+              {
+                fieldname: 'call_receiving_device',
+                label: 'Call Receiving Device',
+                fieldtype: 'Select',
+                options: 'Computer\nPhone',
+              },
+            ],
+            right: [
+              { fieldname: 'greeting_message', label: 'Greeting Message', fieldtype: 'Data' },
+              { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
+              { fieldname: 'agent_unavailable_message', label: 'Agent Unavailable Message', fieldtype: 'Data' },
             ],
           }, metaFields),
         ],

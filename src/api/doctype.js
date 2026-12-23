@@ -210,6 +210,11 @@ export function pickListFields(meta) {
     icsPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Voice Call Settings') {
+    const vcsPreferred = ['user', 'call_receiving_device', 'greeting_message', 'agent_busy_message', 'agent_unavailable_message'];
+    vcsPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

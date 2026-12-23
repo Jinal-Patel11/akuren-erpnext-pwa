@@ -1241,5 +1241,9 @@
   "incomingCallSettingsModule": {
     "emptyTitle": "કોઈ ઇનકમિંગ કોલ સેટિંગ્સ બનાવેલ નથી",
     "emptySubtitle": "કોણ ઇનકમિંગ કોલ્સનો જવાબ આપે છે અને ક્યારે."
+  },
+  "voiceCallSettingsModule": {
+    "emptyTitle": "કોઈ વોઇસ કોલ સેટિંગ્સ બનાવેલ નથી",
+    "emptySubtitle": "તમારી કોલિંગ પસંદગીઓ, જેમ કે તમે ક્યારે કોલ લો છો."
   }
 }

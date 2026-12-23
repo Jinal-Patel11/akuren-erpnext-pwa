@@ -1241,5 +1241,9 @@
   "incomingCallSettingsModule": {
     "emptyTitle": "कोई इनकमिंग कॉल सेटिंग्स नहीं बनाई गई",
     "emptySubtitle": "इनकमिंग कॉल का जवाब कौन देता है और कब।"
+  },
+  "voiceCallSettingsModule": {
+    "emptyTitle": "कोई वॉइस कॉल सेटिंग्स नहीं बनाई गई",
+    "emptySubtitle": "आपकी कॉलिंग प्राथमिकताएँ, जैसे आप कॉल कब लेते हैं।"
   }
 }

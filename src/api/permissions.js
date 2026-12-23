@@ -676,7 +676,7 @@ function mapFrappeSidebarItem(item, moduleDef, permissions) {
       };
     }
 
-    const NON_SINGLE_SETTINGS_DOCTYPES = new Set(['Incoming Call Settings']);
+    const NON_SINGLE_SETTINGS_DOCTYPES = new Set(['Incoming Call Settings', 'Voice Call Settings']);
     const isSingle =
       !NON_SINGLE_SETTINGS_DOCTYPES.has(linkTo) &&
       (permissions?.singleTypes?.has(linkTo) ||

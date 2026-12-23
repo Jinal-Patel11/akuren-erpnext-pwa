@@ -82,6 +82,8 @@ function AppRoutes() {
       <Route path="/settings/Rename Tool" element={<ProtectedRoute><RenameToolPage /></ProtectedRoute>} />
       <Route path="/settings/Incoming Call Settings" element={<Navigate to="/doctype/Incoming%20Call%20Settings" replace />} />
       <Route path="/settings/Incoming%20Call%20Settings" element={<Navigate to="/doctype/Incoming%20Call%20Settings" replace />} />
+      <Route path="/settings/Voice Call Settings" element={<Navigate to="/doctype/Voice%20Call%20Settings" replace />} />
+      <Route path="/settings/Voice%20Call%20Settings" element={<Navigate to="/doctype/Voice%20Call%20Settings" replace />} />
       <Route path="/settings/:doctype" element={<ProtectedRoute><DocFormPage isSingleMode /></ProtectedRoute>} />
 
       {/* Mobile-First Inventory, Camera & Scanner Workflows */}

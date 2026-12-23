@@ -1241,5 +1241,9 @@
   "incomingCallSettingsModule": {
     "emptyTitle": "No Incoming Call Settings created",
     "emptySubtitle": "Who answers incoming calls, and when."
+  },
+  "voiceCallSettingsModule": {
+    "emptyTitle": "No Voice Call Settings created",
+    "emptySubtitle": "Your calling preferences, like when you take calls."
   }
 }
