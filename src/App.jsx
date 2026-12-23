@@ -80,6 +80,8 @@ function AppRoutes() {
       <Route path="/doctype/:doctype/:name" element={<ProtectedRoute><DocFormPage /></ProtectedRoute>} />
       <Route path="/settings/System%20Health%20Report" element={<ProtectedRoute><SystemHealthPage /></ProtectedRoute>} />
       <Route path="/settings/Rename Tool" element={<ProtectedRoute><RenameToolPage /></ProtectedRoute>} />
+      <Route path="/settings/Incoming Call Settings" element={<Navigate to="/doctype/Incoming%20Call%20Settings" replace />} />
+      <Route path="/settings/Incoming%20Call%20Settings" element={<Navigate to="/doctype/Incoming%20Call%20Settings" replace />} />
       <Route path="/settings/:doctype" element={<ProtectedRoute><DocFormPage isSingleMode /></ProtectedRoute>} />
 
       {/* Mobile-First Inventory, Camera & Scanner Workflows */}

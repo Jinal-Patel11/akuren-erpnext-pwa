@@ -676,10 +676,12 @@ function mapFrappeSidebarItem(item, moduleDef, permissions) {
       };
     }
 
+    const NON_SINGLE_SETTINGS_DOCTYPES = new Set(['Incoming Call Settings']);
     const isSingle =
-      permissions?.singleTypes?.has(linkTo) ||
-      linkTo.endsWith(' Settings') ||
-      linkTo === 'Global Defaults';
+      !NON_SINGLE_SETTINGS_DOCTYPES.has(linkTo) &&
+      (permissions?.singleTypes?.has(linkTo) ||
+        linkTo.endsWith(' Settings') ||
+        linkTo === 'Global Defaults');
     return {
       label,
       doctype: linkTo,
