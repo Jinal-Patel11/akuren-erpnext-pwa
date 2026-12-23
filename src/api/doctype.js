@@ -235,6 +235,11 @@ export function pickListFields(meta) {
     clistPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Common Code') {
+    const ccPreferred = ['title', 'code_list', 'common_code', 'description', 'canonical_uri'];
+    ccPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

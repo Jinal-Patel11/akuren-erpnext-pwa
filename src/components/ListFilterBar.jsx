@@ -569,6 +569,14 @@ export default function ListFilterBar({
         { fieldname: 'publisher_id', label: 'Publisher ID', fieldtype: 'Data' },
       ];
     }
+    if (doctype === 'Common Code') {
+      return [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'code_list', label: 'Code List', fieldtype: 'Link', options: 'Code List' },
+        { fieldname: 'title', label: 'Title', fieldtype: 'Data' },
+        { fieldname: 'common_code', label: 'Common Code', fieldtype: 'Data' },
+      ];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -840,6 +848,24 @@ export default function ListFilterBar({
       });
       return list;
     }
+    if (doctype === 'Common Code') {
+      const commonCodeExtras = [
+        { fieldname: 'additional_data', label: 'Additional Data', fieldtype: 'Data' },
+        { fieldname: 'canonical_uri', label: 'Canonical URI', fieldtype: 'Data' },
+        { fieldname: 'code_list', label: 'Code List', fieldtype: 'Link', options: 'Code List' },
+        { fieldname: 'common_code', label: 'Common Code', fieldtype: 'Data' },
+        { fieldname: 'description', label: 'Description', fieldtype: 'Data' },
+        { fieldname: 'title', label: 'Title', fieldtype: 'Data' },
+      ];
+      commonCodeExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
     if (doctype === 'Voice Call Settings') {
       const vcsExtras = [
         { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
@@ -932,6 +958,24 @@ export default function ListFilterBar({
         { fieldname: 'version', label: 'Version', fieldtype: 'Data' },
       ];
       codeListExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
+    if (doctype === 'Common Code') {
+      const commonCodeExtras = [
+        { fieldname: 'additional_data', label: 'Additional Data', fieldtype: 'Data' },
+        { fieldname: 'canonical_uri', label: 'Canonical URI', fieldtype: 'Data' },
+        { fieldname: 'code_list', label: 'Code List', fieldtype: 'Link', options: 'Code List' },
+        { fieldname: 'common_code', label: 'Common Code', fieldtype: 'Data' },
+        { fieldname: 'description', label: 'Description', fieldtype: 'Data' },
+        { fieldname: 'title', label: 'Title', fieldtype: 'Data' },
+      ];
+      commonCodeExtras.forEach((fallback) => {
         if (!seen.has(fallback.fieldname)) {
           seen.add(fallback.fieldname);
           const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
@@ -1237,6 +1281,19 @@ export default function ListFilterBar({
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'canonical_uri', label: translateErpLabel('Canonical URI', i18n.language), translated: true },
         { fieldname: 'version', label: translateErpLabel('Version', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Common Code') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'title', label: translateErpLabel('Title', i18n.language), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'code_list', label: translateErpLabel('Code List', i18n.language), translated: true },
+        { fieldname: 'common_code', label: translateErpLabel('Common Code', i18n.language), translated: true },
+        { fieldname: 'description', label: translateErpLabel('Description', i18n.language), translated: true },
       ];
     }
 

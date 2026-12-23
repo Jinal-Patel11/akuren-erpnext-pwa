@@ -28,6 +28,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Telephony Call Type',
   'Communication Medium',
   'Code List',
+  'Common Code',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -142,6 +143,11 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
     { fieldname: 'from_time', label: 'From Time', fieldtype: 'Time', reqd: 1 },
     { fieldname: 'to_time', label: 'To Time', fieldtype: 'Time', reqd: 1 },
     { fieldname: 'employee_group', label: 'Employee Group', fieldtype: 'Link', options: 'Employee Group', reqd: 1 },
+  ],
+  applies_to: [
+    { fieldname: 'link_doctype', label: 'Link Document Type', fieldtype: 'Link', options: 'DocType', reqd: 1 },
+    { fieldname: 'link_name', label: 'Link Name', fieldtype: 'Dynamic Link', options: 'link_doctype', reqd: 1 },
+    { fieldname: 'link_title', label: 'Link Title', fieldtype: 'Data', read_only: 1 },
   ],
 };
 
@@ -2731,6 +2737,39 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
             label: '',
             full: [
               { fieldname: 'description', label: 'Description', fieldtype: 'Small Text' },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Common Code') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              { fieldname: 'code_list', label: 'Code List', fieldtype: 'Link', options: 'Code List', reqd: 1 },
+              { fieldname: 'canonical_uri', label: 'Canonical URI', fieldtype: 'Data' },
+              { fieldname: 'title', label: 'Title', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'common_code', label: 'Common Code', fieldtype: 'Data', reqd: 1 },
+              { fieldname: 'description', label: 'Description', fieldtype: 'Small Text' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Applies To',
+            full: [
+              {
+                fieldname: 'applies_to',
+                label: 'Applies To',
+                fieldtype: 'Table',
+                options: 'Dynamic Link',
+                isGridTable: true,
+              },
             ],
           }, metaFields),
         ],

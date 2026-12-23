@@ -1264,5 +1264,9 @@
     "emptySubtitle": "A published list of codes, like units or tax categories, used in e-invoicing.",
     "importGenericodeBtn": "Import Genericode File",
     "defaultCommonCodeHelp": "This value shall be used when no matching Common Code for a record is found."
+  },
+  "commonCodeModule": {
+    "emptyTitle": "No Common Code created",
+    "emptySubtitle": "A code from a code list and what it maps to."
   }
 }

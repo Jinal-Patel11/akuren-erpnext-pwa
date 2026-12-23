@@ -1858,7 +1858,12 @@ const ERP_TERM_TRANSLATIONS = {
   'Default Common Code': { gu: 'ડિફોલ્ટ સામાન્ય કોડ', hi: 'डिफ़ॉल्ट सामान्य कोड' },
   'Version': { gu: 'સંસ્કરણ', hi: 'संस्करण' },
   'Publisher': { gu: 'પ્રકાશક', hi: 'प्रकाशक' },
-  'Publisher ID': { gu: 'પ્રકાશક ID', hi: 'प्रकाशक ID' }
+  'Publisher ID': { gu: 'પ્રકાશક ID', hi: 'प्रकाशक ID' },
+  'New Common Code': { gu: 'નવો સામાન્ય કોડ', hi: 'नया सामान्य कोड' },
+  'Additional Data': { gu: 'વધારાનો ડેટા', hi: 'अतिरिक्त डेटा' },
+  'Applies To': { gu: 'લાગુ પડે છે', hi: 'लागू होता है' },
+  'Link Document Type': { gu: 'લિંક દસ્તાવેજ પ્રકાર', hi: 'लिंक दस्तावेज़ प्रकार' },
+  'Link Title': { gu: 'લિંક શીર્ષક', hi: 'लिंक शीर्षक' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

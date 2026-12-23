@@ -4,6 +4,7 @@ import {
   BadgePercent,
   CalendarOff,
   ChevronDown,
+  Code,
   Download,
   ExternalLink,
   FileText,
@@ -281,7 +282,7 @@ export default function DocListPage() {
   const defaultSortField =
     doctype === 'Item'
       ? 'item_name'
-      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule', 'Letter Head', 'Print Format', 'Email Account', 'Email Template', 'Email Digest', 'Data Import', 'Bulk Transaction Log', 'Transaction Deletion Record', 'Incoming Call Settings', 'Voice Call Settings', 'Call Log', 'Telephony Call Type', 'Communication Medium', 'Code List'].includes(doctype)
+      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule', 'Letter Head', 'Print Format', 'Email Account', 'Email Template', 'Email Digest', 'Data Import', 'Bulk Transaction Log', 'Transaction Deletion Record', 'Incoming Call Settings', 'Voice Call Settings', 'Call Log', 'Telephony Call Type', 'Communication Medium', 'Code List', 'Common Code'].includes(doctype)
       ? 'creation'
       : meta?.sort_field && meta.sort_field !== 'idx'
       ? meta.sort_field
@@ -291,7 +292,7 @@ export default function DocListPage() {
   const defaultSortOrder =
     doctype === 'Item'
       ? 'asc'
-      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule', 'Letter Head', 'Print Format', 'Email Account', 'Email Template', 'Email Digest', 'Data Import', 'Bulk Transaction Log', 'Transaction Deletion Record', 'Incoming Call Settings', 'Voice Call Settings', 'Call Log', 'Telephony Call Type', 'Communication Medium', 'Code List'].includes(doctype)
+      : ['Customer', 'Price List', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Territory', 'Sales Person', 'Customer Group', 'Company', 'User', 'Branch', 'Department', 'Designation', 'Holiday List', 'Role', 'User Permission', 'Authorization Rule', 'Letter Head', 'Print Format', 'Email Account', 'Email Template', 'Email Digest', 'Data Import', 'Bulk Transaction Log', 'Transaction Deletion Record', 'Incoming Call Settings', 'Voice Call Settings', 'Call Log', 'Telephony Call Type', 'Communication Medium', 'Code List', 'Common Code'].includes(doctype)
       ? 'desc'
       : meta?.sort_field && meta.sort_field !== 'idx'
       ? (meta.sort_order || 'desc').toLowerCase()
@@ -559,6 +560,7 @@ export default function DocListPage() {
   const isTelephonyCallTypeDocType = doctype === 'Telephony Call Type';
   const isCommunicationMediumDocType = doctype === 'Communication Medium';
   const isCodeListDocType = doctype === 'Code List';
+  const isCommonCodeDocType = doctype === 'Common Code';
   const hasInlineMetaHeader =
     isCustomerDocType ||
     isItemDocType ||
@@ -587,7 +589,8 @@ export default function DocListPage() {
     isCallLogDocType ||
     isTelephonyCallTypeDocType ||
     isCommunicationMediumDocType ||
-    isCodeListDocType;
+    isCodeListDocType ||
+    isCommonCodeDocType;
 
   const handleToggleLike = async (e, row) => {
     e.stopPropagation();
@@ -750,7 +753,7 @@ export default function DocListPage() {
                 </div>
               ) : (
                 <>
-                  {isCodeListDocType && (
+                  {(isCodeListDocType || isCommonCodeDocType) && (
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -952,7 +955,7 @@ export default function DocListPage() {
         ) : loading && docs.length === 0 ? (
           <AkurenLoader size="md" label={t('common.loading')} />
         ) : docs.length === 0 ? (
-          ['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Branch', 'Holiday List', 'User Permission', 'Authorization Rule', 'Email Digest', 'Bulk Transaction Log', 'Transaction Deletion Record', 'Incoming Call Settings', 'Voice Call Settings', 'Call Log', 'Telephony Call Type', 'Communication Medium', 'Code List'].includes(doctype) ? (
+          ['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice', 'Pricing Rule', 'POS Profile', 'POS Invoice', 'Branch', 'Holiday List', 'User Permission', 'Authorization Rule', 'Email Digest', 'Bulk Transaction Log', 'Transaction Deletion Record', 'Incoming Call Settings', 'Voice Call Settings', 'Call Log', 'Telephony Call Type', 'Communication Medium', 'Code List', 'Common Code'].includes(doctype) ? (
             <div className="erp-card dlv-empty-state">
               <div className="dlv-empty-icon">
                 {doctype === 'Delivery Note' ? (
@@ -983,6 +986,8 @@ export default function DocListPage() {
                   <Tag size={24} />
                 ) : doctype === 'Code List' ? (
                   <ListIcon size={24} />
+                ) : doctype === 'Common Code' ? (
+                  <Code size={24} />
                 ) : (
                   <FileText size={24} />
                 )}
@@ -1026,6 +1031,8 @@ export default function DocListPage() {
                   ? t('communicationMediumModule.emptyTitle')
                   : doctype === 'Code List'
                   ? t('codeListModule.emptyTitle')
+                  : doctype === 'Common Code'
+                  ? t('commonCodeModule.emptyTitle')
                   : t('quotation.emptyTitle')}
               </div>
               <div className="dlv-empty-sub">
@@ -1067,6 +1074,8 @@ export default function DocListPage() {
                   ? t('communicationMediumModule.emptySubtitle')
                   : doctype === 'Code List'
                   ? t('codeListModule.emptySubtitle')
+                  : doctype === 'Common Code'
+                  ? t('commonCodeModule.emptySubtitle')
                   : t('quotation.emptySubtitle')}
               </div>
               {!['Bulk Transaction Log', 'Transaction Deletion Record', 'Call Log'].includes(doctype) && (
@@ -1083,7 +1092,7 @@ export default function DocListPage() {
                       : t('quotation.createBtn')}
                   </button>
                 )}
-                {!['POS Profile', 'Email Digest', 'Incoming Call Settings', 'Voice Call Settings', 'Telephony Call Type', 'Communication Medium', 'Code List'].includes(doctype) && (
+                {!['POS Profile', 'Email Digest', 'Incoming Call Settings', 'Voice Call Settings', 'Telephony Call Type', 'Communication Medium', 'Code List', 'Common Code'].includes(doctype) && (
                   <button
                     type="button"
                     className="btn btn-secondary btn-sm"
@@ -1092,7 +1101,7 @@ export default function DocListPage() {
                     <Download size={14} /> {t('listTools.importAction')}
                   </button>
                 )}
-                {!['POS Invoice', 'Incoming Call Settings', 'Voice Call Settings', 'Telephony Call Type', 'Communication Medium', 'Code List'].includes(doctype) && (
+                {!['POS Invoice', 'Incoming Call Settings', 'Voice Call Settings', 'Telephony Call Type', 'Communication Medium', 'Code List', 'Common Code'].includes(doctype) && (
                   <a
                     href={
                       doctype === 'Sales Order'
@@ -1235,6 +1244,8 @@ export default function DocListPage() {
                 ? ['name', 'communication_medium_type', 'disabled']
                 : isCodeListDocType
                 ? ['name', 'title', 'canonical_uri', 'version']
+                : isCommonCodeDocType
+                ? ['name', 'title', 'code_list', 'common_code', 'description']
                 : fields.filter((f) => !['_comments', '_liked_by'].includes(f))
             }
             onOpenDoc={(docId) =>
@@ -4627,6 +4638,117 @@ export default function DocListPage() {
                       <td className="dlv-muted-cell">{row.title || ''}</td>
                       <td className="dlv-muted-cell">{row.canonical_uri || ''}</td>
                       <td className="dlv-muted-cell">{row.version || ''}</td>
+                      <td className="dlv-meta-cell" onClick={(e) => e.stopPropagation()}>
+                        <div className="dlv-meta-row-inner">
+                          {ageText && <span className="dlv-age-text">{ageText}</span>}
+                          {!listSettings?.disable_comment_count && (
+                            <span className="dlv-comment-count">
+                              <MessageSquare size={12} />
+                              <span>{commentsArr.length}</span>
+                            </span>
+                          )}
+                          <span className="dlv-dot-sep">·</span>
+                          <button
+                            type="button"
+                            className={`dlv-heart-btn ${isLiked ? 'liked' : ''}`}
+                            onClick={(e) => handleToggleLike(e, row)}
+                            aria-label="Like"
+                          >
+                            <Heart size={14} fill={isLiked ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        ) : isCommonCodeDocType ? (
+          <div
+            className="erp-card frappe-table-scroll"
+            style={{ padding: 0, opacity: loading ? 0.65 : 1, transition: 'opacity 0.15s ease' }}
+          >
+            <table className="frappe-list-table dlv-customer-table">
+              <thead>
+                {prefs.lists.allowBulkActions && selectedNames.length > 0 ? (
+                  <tr className="dlv-selection-thead-row">
+                    <th colSpan={99}>
+                      <ListSelectionBar
+                        count={selectedNames.length}
+                        onClear={() => setSelectedNames([])}
+                      />
+                    </th>
+                  </tr>
+                ) : (
+                  <tr>
+                    {prefs.lists.allowBulkActions && (
+                      <th style={{ width: 38 }}>
+                        <input
+                          type="checkbox"
+                          checked={docs.length > 0 && selectedNames.length === docs.length}
+                          onChange={(e) =>
+                            setSelectedNames(e.target.checked ? docs.map((d) => d.name) : [])
+                          }
+                        />
+                      </th>
+                    )}
+                    <th>{translateErpLabel('ID', i18n.language)}</th>
+                    <th>{translateErpLabel('Title', i18n.language)}</th>
+                    <th>{translateErpLabel('Code List', i18n.language)}</th>
+                    <th>{translateErpLabel('Common Code', i18n.language)}</th>
+                    <th className="dlv-meta-col-head">
+                      <div className="dlv-meta-header-inner">
+                        {!listSettings?.disable_count && (
+                          <span>
+                            {docs.length} {t('listTools.ofCount')} {totalCount ?? docs.length}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          className={`dlv-heart-btn ${likedOnly ? 'liked' : ''}`}
+                          onClick={() => setLikedOnly((v) => !v)}
+                          title={t('listTools.likedItemsFilter')}
+                        >
+                          <Heart size={14} fill={likedOnly ? 'currentColor' : 'none'} />
+                        </button>
+                      </div>
+                    </th>
+                  </tr>
+                )}
+              </thead>
+              <tbody>
+                {docs.map((row) => {
+                  const likedBy = parseJsonArray(row._liked_by);
+                  const commentsArr = parseJsonArray(row._comments);
+                  const isLiked = Boolean(currentUserEmail && likedBy.includes(currentUserEmail));
+                  const ageText = formatRelativeAge(row.creation || row.modified);
+
+                  return (
+                    <tr
+                      key={row.name}
+                      onClick={() =>
+                        navigate(
+                          `/doctype/${encodeURIComponent(doctype)}/${encodeURIComponent(row.name)}`
+                        )
+                      }
+                      style={{ cursor: 'pointer' }}
+                    >
+                      {prefs.lists.allowBulkActions && (
+                        <td onClick={(e) => e.stopPropagation()}>
+                          <input
+                            type="checkbox"
+                            checked={selectedNames.includes(row.name)}
+                            onChange={() => toggleSelect(row.name)}
+                          />
+                        </td>
+                      )}
+                      <td className="dlv-cust-name-cell">
+                        <strong className="dlv-ellipsis">{row.name}</strong>
+                      </td>
+                      <td className="dlv-muted-cell">{row.title || ''}</td>
+                      <td className="dlv-muted-cell">{row.code_list || ''}</td>
+                      <td className="dlv-muted-cell">{row.common_code || ''}</td>
                       <td className="dlv-meta-cell" onClick={(e) => e.stopPropagation()}>
                         <div className="dlv-meta-row-inner">
                           {ageText && <span className="dlv-age-text">{ageText}</span>}
