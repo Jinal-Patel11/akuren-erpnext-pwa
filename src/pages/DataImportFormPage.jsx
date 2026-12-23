@@ -78,6 +78,48 @@ function extractLogMessage(log) {
   return '';
 }
 
+function renderFormattedWarning(w) {
+  let raw = '';
+  if (typeof w === 'string') {
+    raw = w;
+    if (raw.startsWith('"') && raw.endsWith('"')) {
+      try {
+        raw = JSON.parse(raw);
+      } catch {
+        raw = raw.slice(1, -1);
+      }
+    }
+  } else if (w && typeof w === 'object') {
+    raw = w.message || w.col || JSON.stringify(w);
+  }
+  const normalized = String(raw || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"');
+
+  return normalized
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line, lIdx) => {
+      const parts = line.split(/(<strong>[\s\S]*?<\/strong>)/gi);
+      return (
+        <div key={lIdx} style={lIdx > 0 ? { marginTop: 4 } : undefined}>
+          {parts.map((part, pIdx) => {
+            const m = part.match(/^<strong>([\s\S]*?)<\/strong>$/i);
+            if (m) {
+              return <strong key={pIdx}>{m[1].replace(/<[^>]+>/g, '')}</strong>;
+            }
+            return <span key={pIdx}>{part.replace(/<[^>]+>/g, '')}</span>;
+          })}
+        </div>
+      );
+    });
+}
+
 export default function DataImportFormPage() {
   const { name: rawName } = useParams();
   const isNew = !rawName || rawName === 'new';
@@ -520,7 +562,7 @@ export default function DataImportFormPage() {
                         onClick={() => idx <= maxUnlockedStep && setStepIndex(idx)}
                       >
                         <span className={`di-step-dot ${state}`}>
-                          {idx < stepIndex ? (
+                          {state === 'done' ? (
                             <Check size={10} strokeWidth={3} />
                           ) : idx === stepIndex && idx === 3 ? (
                             <span className="di-step-core" />
@@ -819,10 +861,10 @@ export default function DataImportFormPage() {
                       <div className="diw-warnings-list">
                         {warnings.map((w, idx) => (
                           <div key={idx} className="diw-warning-item">
-                            <AlertTriangle size={15} style={{ color: '#d97706', flexShrink: 0 }} />
+                            <AlertTriangle size={15} style={{ color: '#d97706', flexShrink: 0, marginTop: 2 }} />
                             <div>
-                              {w.row ? <strong>Row {w.row}: </strong> : null}
-                              <span>{w.message || w.col || JSON.stringify(w)}</span>
+                              {w?.row ? <strong>Row {w.row}: </strong> : null}
+                              {renderFormattedWarning(w)}
                             </div>
                           </div>
                         ))}
@@ -1023,6 +1065,31 @@ export default function DataImportFormPage() {
                         <span>{t('listTools.stepFixIssues')}</span>
                         <ArrowRight size={14} />
                       </button>
+                      {statusText !== 'Success' && (
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={handleStartImport}
+                          disabled={busy}
+                        >
+                          <span>{busy ? t('common.loading') : t('listTools.startImport')}</span>
+                          <ArrowRight size={14} />
+                        </button>
+                      )}
+                    </>
+                  )}
+                  {stepIndex === 2 && (
+                    statusText === 'Success' ? (
+                      <button
+                        type="button"
+                        className="btn btn-secondary btn-sm"
+                        onClick={() => setStepIndex(3)}
+                        disabled={busy}
+                      >
+                        <span>{t('dataImportModule.importLogTitle')}</span>
+                        <ArrowRight size={14} />
+                      </button>
+                    ) : (
                       <button
                         type="button"
                         className="btn btn-primary btn-sm"
@@ -1032,18 +1099,7 @@ export default function DataImportFormPage() {
                         <span>{busy ? t('common.loading') : t('listTools.startImport')}</span>
                         <ArrowRight size={14} />
                       </button>
-                    </>
-                  )}
-                  {stepIndex === 2 && (
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={handleStartImport}
-                      disabled={busy}
-                    >
-                      <span>{busy ? t('common.loading') : t('listTools.startImport')}</span>
-                      <ArrowRight size={14} />
-                    </button>
+                    )
                   )}
                 </div>
               </div>
