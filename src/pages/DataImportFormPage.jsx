@@ -115,6 +115,7 @@ export default function DataImportFormPage() {
   const [previewData, setPreviewData] = useState(null);
   const [importLogs, setImportLogs] = useState([]);
   const [logFilter, setLogFilter] = useState('all'); // 'all' | 'success' | 'failed'
+  const [missingFieldsModal, setMissingFieldsModal] = useState([]);
 
   useEffect(() => {
     const onOutside = (e) => {
@@ -217,8 +218,15 @@ export default function DataImportFormPage() {
   }, [loadExistingImport]);
 
   const handleNextFromConfig = async () => {
+    const missing = [];
     if (!referenceDoctype) {
-      setError(`${translateErpLabel('Document Type', i18n.language)} ${t('listTools.isRequired')}`);
+      missing.push(translateErpLabel('Document Type', i18n.language));
+    }
+    if (!importType) {
+      missing.push(translateErpLabel('Import Type', i18n.language));
+    }
+    if (missing.length > 0) {
+      setMissingFieldsModal(missing);
       return;
     }
     if (uploadTab === 'file' && !selectedUploadMeta) {
@@ -435,44 +443,48 @@ export default function DataImportFormPage() {
         ) : (
           <>
             {/* Top Form Toolbar */}
-            <div className="erp-card erp-card-amber" style={{ padding: '12px 14px' }}>
-              <div className="row-between" style={{ gap: 10, flexWrap: 'wrap' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                  <strong style={{ fontSize: 16 }}>
+            <div className="di-form-topbar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span className="di-form-breadcrumb">
+                  <Link to={`/doctype/${encodeURIComponent('Data Import')}`} className="di-form-breadcrumb-parent">
+                    {translateErpLabel('Data Import', i18n.language)}
+                  </Link>
+                  <span style={{ color: 'var(--text-muted)' }}>/</span>
+                  <strong>
                     {isNew
                       ? translateErpLabel('New Data Import', i18n.language)
                       : docName}
                   </strong>
-                  {isNew ? (
-                    <span className="badge badge-warning">{t('desk.notSaved')}</span>
-                  ) : (
-                    <span className={`dlv-di-pill ${getStatusPillClass(statusText)}`}>
-                      {translateErpLabel(statusText, i18n.language)}
-                    </span>
-                  )}
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {canCreate && !isNew && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => navigate(`/doctype/${encodeURIComponent('Data Import')}/new`)}
-                    >
-                      + {translateErpLabel('New Data Import', i18n.language)}
-                    </button>
-                  )}
-                  {canDelete && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      style={{ color: 'var(--status-danger-text)' }}
-                      onClick={handleDeleteImport}
-                      disabled={busy}
-                    >
-                      <Trash2 size={14} /> {t('common.delete')}
-                    </button>
-                  )}
-                </div>
+                </span>
+                {isNew ? (
+                  <span className="badge badge-warning">{t('desk.notSaved')}</span>
+                ) : (
+                  <span className={`dlv-di-pill ${getStatusPillClass(statusText)}`}>
+                    {translateErpLabel(statusText, i18n.language)}
+                  </span>
+                )}
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {canCreate && !isNew && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => navigate(`/doctype/${encodeURIComponent('Data Import')}/new`)}
+                  >
+                    + {translateErpLabel('New Data Import', i18n.language)}
+                  </button>
+                )}
+                {canDelete && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    style={{ color: 'var(--status-danger-text)' }}
+                    onClick={handleDeleteImport}
+                    disabled={busy}
+                  >
+                    <Trash2 size={14} /> {t('common.delete')}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -519,7 +531,7 @@ export default function DataImportFormPage() {
             </div>
 
             {/* Step Card */}
-            <div className="erp-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div className="erp-card" style={{ padding: 0, overflow: 'visible' }}>
               <div className="di-page-body">
                 {stepIndex === 0 && (
                   <>
@@ -536,12 +548,12 @@ export default function DataImportFormPage() {
                             readOnly
                           />
                         ) : (
-                          <div ref={doctypeWrapRef} style={{ position: 'relative', display: 'flex', gap: 6 }}>
+                          <div ref={doctypeWrapRef} style={{ position: 'relative' }}>
                             <input
                               type="text"
                               className="diw-input"
                               value={doctypeQuery}
-                              placeholder={translateErpLabel('Document Type', i18n.language)}
+                              placeholder=""
                               onFocus={() => {
                                 setDoctypeDropdownOpen(true);
                                 loadDoctypeSuggestions(doctypeQuery);
@@ -554,22 +566,13 @@ export default function DataImportFormPage() {
                                 loadDoctypeSuggestions(val);
                               }}
                             />
-                            <button
-                              type="button"
-                              className="btn btn-secondary btn-sm"
-                              style={{ height: 32, flexShrink: 0 }}
-                              onClick={() => setDoctypePickerOpen(true)}
-                              title={t('listFilter.advancedSearch')}
-                            >
-                              <Search size={14} />
-                            </button>
-                            {doctypeDropdownOpen && doctypeOptions.length > 0 && (
-                              <div className="link-autocomplete-menu">
+                            {doctypeDropdownOpen && (
+                              <div className="flb-menu flb-menu-link" style={{ width: '100%' }}>
                                 {doctypeOptions.map((opt) => (
                                   <button
                                     key={opt.value}
                                     type="button"
-                                    className="link-autocomplete-item"
+                                    className={`flb-menu-item ${referenceDoctype === opt.value ? 'active' : ''}`}
                                     onClick={() => {
                                       setReferenceDoctype(opt.value);
                                       setDoctypeQuery(opt.value);
@@ -577,10 +580,24 @@ export default function DataImportFormPage() {
                                       setError('');
                                     }}
                                   >
-                                    <strong>{opt.value}</strong>
-                                    {opt.description && <span>{opt.description}</span>}
+                                    <span className="flb-link-title">{opt.value}</span>
+                                    {opt.description && (
+                                      <span className="flb-link-desc">{opt.description}</span>
+                                    )}
                                   </button>
                                 ))}
+                                <div className="flb-menu-divider" />
+                                <button
+                                  type="button"
+                                  className="flb-menu-action"
+                                  onClick={() => {
+                                    setDoctypeDropdownOpen(false);
+                                    setDoctypePickerOpen(true);
+                                  }}
+                                >
+                                  <Search size={14} />
+                                  <span>{t('listFilter.advancedSearch')}</span>
+                                </button>
                               </div>
                             )}
                           </div>
@@ -981,7 +998,7 @@ export default function DataImportFormPage() {
                       type="button"
                       className="btn btn-secondary btn-sm"
                       onClick={handleNextFromConfig}
-                      disabled={busy || !referenceDoctype}
+                      disabled={busy}
                     >
                       <span>{busy ? t('common.loading') : t('listTools.next')}</span>
                       <ArrowRight size={14} />
@@ -1065,6 +1082,37 @@ export default function DataImportFormPage() {
           importType={importType}
           onClose={() => setExportModalOpen(false)}
         />
+      )}
+
+      {missingFieldsModal.length > 0 && (
+        <div className="modal-backdrop" onClick={() => setMissingFieldsModal([])}>
+          <div className="qe-modal di-missing-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="qe-header">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span className="di-missing-dot" />
+                <h3>{t('dataImportModule.missingFieldsTitle')}</h3>
+              </div>
+              <button
+                type="button"
+                className="qe-close-btn"
+                onClick={() => setMissingFieldsModal([])}
+                aria-label={t('common.close')}
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <div className="di-missing-body">
+              <p>{t('dataImportModule.missingFieldsPrompt')}</p>
+              <ul>
+                {missingFieldsModal.map((label) => (
+                  <li key={label}>
+                    <strong>{label}</strong> {t('listTools.isRequired')}.
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </div>
       )}
     </AppShell>
   );

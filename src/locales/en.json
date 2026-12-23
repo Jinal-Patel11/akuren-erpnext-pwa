@@ -1204,6 +1204,8 @@
     "messageCol": "Message",
     "youLabel": "You",
     "noLogsYet": "No import logs recorded yet.",
-    "deleteConfirm": "Delete Data Import \"{{name}}\"?"
+    "deleteConfirm": "Delete Data Import \"{{name}}\"?",
+    "missingFieldsTitle": "Missing Fields",
+    "missingFieldsPrompt": "Please fill the following mandatory fields before saving:"
   }
 }

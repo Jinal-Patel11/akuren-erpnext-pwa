@@ -1204,6 +1204,8 @@
     "messageCol": "સંદેશ",
     "youLabel": "તમે",
     "noLogsYet": "હજી સુધી કોઈ ઇમ્પોર્ટ લોગ નથી.",
-    "deleteConfirm": "ડેટા ઇમ્પોર્ટ \"{{name}}\" કાઢી નાખવું છે?"
+    "deleteConfirm": "ડેટા ઇમ્પોર્ટ \"{{name}}\" કાઢી નાખવું છે?",
+    "missingFieldsTitle": "ખૂટતી ફીલ્ડ્સ",
+    "missingFieldsPrompt": "સેવ કરતા પહેલા કૃપા કરીને નીચેની ફરજિયાત ફીલ્ડ્સ ભરો:"
   }
 }

@@ -1204,6 +1204,8 @@
     "messageCol": "संदेश",
     "youLabel": "आप",
     "noLogsYet": "अभी तक कोई इम्पोर्ट लॉग दर्ज नहीं है।",
-    "deleteConfirm": "डेटा इम्पोर्ट \"{{name}}\" हटाएँ?"
+    "deleteConfirm": "डेटा इम्पोर्ट \"{{name}}\" हटाएँ?",
+    "missingFieldsTitle": "छूटी हुई फ़ील्ड्स",
+    "missingFieldsPrompt": "सहेजने से पहले कृपया निम्नलिखित अनिवार्य फ़ील्ड्स भरें:"
   }
 }
