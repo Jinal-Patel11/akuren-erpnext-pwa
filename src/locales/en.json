@@ -1229,5 +1229,9 @@
     "jobsNotEnqueuedFor": "Rename jobs for doctype {{doctype}} have not been enqueued.",
     "jobsEnqueuedSuccess": "Bulk rename jobs enqueued for {{doctype}}.",
     "attachCsvRequired": "Please attach a .csv file to rename."
+  },
+  "bulkTransactionLogModule": {
+    "emptyTitle": "No Bulk Transaction Log created",
+    "emptySubtitle": "The result of creating or submitting many documents at once."
   }
 }

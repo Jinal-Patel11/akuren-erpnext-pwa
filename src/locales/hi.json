@@ -1229,5 +1229,9 @@
     "jobsNotEnqueuedFor": "{{doctype}} के लिए रीनेम जॉब्स कतारबद्ध नहीं हुए हैं।",
     "jobsEnqueuedSuccess": "{{doctype}} के लिए बल्क रीनेम जॉब्स कतारबद्ध किए गए।",
     "attachCsvRequired": "नाम बदलने के लिए कृपया एक .csv फ़ाइल संलग्न करें।"
+  },
+  "bulkTransactionLogModule": {
+    "emptyTitle": "कोई बल्क लेनदेन लॉग नहीं बनाया गया",
+    "emptySubtitle": "एक साथ कई दस्तावेज़ बनाने या सबमिट करने का परिणाम।"
   }
 }

@@ -1229,5 +1229,9 @@
     "jobsNotEnqueuedFor": "{{doctype}} માટે રિનેમ જોબ્સ કતારબદ્ધ થઈ નથી.",
     "jobsEnqueuedSuccess": "{{doctype}} માટે બલ્ક રિનેમ જોબ્સ કતારબદ્ધ થઈ ગયાં છે.",
     "attachCsvRequired": "નામ બદલવા માટે કૃપા કરીને .csv ફાઇલ જોડો."
+  },
+  "bulkTransactionLogModule": {
+    "emptyTitle": "કોઈ બલ્ક ટ્રાન્ઝેક્શન લોગ બનાવેલ નથી",
+    "emptySubtitle": "એકસાથે ઘણા દસ્તાવેજો બનાવવા અથવા સબમિટ કરવાનું પરિણામ."
   }
 }

@@ -20,6 +20,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Email Account',
   'Email Template',
   'Email Digest',
+  'Bulk Transaction Log',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -94,6 +95,13 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
   reply_to_addresses: [
     { fieldname: 'sender_name', label: 'Name', fieldtype: 'Data' },
     { fieldname: 'email', label: 'Email', fieldtype: 'Data', reqd: 1 },
+  ],
+  log_data: [
+    { fieldname: 'transaction_name', label: 'Transaction Name', fieldtype: 'Data' },
+    { fieldname: 'transaction_type', label: 'Transaction Type', fieldtype: 'Data' },
+    { fieldname: 'transaction_status', label: 'Transaction Status', fieldtype: 'Data' },
+    { fieldname: 'retried', label: 'Retried', fieldtype: 'Int' },
+    { fieldname: 'error_description', label: 'Error Description', fieldtype: 'Text' },
   ],
 };
 
@@ -2339,6 +2347,42 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
             ],
             right: [
               { fieldname: 'add_quote', label: 'Add Quote', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Bulk Transaction Log') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'date', label: 'Date', fieldtype: 'Date', read_only: 1 },
+              { fieldname: 'log_entries', label: 'Log Entries', fieldtype: 'Int', read_only: 1 },
+            ],
+            right: [
+              { fieldname: 'succeeded', label: 'Succeeded', fieldtype: 'Int', read_only: 1 },
+              { fieldname: 'failed', label: 'Failed', fieldtype: 'Int', read_only: 1 },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              {
+                fieldname: 'log_data',
+                label: 'Bulk Transaction Log Detail',
+                fieldtype: 'Table',
+                options: 'Bulk Transaction Log Detail',
+                isGridTable: true,
+                read_only: 1,
+              },
             ],
           }, metaFields),
         ],

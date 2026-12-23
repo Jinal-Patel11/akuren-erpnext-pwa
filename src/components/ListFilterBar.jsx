@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import LinkPickerModal from './LinkPickerModal';
+import FrappeDatePicker from './FrappeDatePicker';
 import { searchLinkOptions } from '../api/doctype';
 import { canCreateDocType } from '../api/permissions';
 import { useAuth } from '../hooks/useAuth';
@@ -533,6 +534,12 @@ export default function ListFilterBar({
     if (doctype === 'Data Import') {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Bulk Transaction Log') {
+      return [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'date', label: 'Date', fieldtype: 'Date', isFrappeDatePicker: true },
+      ];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -666,6 +673,22 @@ export default function ListFilterBar({
           seen.add(fallback.fieldname);
           const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
           list.push(raw ? { ...normalizeField(raw), ...fallback, fieldtype: raw.fieldtype === 'Link' || raw.fieldtype === 'Check' ? raw.fieldtype : 'Data' } : fallback);
+        }
+      });
+      return list;
+    }
+    if (doctype === 'Bulk Transaction Log') {
+      const btlExtras = [
+        { fieldname: 'date', label: 'Date', fieldtype: 'Date' },
+        { fieldname: 'failed', label: 'Failed', fieldtype: 'Int' },
+        { fieldname: 'log_entries', label: 'Log Entries', fieldtype: 'Int' },
+        { fieldname: 'succeeded', label: 'Succeeded', fieldtype: 'Int' },
+      ];
+      btlExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
         }
       });
       return list;
@@ -881,6 +904,17 @@ export default function ListFilterBar({
         { fieldname: 'reference_doctype', label: translateErpLabel('Document Type', i18n.language), translated: true },
         { fieldname: 'import_type', label: translateErpLabel('Import Type', i18n.language), translated: true },
         { fieldname: 'import_file', label: translateErpLabel('Import File', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Bulk Transaction Log') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'date', label: translateErpLabel('Date', i18n.language), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'log_entries', label: translateErpLabel('Log Entries', i18n.language), translated: true },
       ];
     }
 
@@ -1376,6 +1410,21 @@ export default function ListFilterBar({
               </button>
             </div>
           )}
+        </div>
+      );
+    }
+
+    if (field.isFrappeDatePicker) {
+      return (
+        <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>
+          <div className={`flb-pill-group ${val ? 'has-value' : ''}`}>
+            <FrappeDatePicker
+              className="flb-pill-input"
+              placeholder={localizedLabel}
+              value={val}
+              onChange={(nextVal) => onStdChange(field.fieldname, { value: nextVal, op: '=' })}
+            />
+          </div>
         </div>
       );
     }

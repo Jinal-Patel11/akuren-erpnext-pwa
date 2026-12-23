@@ -1791,7 +1791,15 @@ const ERP_TERM_TRANSLATIONS = {
   'Rename': { gu: 'નામ બદલો (Rename)', hi: 'नाम बदलें (Rename)' },
   'Queued': { gu: 'કતારમાં (Queued)', hi: 'कतार में (Queued)' },
   'Started': { gu: 'શરૂ', hi: 'प्रारंभ' },
-  'Finished': { gu: 'પૂર્ણ', hi: 'पूर्ण' }
+  'Finished': { gu: 'પૂર્ણ', hi: 'पूर्ण' },
+  'Log Entries': { gu: 'લોગ એન્ટ્રીઝ', hi: 'लॉग प्रविष्टियाँ' },
+  'Succeeded': { gu: 'સફળ', hi: 'सफल' },
+  'Bulk Transaction Log Detail': { gu: 'બલ્ક ટ્રાન્ઝેક્શન લોગ વિગત', hi: 'बल्क लेनदेन लॉग विवरण' },
+  'Transaction Name': { gu: 'ટ્રાન્ઝેક્શન નામ', hi: 'लेनदेन नाम' },
+  'Transaction Type': { gu: 'ટ્રાન્ઝેક્શન પ્રકાર', hi: 'लेनदेन प्रकार' },
+  'Transaction Status': { gu: 'ટ્રાન્ઝેક્શન સ્થિતિ', hi: 'लेनदेन स्थिति' },
+  'Retried': { gu: 'ફરી પ્રયાસ કરેલ', hi: 'पुनः प्रयास किया गया' },
+  'Error Description': { gu: 'ભૂલ વર્ણન', hi: 'त्रुटि विवरण' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

@@ -4294,6 +4294,16 @@ textarea {
   color: var(--text-muted);
 }
 
+.flb-pill-group .fdp-wrap,
+.flb-pill-group .fdp-input-wrap {
+  width: 100%;
+  height: 100%;
+}
+
+.flb-pill-group .fdp-clear-btn {
+  right: 4px;
+}
+
 .flb-pill-select {
   width: 100%;
   height: 30px;
