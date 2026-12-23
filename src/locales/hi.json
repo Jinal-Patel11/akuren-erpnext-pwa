@@ -1220,5 +1220,14 @@
     "rowsWord": "पंक्तियाँ",
     "skipBtn": "छोड़ें",
     "columnWarningsTitle": "कॉलम चेतावनियाँ"
+  },
+  "renameToolModule": {
+    "selectDoctypeHelp": "नाम बदलने के लिए दस्तावेज़ का प्रकार।",
+    "fileToRenameHelp": "दो कॉलम वाली कॉमा-सेपरेटेड .csv फ़ाइल संलग्न करें — एक पुराने नाम के लिए और एक नए नाम के लिए।",
+    "noneCannotRename": "None का नाम Rename Tool से नहीं बदला जा सकता",
+    "jobsNotEnqueued": "{0} के लिए रीनेम जॉब्स कतारबद्ध नहीं हुए हैं।",
+    "jobsNotEnqueuedFor": "{{doctype}} के लिए रीनेम जॉब्स कतारबद्ध नहीं हुए हैं।",
+    "jobsEnqueuedSuccess": "{{doctype}} के लिए बल्क रीनेम जॉब्स कतारबद्ध किए गए।",
+    "attachCsvRequired": "नाम बदलने के लिए कृपया एक .csv फ़ाइल संलग्न करें।"
   }
 }

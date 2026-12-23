@@ -1784,7 +1784,14 @@ const ERP_TERM_TRANSLATIONS = {
   'Timed Out': { gu: 'સમય સમાપ્ત', hi: 'समय समाप्त' },
   'Failure': { gu: 'નિષ્ફળ (Failure)', hi: 'विफल (Failure)' },
   'Import': { gu: 'ઇમ્પોર્ટ', hi: 'इम्पोर्ट' },
-  'Retry': { gu: 'ફરી પ્રયાસ કરો', hi: 'पुनः प्रयास करें' }
+  'Retry': { gu: 'ફરી પ્રયાસ કરો', hi: 'पुनः प्रयास करें' },
+  'Select DocType': { gu: 'DocType પસંદ કરો', hi: 'DocType चुनें' },
+  'File to Rename': { gu: 'નામ બદલવાની ફાઇલ', hi: 'नाम बदलने की फ़ाइल' },
+  'Bulk Rename Jobs': { gu: 'બલ્ક રિનેમ જોબ્સ', hi: 'बल्क रीनेम जॉब्स' },
+  'Rename': { gu: 'નામ બદલો (Rename)', hi: 'नाम बदलें (Rename)' },
+  'Queued': { gu: 'કતારમાં (Queued)', hi: 'कतार में (Queued)' },
+  'Started': { gu: 'શરૂ', hi: 'प्रारंभ' },
+  'Finished': { gu: 'પૂર્ણ', hi: 'पूर्ण' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

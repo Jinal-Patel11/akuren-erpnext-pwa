@@ -14,6 +14,7 @@ import DocListPage from './pages/DocListPage';
 import DocFormPage from './pages/DocFormPage';
 import UserFormPage from './pages/UserFormPage';
 import DataImportFormPage from './pages/DataImportFormPage';
+import RenameToolPage from './pages/RenameToolPage';
 import PermissionManagerPage from './pages/PermissionManagerPage';
 import PartsPage from './pages/PartsPage';
 import NewPartPage from './pages/NewPartPage';
@@ -78,6 +79,7 @@ function AppRoutes() {
       <Route path="/doctype/:doctype" element={<ProtectedRoute><DocListPage /></ProtectedRoute>} />
       <Route path="/doctype/:doctype/:name" element={<ProtectedRoute><DocFormPage /></ProtectedRoute>} />
       <Route path="/settings/System%20Health%20Report" element={<ProtectedRoute><SystemHealthPage /></ProtectedRoute>} />
+      <Route path="/settings/Rename Tool" element={<ProtectedRoute><RenameToolPage /></ProtectedRoute>} />
       <Route path="/settings/:doctype" element={<ProtectedRoute><DocFormPage isSingleMode /></ProtectedRoute>} />
 
       {/* Mobile-First Inventory, Camera & Scanner Workflows */}

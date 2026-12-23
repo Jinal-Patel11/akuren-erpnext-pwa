@@ -1220,5 +1220,14 @@
     "rowsWord": "પંક્તિઓ",
     "skipBtn": "છોડો",
     "columnWarningsTitle": "કોલમ ચેતવણીઓ"
+  },
+  "renameToolModule": {
+    "selectDoctypeHelp": "નામ બદલવા માટે દસ્તાવેજનો પ્રકાર.",
+    "fileToRenameHelp": "બે કોલમ સાથે કોમા દ્વારા અલગ કરેલી .csv ફાઇલ જોડો — એક જૂના નામ માટે અને એક નવા નામ માટે.",
+    "noneCannotRename": "None નું નામ Rename Tool થી બદલી શકાતું નથી",
+    "jobsNotEnqueued": "{0} માટે રિનેમ જોબ્સ કતારબદ્ધ થઈ નથી.",
+    "jobsNotEnqueuedFor": "{{doctype}} માટે રિનેમ જોબ્સ કતારબદ્ધ થઈ નથી.",
+    "jobsEnqueuedSuccess": "{{doctype}} માટે બલ્ક રિનેમ જોબ્સ કતારબદ્ધ થઈ ગયાં છે.",
+    "attachCsvRequired": "નામ બદલવા માટે કૃપા કરીને .csv ફાઇલ જોડો."
   }
 }

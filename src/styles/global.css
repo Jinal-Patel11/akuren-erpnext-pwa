@@ -8866,6 +8866,65 @@ textarea {
   color: var(--text-primary);
 }
 
+.rt-card {
+  padding: 22px 20px;
+}
+
+.rt-form-col {
+  width: 100%;
+  max-width: 440px;
+  margin: 0 auto;
+}
+
+.rt-jobs-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.rt-jobs-title {
+  font-weight: 700;
+  font-size: 13.5px;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.rt-jobs-line {
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.rt-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(360px, calc(100vw - 32px));
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #33363b;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+
+.rt-toast-close {
+  border: none;
+  background: transparent;
+  color: #cbd5e1;
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  margin-left: auto;
+}
+
 .lh-scripts-help {
   margin-top: 18px;
   color: var(--text-primary);

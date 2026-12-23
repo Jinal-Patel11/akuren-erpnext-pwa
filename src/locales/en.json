@@ -1220,5 +1220,14 @@
     "rowsWord": "rows",
     "skipBtn": "Skip",
     "columnWarningsTitle": "Column warnings"
+  },
+  "renameToolModule": {
+    "selectDoctypeHelp": "Type of document to rename.",
+    "fileToRenameHelp": "Attach a comma separated .csv file with two columns, one for the old name and one for the new name.",
+    "noneCannotRename": "None cannot be renamed with the Rename Tool",
+    "jobsNotEnqueued": "Rename jobs for doctype {0} have not been enqueued.",
+    "jobsNotEnqueuedFor": "Rename jobs for doctype {{doctype}} have not been enqueued.",
+    "jobsEnqueuedSuccess": "Bulk rename jobs enqueued for {{doctype}}.",
+    "attachCsvRequired": "Please attach a .csv file to rename."
   }
 }

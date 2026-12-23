@@ -34,6 +34,7 @@ import GridImportModal, { AddMultipleRowsModal } from '../components/GridImportM
 import RichTextEditor from '../components/RichTextEditor';
 import FrappeDatePicker from '../components/FrappeDatePicker';
 import DataImportFormPage from './DataImportFormPage';
+import RenameToolPage from './RenameToolPage';
 import {
   ITEMS_CHILD_TABLE_COLUMNS,
   ITEMS_MODULE_DOCTYPES,
@@ -770,6 +771,9 @@ export default function DocFormPage(props) {
   const decoded = decodeURIComponent(rawDoctype || '');
   if (!props?.isSingleMode && decoded === 'Data Import') {
     return <DataImportFormPage />;
+  }
+  if (props?.isSingleMode && decoded === 'Rename Tool') {
+    return <RenameToolPage />;
   }
   return <DocFormPageInner {...props} />;
 }
