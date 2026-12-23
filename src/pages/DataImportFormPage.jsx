@@ -17,7 +17,6 @@ import {
   RotateCw,
   Search,
   Settings,
-  Trash2,
   Upload,
   X,
 } from 'lucide-react';
@@ -27,9 +26,8 @@ import ExportDataModal from '../components/ExportDataModal';
 import FrappeFileUploaderModal from '../components/FrappeFileUploaderModal';
 import LinkPickerModal from '../components/LinkPickerModal';
 import { apiRequest } from '../api/client';
-import { deleteDoc, saveDoc, searchLinkOptions, uploadDocFile } from '../api/doctype';
+import { saveDoc, searchLinkOptions, uploadDocFile } from '../api/doctype';
 import { createAndPreviewImport, fetchDataImportLogs, startDataImport } from '../api/listTools';
-import { canCreateDocType, canDeleteDocType } from '../api/permissions';
 import { useAuth } from '../hooks/useAuth';
 import { translateErpLabel } from '../utils/erpLabels';
 
@@ -492,20 +490,6 @@ export default function DataImportFormPage() {
     }
   };
 
-  const handleDeleteImport = async () => {
-    if (isNew || !dataImportDoc?.name) return;
-    if (!window.confirm(t('dataImportModule.deleteConfirm', { name: dataImportDoc.name }))) return;
-    setBusy(true);
-    try {
-      await deleteDoc('Data Import', dataImportDoc.name);
-      navigate(`/doctype/${encodeURIComponent('Data Import')}`, { replace: true });
-    } catch (err) {
-      setError(err?.message || t('common.saveError'));
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const columns = Array.isArray(previewData?.columns) ? previewData.columns : [];
   const rows = Array.isArray(previewData?.data) ? previewData.data.slice(0, 25) : [];
   const warnings = Array.isArray(previewData?.warnings) ? previewData.warnings : [];
@@ -602,12 +586,20 @@ export default function DataImportFormPage() {
       ? t('dataImportModule.updatedLabel')
       : t('dataImportModule.insertedLabel');
 
-  const canDelete = !isNew && canDeleteDocType(perms, 'Data Import');
-  const canCreate = canCreateDocType(perms, 'Data Import');
+  const headerStatusBadge = loading ? null : isNew ? (
+    <span className="badge badge-warning" style={{ flexShrink: 0 }}>
+      {t('desk.notSaved')}
+    </span>
+  ) : (
+    <span className={`dlv-di-pill ${getStatusPillClass(statusText)}`} style={{ flexShrink: 0 }}>
+      {translateErpLabel(statusText, i18n.language)}
+    </span>
+  );
 
   return (
     <AppShell
       title={`${translateErpLabel('Data Import', i18n.language)} / ${isNew ? translateErpLabel('New Data Import', i18n.language) : docName}`}
+      titleBadge={headerStatusBadge}
       subtitle={translateErpLabel('Data Import', i18n.language)}
       showBack
       activeModule="setup"
@@ -617,52 +609,6 @@ export default function DataImportFormPage() {
           <AkurenLoader size="lg" label={t('common.loading')} />
         ) : (
           <>
-            {/* Top Form Toolbar */}
-            <div className="di-form-topbar">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <span className="di-form-breadcrumb">
-                  <Link to={`/doctype/${encodeURIComponent('Data Import')}`} className="di-form-breadcrumb-parent">
-                    {translateErpLabel('Data Import', i18n.language)}
-                  </Link>
-                  <span style={{ color: 'var(--text-muted)' }}>/</span>
-                  <strong>
-                    {isNew
-                      ? translateErpLabel('New Data Import', i18n.language)
-                      : docName}
-                  </strong>
-                </span>
-                {isNew ? (
-                  <span className="badge badge-warning">{t('desk.notSaved')}</span>
-                ) : (
-                  <span className={`dlv-di-pill ${getStatusPillClass(statusText)}`}>
-                    {translateErpLabel(statusText, i18n.language)}
-                  </span>
-                )}
-              </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {canCreate && !isNew && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    onClick={() => navigate(`/doctype/${encodeURIComponent('Data Import')}/new`)}
-                  >
-                    + {translateErpLabel('New Data Import', i18n.language)}
-                  </button>
-                )}
-                {canDelete && (
-                  <button
-                    type="button"
-                    className="btn btn-secondary btn-sm"
-                    style={{ color: 'var(--status-danger-text)' }}
-                    onClick={handleDeleteImport}
-                    disabled={busy}
-                  >
-                    <Trash2 size={14} /> {t('common.delete')}
-                  </button>
-                )}
-              </div>
-            </div>
-
             {error && (
               <div className="error-text" style={{ padding: '10px 14px', borderRadius: 8, background: '#fef2f2' }}>
                 {error}

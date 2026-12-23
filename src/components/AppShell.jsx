@@ -231,7 +231,7 @@ const ICON_MAP = {
   CheckCheck,
 };
 
-export default function AppShell({ title, subtitle, showBack = false, activeModule, headerActions = null, children }) {
+export default function AppShell({ title, titleBadge = null, subtitle, showBack = false, activeModule, headerActions = null, children }) {
   const { t, i18n } = useTranslation();
   const { user, company, permissions, signOut, refreshPermissions } = useAuth();
   const isOnline = useOnlineStatus();
@@ -929,9 +929,18 @@ export default function AppShell({ title, subtitle, showBack = false, activeModu
             )}
 
             <div className="header-title-wrap">
-              <h1 className="header-title">
-                {translateErpLabel(title || currentModuleObj.label, i18n.language)}
-              </h1>
+              {titleBadge ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                  <h1 className="header-title">
+                    {translateErpLabel(title || currentModuleObj.label, i18n.language)}
+                  </h1>
+                  {titleBadge}
+                </div>
+              ) : (
+                <h1 className="header-title">
+                  {translateErpLabel(title || currentModuleObj.label, i18n.language)}
+                </h1>
+              )}
               <div className="header-subtitle">
                 {subtitle ||
                   translateErpLabel(currentModuleObj.label, i18n.language) ||
