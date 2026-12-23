@@ -8489,6 +8489,13 @@ textarea {
   cursor: pointer;
 }
 
+.ed-col-subheading {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: 0 0 2px;
+}
+
 .lh-scripts-help {
   margin-top: 18px;
   color: var(--text-primary);

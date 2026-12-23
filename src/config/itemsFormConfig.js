@@ -19,6 +19,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Print Settings',
   'Email Account',
   'Email Template',
+  'Email Digest',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -237,6 +238,12 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       use_html: 0,
     };
   }
+  if (doctype === 'Email Digest') {
+    return {
+      enabled: 0,
+      frequency: 'Daily',
+    };
+  }
   return {};
 }
 
@@ -280,6 +287,9 @@ function buildSection(metaMap, cfg, metaFields = []) {
     isPrintStylePreview: Boolean(cfg.isPrintStylePreview),
     roleInfoKey: cfg.roleInfoKey || '',
     isDividedColumns: true,
+    leftTitle: cfg.leftTitle || '',
+    midTitle: cfg.midTitle || '',
+    rightTitle: cfg.rightTitle || '',
     leftFields,
     midFields,
     rightFields,
@@ -2235,6 +2245,101 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
           buildSection(metaMap, {
             label: '',
             isEmailTemplateHelp: true,
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Email Digest') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              {
+                fieldname: '__newname',
+                label: 'Name',
+                fieldtype: 'Data',
+                reqd: 1,
+                showOnlyWhenNew: true,
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Email Digest Settings',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'enabled', label: 'Enabled', fieldtype: 'Check' },
+              { fieldname: 'company', label: 'For Company', fieldtype: 'Link', options: 'Company', reqd: 1 },
+              {
+                fieldname: 'frequency',
+                label: 'How frequently?',
+                fieldtype: 'Select',
+                options: 'Daily\nWeekly\nMonthly',
+                reqd: 1,
+              },
+            ],
+            right: [
+              {
+                fieldname: 'recipient_list',
+                label: 'Recipients',
+                fieldtype: 'Text',
+                reqd: 1,
+                helperKey: 'emailDigestModule.recipientsHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Accounts',
+            twoColLayout: true,
+            leftTitle: 'Balance Sheet',
+            rightTitle: 'Work in Progress',
+            left: [
+              { fieldname: 'bank_balance', label: 'Bank Balance', fieldtype: 'Check' },
+              { fieldname: 'credit_card_balance', label: 'Bank Credit Balance', fieldtype: 'Check' },
+              { fieldname: 'invoiced_amount', label: 'Receivables', fieldtype: 'Check' },
+              { fieldname: 'payables', label: 'Payables', fieldtype: 'Check' },
+            ],
+            right: [
+              { fieldname: 'sales_orders_to_bill', label: 'Sales Orders to Bill', fieldtype: 'Check' },
+              { fieldname: 'purchase_orders_to_bill', label: 'Purchase Orders to Bill', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Operations',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'new_sales_orders', label: 'New Sales Orders', fieldtype: 'Check' },
+              { fieldname: 'new_purchase_orders', label: 'New Purchase Orders', fieldtype: 'Check' },
+              { fieldname: 'sales_orders_to_deliver', label: 'Sales Orders to Deliver', fieldtype: 'Check' },
+              { fieldname: 'purchase_orders_to_receive', label: 'Purchase Orders to Receive', fieldtype: 'Check' },
+              { fieldname: 'new_sales_invoice', label: 'New Sales Invoice', fieldtype: 'Check' },
+              { fieldname: 'new_purchase_invoice', label: 'New Purchase Invoice', fieldtype: 'Check' },
+            ],
+            right: [
+              { fieldname: 'new_quotations', label: 'New Quotations', fieldtype: 'Check' },
+              { fieldname: 'open_quotations', label: 'Open Quotations', fieldtype: 'Check' },
+              { fieldname: 'issue', label: 'Open Issues', fieldtype: 'Check' },
+              { fieldname: 'project', label: 'Open Projects', fieldtype: 'Check' },
+              { fieldname: 'purchase_orders_items_overdue', label: 'Purchase Orders Items Overdue', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Other',
+            twoColLayout: true,
+            leftTitle: 'Tools',
+            left: [
+              { fieldname: 'calendar_events', label: 'Upcoming Calendar Events', fieldtype: 'Check' },
+              { fieldname: 'todo_list', label: 'Open To Do', fieldtype: 'Check' },
+              { fieldname: 'notifications', label: 'Open Notifications', fieldtype: 'Check' },
+            ],
+            right: [
+              { fieldname: 'add_quote', label: 'Add Quote', fieldtype: 'Check' },
+            ],
           }, metaFields),
         ],
       },

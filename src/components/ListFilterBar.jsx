@@ -518,6 +518,18 @@ export default function ListFilterBar({
     if (doctype === 'Email Template') {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Email Digest') {
+      const edOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'company', label: 'For Company', fieldtype: 'Link', options: 'Company' },
+        { fieldname: 'frequency', label: 'How frequently?', fieldtype: 'Select', options: '\nDaily\nWeekly\nMonthly' },
+      ];
+      return edOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fromMeta, ...fallback } : fallback;
+      });
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -842,6 +854,18 @@ export default function ListFilterBar({
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'subject', label: translateErpLabel('Subject', i18n.language), translated: true },
         { fieldname: 'response', label: translateErpLabel('Response', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Email Digest') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'enabled', label: translateErpLabel('Enabled', i18n.language), translated: true },
+        { fieldname: 'company', label: translateErpLabel('For Company', i18n.language), translated: true },
+        { fieldname: 'frequency', label: translateErpLabel('How frequently?', i18n.language), translated: true },
       ];
     }
 

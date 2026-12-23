@@ -185,6 +185,11 @@ export function pickListFields(meta) {
     etPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Email Digest') {
+    const edPreferred = ['enabled', 'company', 'frequency'];
+    edPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

@@ -1174,5 +1174,10 @@
     "templatingTitle": "Templating",
     "templatingPrefix": "Templates are compiled using the Jinja Templating Language. To learn more about Jinja,",
     "templatingLink": "read this documentation."
+  },
+  "emailDigestModule": {
+    "emptyTitle": "No Email Digest created",
+    "emptySubtitle": "A regular email summing up how the business is doing.",
+    "recipientsHelp": "Financial digests are sent only to enabled System Users with read access to the company and all records behind the enabled financial sections."
   }
 }

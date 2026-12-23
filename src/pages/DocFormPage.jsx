@@ -963,7 +963,7 @@ export default function DocFormPage({ isSingleMode = false }) {
               initial[k] = v;
             }
           });
-          if (['Pricing Rule', 'POS Profile', 'Department', 'Authorization Rule', 'Email Account'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
+          if (['Pricing Rule', 'POS Profile', 'Department', 'Authorization Rule', 'Email Account', 'Email Digest'].includes(doctype) && defaultCompanyRef.current && !initial.company) {
             initial.company = defaultCompanyRef.current;
           }
         }
@@ -3798,16 +3798,31 @@ export default function DocFormPage({ isSingleMode = false }) {
                         >
                           {(section.leftFields?.length > 0 || section.rightFields?.length > 0) && (
                             <div className="items-col-stack">
+                              {section.leftTitle && (
+                                <div className="ed-col-subheading">
+                                  {translateErpLabel(section.leftTitle, i18n.language)}
+                                </div>
+                              )}
                               {(section.leftFields || []).map((f) => renderDividedField(f))}
                             </div>
                           )}
                           {section.midFields?.length > 0 && (
                             <div className="items-col-stack">
+                              {section.midTitle && (
+                                <div className="ed-col-subheading">
+                                  {translateErpLabel(section.midTitle, i18n.language)}
+                                </div>
+                              )}
                               {section.midFields.map((f) => renderDividedField(f))}
                             </div>
                           )}
                           {section.rightFields?.length > 0 && (
                             <div className="items-col-stack">
+                              {section.rightTitle && (
+                                <div className="ed-col-subheading">
+                                  {translateErpLabel(section.rightTitle, i18n.language)}
+                                </div>
+                              )}
                               {section.rightFields.map((f) => renderDividedField(f))}
                             </div>
                           )}

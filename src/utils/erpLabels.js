@@ -1750,7 +1750,31 @@ const ERP_TERM_TRANSLATIONS = {
   'Brand Logo': { gu: 'બ્રાન્ડ લોગો', hi: 'ब्रांड लोगो' },
   'New Email Template': { gu: 'નવું ઇમેઇલ ટેમ્પ્લેટ', hi: 'नया ईमेल टेम्पलेट' },
   'Use HTML': { gu: 'HTML વાપરો', hi: 'HTML उपयोग करें' },
-  'Response': { gu: 'પ્રતિસાદ (Response)', hi: 'प्रतिक्रिया (Response)' }
+  'Response': { gu: 'પ્રતિસાદ (Response)', hi: 'प्रतिक्रिया (Response)' },
+  'New Email Digest': { gu: 'નવું ઇમેઇલ ડાયજેસ્ટ', hi: 'नया ईमेल डाइजेस्ट' },
+  'For Company': { gu: 'કંપની માટે', hi: 'कंपनी के लिए' },
+  'How frequently?': { gu: 'કેટલી વાર?', hi: 'कितनी बार?' },
+  'Email Digest Settings': { gu: 'ઇમેઇલ ડાયજેસ્ટ સેટિંગ્સ', hi: 'ईमेल डाइजेस्ट सेटिंग्स' },
+  'Recipients': { gu: 'પ્રાપ્તકર્તાઓ', hi: 'प्राप्तकर्ता' },
+  'Work in Progress': { gu: 'કાર્ય પ્રગતિમાં છે', hi: 'कार्य प्रगति पर' },
+  'Bank Credit Balance': { gu: 'બેંક ક્રેડિટ બેલેન્સ', hi: 'बैंक क्रेडिट बैलेंस' },
+  'Receivables': { gu: 'લેણાં (Receivables)', hi: 'प्राप्य (Receivables)' },
+  'Payables': { gu: 'દેવાં (Payables)', hi: 'देय (Payables)' },
+  'Operations': { gu: 'કામગીરી (Operations)', hi: 'संचालन (Operations)' },
+  'New Sales Orders': { gu: 'નવા સેલ્સ ઓર્ડર્સ', hi: 'नए सेल्स ऑर्डर' },
+  'New Purchase Orders': { gu: 'નવા પરચેઝ ઓર્ડર્સ', hi: 'नए परचेज ऑर्डर' },
+  'New Quotations': { gu: 'નવા ક્વોટેશન્સ', hi: 'नए कोटेशन' },
+  'Open Quotations': { gu: 'ખુલ્લા ક્વોટેશન્સ', hi: 'खुले कोटेशन' },
+  'Open Issues': { gu: 'ખુલ્લા ઇશ્યુઝ', hi: 'खुले मुद्दे' },
+  'Open Projects': { gu: 'ખુલ્લા પ્રોજેક્ટ્સ', hi: 'खुले प्रोजेक्ट' },
+  'Purchase Orders Items Overdue': { gu: 'ઓવરડ્યુ પરચેઝ ઓર્ડર આઇટમ્સ', hi: 'ओवरड्यू परचेज ऑर्डर आइटम' },
+  'Other': { gu: 'અન્ય', hi: 'अन्य' },
+  'Upcoming Calendar Events': { gu: 'આગામી કેલેન્ડર ઇવેન્ટ્સ', hi: 'आगामी कैलेंडर इवेंट' },
+  'Open To Do': { gu: 'બાકી To Do', hi: 'बाकी To Do' },
+  'Open Notifications': { gu: 'ખુલ્લા નોટિફિકેશન્સ', hi: 'खुली सूचनाएं' },
+  'Add Quote': { gu: 'ક્વોટ ઉમેરો', hi: 'कोट जोड़ें' },
+  'Annual Income': { gu: 'વાર્ષિક આવક', hi: 'वार्षिक आय' },
+  'Annual Expenses': { gu: 'વાર્ષિક ખર્ચ', hi: 'वार्षिक खर्च' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
