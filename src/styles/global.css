@@ -8522,13 +8522,87 @@ textarea {
   color: #b91c1c;
 }
 
+.di-page-shell {
+  width: 100%;
+  max-width: 820px;
+  margin: 0 auto;
+}
+
 .di-page-stepper {
   display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 4px 16px;
+  overflow-x: auto;
+}
+
+.di-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  font-size: 13px;
+  color: #9ca3af;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.di-step.active,
+.di-step.done {
+  color: #111827;
+  font-weight: 500;
+}
+
+.di-step:disabled {
+  cursor: default;
+}
+
+.di-step-dot {
+  display: inline-flex;
+  align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 8px 12px;
-  flex-wrap: wrap;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.di-step-dot.done {
+  background: #1f2937;
+  color: #ffffff;
+}
+
+.di-step-dot.active .di-step-ring {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed #1f2937;
+}
+
+.di-step-dot.active .di-step-core {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 4px solid #1f2937;
+  background: #ffffff;
+}
+
+.di-step-dot.upcoming .di-step-ring {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed #cbd5e1;
+}
+
+.di-input-invalid {
+  border: 1px solid #f87171 !important;
+  background: #fff5f5 !important;
 }
 
 .di-form-topbar {

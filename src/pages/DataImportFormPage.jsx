@@ -116,6 +116,7 @@ export default function DataImportFormPage() {
   const [importLogs, setImportLogs] = useState([]);
   const [logFilter, setLogFilter] = useState('all'); // 'all' | 'success' | 'failed'
   const [missingFieldsModal, setMissingFieldsModal] = useState([]);
+  const [doctypeInvalid, setDoctypeInvalid] = useState(false);
 
   useEffect(() => {
     const onOutside = (e) => {
@@ -221,6 +222,7 @@ export default function DataImportFormPage() {
     const missing = [];
     if (!referenceDoctype) {
       missing.push(translateErpLabel('Document Type', i18n.language));
+      setDoctypeInvalid(true);
     }
     if (!importType) {
       missing.push(translateErpLabel('Import Type', i18n.language));
@@ -229,6 +231,7 @@ export default function DataImportFormPage() {
       setMissingFieldsModal(missing);
       return;
     }
+    setDoctypeInvalid(false);
     if (uploadTab === 'file' && !selectedUploadMeta) {
       setError(t('listTools.selectImportFile'));
       return;
@@ -494,44 +497,47 @@ export default function DataImportFormPage() {
               </div>
             )}
 
-            {/* 4-Step Progress Stepper */}
-            <div className="di-page-stepper">
-              {stepLabels.map((label, idx) => {
-                const isDone =
-                  idx < stepIndex || (idx === stepIndex && stepIndex === 3 && statusText === 'Success');
-                const state =
-                  idx === stepIndex
-                    ? 'active'
-                    : isDone
-                    ? 'done'
-                    : idx <= maxUnlockedStep
-                    ? 'done'
-                    : 'upcoming';
-                return (
-                  <React.Fragment key={label}>
-                    <button
-                      type="button"
-                      className={`diw-step ${state}`}
-                      disabled={idx > maxUnlockedStep || busy}
-                      onClick={() => idx <= maxUnlockedStep && setStepIndex(idx)}
-                    >
-                      <span className="diw-step-dot">
-                        {idx < stepIndex ? (
-                          <Check size={11} strokeWidth={3} />
-                        ) : (
-                          <span className="diw-dot-ring" />
-                        )}
-                      </span>
-                      <span>{label}</span>
-                    </button>
-                    {idx < STEPS.length - 1 && <span className="diw-step-line" />}
-                  </React.Fragment>
-                );
-              })}
-            </div>
+            <div className="di-page-shell">
+              {/* 4-Step Progress Stepper */}
+              <div className="di-page-stepper">
+                {stepLabels.map((label, idx) => {
+                  const isDone =
+                    idx < stepIndex || (idx === stepIndex && stepIndex === 3 && statusText === 'Success');
+                  const state =
+                    idx === stepIndex
+                      ? 'active'
+                      : isDone
+                      ? 'done'
+                      : idx <= maxUnlockedStep
+                      ? 'done'
+                      : 'upcoming';
+                  return (
+                    <React.Fragment key={label}>
+                      <button
+                        type="button"
+                        className={`di-step ${state}`}
+                        disabled={idx > maxUnlockedStep || busy}
+                        onClick={() => idx <= maxUnlockedStep && setStepIndex(idx)}
+                      >
+                        <span className={`di-step-dot ${state}`}>
+                          {idx < stepIndex ? (
+                            <Check size={10} strokeWidth={3} />
+                          ) : idx === stepIndex && idx === 3 ? (
+                            <span className="di-step-core" />
+                          ) : (
+                            <span className="di-step-ring" />
+                          )}
+                        </span>
+                        <span>{label}</span>
+                      </button>
+                      {idx < STEPS.length - 1 && <span className="diw-step-line" />}
+                    </React.Fragment>
+                  );
+                })}
+              </div>
 
-            {/* Step Card */}
-            <div className="erp-card" style={{ padding: 0, overflow: 'visible' }}>
+              {/* Step Card */}
+              <div className="erp-card" style={{ padding: 0, overflow: 'visible' }}>
               <div className="di-page-body">
                 {stepIndex === 0 && (
                   <>
@@ -551,7 +557,7 @@ export default function DataImportFormPage() {
                           <div ref={doctypeWrapRef} style={{ position: 'relative' }}>
                             <input
                               type="text"
-                              className="diw-input"
+                              className={`diw-input ${!referenceDoctype && doctypeInvalid ? 'di-input-invalid' : ''}`}
                               value={doctypeQuery}
                               placeholder=""
                               onFocus={() => {
@@ -562,6 +568,7 @@ export default function DataImportFormPage() {
                                 const val = e.target.value;
                                 setDoctypeQuery(val);
                                 if (!val.trim()) setReferenceDoctype('');
+                                setDoctypeInvalid(false);
                                 setDoctypeDropdownOpen(true);
                                 loadDoctypeSuggestions(val);
                               }}
@@ -576,6 +583,7 @@ export default function DataImportFormPage() {
                                     onClick={() => {
                                       setReferenceDoctype(opt.value);
                                       setDoctypeQuery(opt.value);
+                                      setDoctypeInvalid(false);
                                       setDoctypeDropdownOpen(false);
                                       setError('');
                                     }}
@@ -1040,6 +1048,7 @@ export default function DataImportFormPage() {
                 </div>
               </div>
             </div>
+            </div>
           </>
         )}
       </div>
@@ -1051,6 +1060,7 @@ export default function DataImportFormPage() {
           onSelect={(val) => {
             setReferenceDoctype(val);
             setDoctypeQuery(val);
+            setDoctypeInvalid(false);
             setDoctypePickerOpen(false);
             setError('');
           }}
