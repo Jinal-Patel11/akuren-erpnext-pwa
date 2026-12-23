@@ -25,6 +25,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Incoming Call Settings',
   'Voice Call Settings',
   'Call Log',
+  'Telephony Call Type',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -2587,6 +2588,23 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
             full: [
               { fieldname: 'summary', label: 'Summary', fieldtype: 'Small Text', read_only: 1 },
               { fieldname: 'links', label: 'Links', fieldtype: 'Table', options: 'Dynamic Link', isGridTable: true, read_only: 1 },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Telephony Call Type') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              { fieldname: 'call_type', label: 'Call Type', fieldtype: 'Data', reqd: 1 },
             ],
           }, metaFields),
         ],

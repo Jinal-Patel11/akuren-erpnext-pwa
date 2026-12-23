@@ -1841,7 +1841,9 @@ const ERP_TERM_TRANSLATIONS = {
   'Canceled': { gu: 'રદ', hi: 'रद्द' },
   'Links': { gu: 'લિંક્સ', hi: 'लिंक्स' },
   'Link DocType': { gu: 'લિંક ડોકટાઇપ', hi: 'लिंक डॉकटाइप' },
-  'Link Name': { gu: 'લિંક નામ', hi: 'लिंक नाम' }
+  'Link Name': { gu: 'લિંક નામ', hi: 'लिंक नाम' },
+  'Call Type': { gu: 'કોલ પ્રકાર', hi: 'कॉल प्रकार' },
+  'New Telephony Call Type': { gu: 'નવો ટેલિફોની કોલ પ્રકાર', hi: 'नया टेलीफोनी कॉल प्रकार' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

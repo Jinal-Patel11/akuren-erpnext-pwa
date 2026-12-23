@@ -220,6 +220,11 @@ export function pickListFields(meta) {
     clPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Telephony Call Type') {
+    const tctPreferred = ['call_type', 'amended_from'];
+    tctPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

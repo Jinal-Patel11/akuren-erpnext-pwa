@@ -1249,5 +1249,9 @@
   "callLogModule": {
     "emptyTitle": "कोई कॉल लॉग नहीं बनाया गया",
     "emptySubtitle": "किया गया या प्राप्त किया गया फ़ोन कॉल।"
+  },
+  "telephonyCallTypeModule": {
+    "emptyTitle": "कोई टेलीफोनी कॉल प्रकार नहीं बनाया गया",
+    "emptySubtitle": "कॉल का समूहीकरण, जैसे बिक्री या सहायता।"
   }
 }

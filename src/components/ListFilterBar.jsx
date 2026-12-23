@@ -555,6 +555,9 @@ export default function ListFilterBar({
         { fieldname: 'from', label: 'From', fieldtype: 'Data' },
       ];
     }
+    if (doctype === 'Telephony Call Type') {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -774,6 +777,21 @@ export default function ListFilterBar({
       });
       return list;
     }
+    if (doctype === 'Telephony Call Type') {
+      const tctExtras = [
+        { fieldname: 'amended_from', label: 'Amended From', fieldtype: 'Link', options: 'Telephony Call Type' },
+        { fieldname: 'call_type', label: 'Call Type', fieldtype: 'Data' },
+        { fieldname: 'docstatus', label: t('listFilter.documentStatus'), fieldtype: 'Select', options: '0\n1\n2', noTranslate: true },
+      ];
+      tctExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
     if (doctype === 'Voice Call Settings') {
       const vcsExtras = [
         { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
@@ -814,6 +832,21 @@ export default function ListFilterBar({
         { fieldname: 'type_of_call', label: 'Type Of Call', fieldtype: 'Link', options: 'Telephony Call Type' },
       ];
       clExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
+    if (doctype === 'Telephony Call Type') {
+      const tctExtras = [
+        { fieldname: 'amended_from', label: 'Amended From', fieldtype: 'Link', options: 'Telephony Call Type' },
+        { fieldname: 'call_type', label: 'Call Type', fieldtype: 'Data' },
+        { fieldname: 'docstatus', label: t('listFilter.documentStatus'), fieldtype: 'Select', options: '0\n1\n2', noTranslate: true },
+      ];
+      tctExtras.forEach((fallback) => {
         if (!seen.has(fallback.fieldname)) {
           seen.add(fallback.fieldname);
           const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
@@ -1087,6 +1120,16 @@ export default function ListFilterBar({
         { fieldname: 'to', label: translateErpLabel('To', i18n.language), translated: true },
         { fieldname: 'status', label: translateErpLabel('Status', i18n.language), translated: true },
         { fieldname: 'duration', label: translateErpLabel('Duration', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Telephony Call Type') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'call_type', label: translateErpLabel('Call Type', i18n.language), translated: true },
       ];
     }
 

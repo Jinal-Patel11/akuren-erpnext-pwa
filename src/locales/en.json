@@ -1249,5 +1249,9 @@
   "callLogModule": {
     "emptyTitle": "No Call Log created",
     "emptySubtitle": "A phone call made or received."
+  },
+  "telephonyCallTypeModule": {
+    "emptyTitle": "No Telephony Call Type created",
+    "emptySubtitle": "A grouping of calls, like sales or support."
   }
 }
