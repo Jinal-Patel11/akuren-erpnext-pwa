@@ -549,6 +549,12 @@ export default function ListFilterBar({
     if (doctype === 'Voice Call Settings') {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Call Log') {
+      return [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'from', label: 'From', fieldtype: 'Data' },
+      ];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -741,6 +747,33 @@ export default function ListFilterBar({
       );
       return [idField, ...restFields];
     }
+    if (doctype === 'Call Log') {
+      const clExtras = [
+        { fieldname: 'call_received_by', label: 'Call Received By', fieldtype: 'Link', options: 'User' },
+        { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer' },
+        { fieldname: 'duration', label: 'Duration', fieldtype: 'Int' },
+        { fieldname: 'employee_user_id', label: 'Employee User Id', fieldtype: 'Link', options: 'User' },
+        { fieldname: 'end_time', label: 'End Time', fieldtype: 'Datetime' },
+        { fieldname: 'from', label: 'From', fieldtype: 'Data' },
+        { fieldname: 'id', label: 'ID', fieldtype: 'Data' },
+        { fieldname: 'medium', label: 'Medium', fieldtype: 'Link', options: 'Communication Medium' },
+        { fieldname: 'recording_url', label: 'Recording URL', fieldtype: 'Data' },
+        { fieldname: 'start_time', label: 'Start Time', fieldtype: 'Datetime' },
+        { fieldname: 'status', label: 'Status', fieldtype: 'Select', options: '\nRinging\nIn Progress\nCompleted\nFailed\nBusy\nNo Answer\nQueued\nCanceled' },
+        { fieldname: 'summary', label: 'Summary', fieldtype: 'Data' },
+        { fieldname: 'to', label: 'To', fieldtype: 'Data' },
+        { fieldname: 'type', label: 'Type', fieldtype: 'Select', options: '\nIncoming\nOutgoing' },
+        { fieldname: 'type_of_call', label: 'Type Of Call', fieldtype: 'Link', options: 'Telephony Call Type' },
+      ];
+      clExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
+    }
     if (doctype === 'Voice Call Settings') {
       const vcsExtras = [
         { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
@@ -761,6 +794,33 @@ export default function ListFilterBar({
         String(a.label || a.fieldname).localeCompare(String(b.label || b.fieldname))
       );
       return [idField, ...restFields];
+    }
+    if (doctype === 'Call Log') {
+      const clExtras = [
+        { fieldname: 'call_received_by', label: 'Call Received By', fieldtype: 'Link', options: 'User' },
+        { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer' },
+        { fieldname: 'duration', label: 'Duration', fieldtype: 'Int' },
+        { fieldname: 'employee_user_id', label: 'Employee User Id', fieldtype: 'Link', options: 'User' },
+        { fieldname: 'end_time', label: 'End Time', fieldtype: 'Datetime' },
+        { fieldname: 'from', label: 'From', fieldtype: 'Data' },
+        { fieldname: 'id', label: 'ID', fieldtype: 'Data' },
+        { fieldname: 'medium', label: 'Medium', fieldtype: 'Link', options: 'Communication Medium' },
+        { fieldname: 'recording_url', label: 'Recording URL', fieldtype: 'Data' },
+        { fieldname: 'start_time', label: 'Start Time', fieldtype: 'Datetime' },
+        { fieldname: 'status', label: 'Status', fieldtype: 'Select', options: '\nRinging\nIn Progress\nCompleted\nFailed\nBusy\nNo Answer\nQueued\nCanceled' },
+        { fieldname: 'summary', label: 'Summary', fieldtype: 'Data' },
+        { fieldname: 'to', label: 'To', fieldtype: 'Data' },
+        { fieldname: 'type', label: 'Type', fieldtype: 'Select', options: '\nIncoming\nOutgoing' },
+        { fieldname: 'type_of_call', label: 'Type Of Call', fieldtype: 'Link', options: 'Telephony Call Type' },
+      ];
+      clExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      return list;
     }
     (meta?.fields || []).forEach((rawF) => {
       const f = normalizeField(rawF);
@@ -1014,6 +1074,19 @@ export default function ListFilterBar({
         { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'user', label: translateErpLabel('User', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Call Log') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'from', label: translateErpLabel('From', i18n.language), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'to', label: translateErpLabel('To', i18n.language), translated: true },
+        { fieldname: 'status', label: translateErpLabel('Status', i18n.language), translated: true },
+        { fieldname: 'duration', label: translateErpLabel('Duration', i18n.language), translated: true },
       ];
     }
 

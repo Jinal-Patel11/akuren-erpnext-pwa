@@ -1245,5 +1245,9 @@
   "voiceCallSettingsModule": {
     "emptyTitle": "No Voice Call Settings created",
     "emptySubtitle": "Your calling preferences, like when you take calls."
+  },
+  "callLogModule": {
+    "emptyTitle": "No Call Log created",
+    "emptySubtitle": "A phone call made or received."
   }
 }

@@ -24,6 +24,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Transaction Deletion Record',
   'Incoming Call Settings',
   'Voice Call Settings',
+  'Call Log',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -122,6 +123,10 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
     { fieldname: 'from_time', label: 'From Time', fieldtype: 'Time', reqd: 1 },
     { fieldname: 'to_time', label: 'To Time', fieldtype: 'Time', reqd: 1 },
     { fieldname: 'agent_group', label: 'Agent Group', fieldtype: 'Link', options: 'Employee Group', reqd: 1 },
+  ],
+  links: [
+    { fieldname: 'link_doctype', label: 'Link DocType', fieldtype: 'Link', options: 'DocType', reqd: 1 },
+    { fieldname: 'link_name', label: 'Link Name', fieldtype: 'Dynamic Link', options: 'link_doctype', reqd: 1 },
   ],
 };
 
@@ -2542,6 +2547,46 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
               { fieldname: 'greeting_message', label: 'Greeting Message', fieldtype: 'Data' },
               { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
               { fieldname: 'agent_unavailable_message', label: 'Agent Unavailable Message', fieldtype: 'Data' },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Call Log') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'id', label: 'ID', fieldtype: 'Data', read_only: 1 },
+              { fieldname: 'from', label: 'From', fieldtype: 'Data', read_only: 1 },
+              { fieldname: 'to', label: 'To', fieldtype: 'Data', read_only: 1 },
+              { fieldname: 'type', label: 'Type', fieldtype: 'Select', options: 'Incoming\nOutgoing', read_only: 1 },
+              { fieldname: 'status', label: 'Status', fieldtype: 'Select', options: 'Ringing\nIn Progress\nCompleted\nFailed\nBusy\nNo Answer\nQueued\nCanceled', read_only: 1 },
+              { fieldname: 'duration', label: 'Duration', fieldtype: 'Int', read_only: 1 },
+            ],
+            right: [
+              { fieldname: 'start_time', label: 'Start Time', fieldtype: 'Datetime', read_only: 1 },
+              { fieldname: 'end_time', label: 'End Time', fieldtype: 'Datetime', read_only: 1 },
+              { fieldname: 'call_received_by', label: 'Call Received By', fieldtype: 'Link', options: 'User', read_only: 1 },
+              { fieldname: 'employee_user_id', label: 'Employee User Id', fieldtype: 'Link', options: 'User', read_only: 1 },
+              { fieldname: 'medium', label: 'Medium', fieldtype: 'Link', options: 'Communication Medium', read_only: 1 },
+              { fieldname: 'type_of_call', label: 'Type Of Call', fieldtype: 'Link', options: 'Telephony Call Type', read_only: 1 },
+              { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer', read_only: 1 },
+              { fieldname: 'recording_url', label: 'Recording URL', fieldtype: 'Data', read_only: 1 },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              { fieldname: 'summary', label: 'Summary', fieldtype: 'Small Text', read_only: 1 },
+              { fieldname: 'links', label: 'Links', fieldtype: 'Table', options: 'Dynamic Link', isGridTable: true, read_only: 1 },
             ],
           }, metaFields),
         ],

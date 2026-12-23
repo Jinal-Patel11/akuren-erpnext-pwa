@@ -1245,5 +1245,9 @@
   "voiceCallSettingsModule": {
     "emptyTitle": "કોઈ વોઇસ કોલ સેટિંગ્સ બનાવેલ નથી",
     "emptySubtitle": "તમારી કોલિંગ પસંદગીઓ, જેમ કે તમે ક્યારે કોલ લો છો."
+  },
+  "callLogModule": {
+    "emptyTitle": "કોઈ કોલ લોગ બનાવેલ નથી",
+    "emptySubtitle": "કરેલો અથવા પ્રાપ્ત કરેલો ફોન કોલ."
   }
 }

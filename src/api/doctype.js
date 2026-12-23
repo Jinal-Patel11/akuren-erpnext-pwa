@@ -215,6 +215,11 @@ export function pickListFields(meta) {
     vcsPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Call Log') {
+    const clPreferred = ['from', 'status', 'to', 'duration', 'type', 'start_time', 'end_time'];
+    clPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

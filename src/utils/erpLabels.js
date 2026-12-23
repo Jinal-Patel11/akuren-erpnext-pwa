@@ -1824,7 +1824,24 @@ const ERP_TERM_TRANSLATIONS = {
   'Employee Group': { gu: 'કર્મચારી જૂથ', hi: 'कर्मचारी समूह' },
   'New Voice Call Settings': { gu: 'નવું વોઇસ કોલ સેટિંગ્સ', hi: 'नई वॉइस कॉल सेटिंग्स' },
   'Call Receiving Device': { gu: 'કોલ રિસીવિંગ ડિવાઇસ', hi: 'कॉल रिसीविंग डिवाइस' },
-  'Computer': { gu: 'કમ્પ્યુટર', hi: 'कंप्यूटर' }
+  'Computer': { gu: 'કમ્પ્યુટર', hi: 'कंप्यूटर' },
+  'From': { gu: 'થી (From)', hi: 'से (From)' },
+  'To': { gu: 'ને (To)', hi: 'को (To)' },
+  'Duration': { gu: 'સમયગાળો', hi: 'अवधि' },
+  'End Time': { gu: 'સમાપ્તિ સમય', hi: 'समाप्ति समय' },
+  'Call Received By': { gu: 'કોલ પ્રાપ્ત કરનાર', hi: 'कॉल प्राप्तकर्ता' },
+  'Employee User Id': { gu: 'કર્મચારી યુઝર આઈડી', hi: 'कर्मचारी उपयोगकर्ता आईडी' },
+  'Medium': { gu: 'માધ્યમ', hi: 'माध्यम' },
+  'Recording URL': { gu: 'રેકોર્ડિંગ URL', hi: 'रिकॉर्डिंग URL' },
+  'Type Of Call': { gu: 'કોલનો પ્રકાર', hi: 'कॉल का प्रकार' },
+  'Ringing': { gu: 'રિંગ વાગી રહી છે', hi: 'घंटी बज रही है' },
+  'In Progress': { gu: 'પ્રગતિમાં', hi: 'प्रगति पर' },
+  'Busy': { gu: 'વ્યસ્ત', hi: 'व्यस्त' },
+  'No Answer': { gu: 'કોઈ જવાબ નથી', hi: 'कोई उत्तर नहीं' },
+  'Canceled': { gu: 'રદ', hi: 'रद्द' },
+  'Links': { gu: 'લિંક્સ', hi: 'लिंक्स' },
+  'Link DocType': { gu: 'લિંક ડોકટાઇપ', hi: 'लिंक डॉकटाइप' },
+  'Link Name': { gu: 'લિંક નામ', hi: 'लिंक नाम' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
