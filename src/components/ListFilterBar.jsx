@@ -543,6 +543,9 @@ export default function ListFilterBar({
     if (doctype === 'Transaction Deletion Record') {
       return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
     }
+    if (doctype === 'Incoming Call Settings') {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -714,6 +717,26 @@ export default function ListFilterBar({
         }
       });
       return list;
+    }
+    if (doctype === 'Incoming Call Settings') {
+      const icsExtras = [
+        { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
+        { fieldname: 'agent_unavailable_message', label: 'Agent Unavailable Message', fieldtype: 'Data' },
+        { fieldname: 'call_routing', label: 'Call Routing', fieldtype: 'Select', options: '\nSequential\nSimultaneous' },
+        { fieldname: 'greeting_message', label: 'Greeting Message', fieldtype: 'Data' },
+      ];
+      icsExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback } : fallback);
+        }
+      });
+      const [idField, ...restFields] = list;
+      restFields.sort((a, b) =>
+        String(a.label || a.fieldname).localeCompare(String(b.label || b.fieldname))
+      );
+      return [idField, ...restFields];
     }
     (meta?.fields || []).forEach((rawF) => {
       const f = normalizeField(rawF);
@@ -947,6 +970,16 @@ export default function ListFilterBar({
         { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'company', label: translateErpLabel('Company', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Incoming Call Settings') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'call_routing', label: translateErpLabel('Call Routing', i18n.language), translated: true },
       ];
     }
 

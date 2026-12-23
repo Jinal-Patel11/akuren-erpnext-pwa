@@ -1807,7 +1807,21 @@ const ERP_TERM_TRANSLATIONS = {
   'Transactions to be Deleted': { gu: 'કાઢી નાખવાના ટ્રાન્ઝેક્શન્સ', hi: 'हटाए जाने वाले लेनदेन' },
   'No of Docs': { gu: 'દસ્તાવેજોની સંખ્યા', hi: 'दस्तावेज़ों की संख्या' },
   'Running': { gu: 'ચાલુ', hi: 'चल रहा है' },
-  'Completed': { gu: 'પૂર્ણ', hi: 'पूर्ण' }
+  'Completed': { gu: 'પૂર્ણ', hi: 'पूर्ण' },
+  'New Incoming Call Settings': { gu: 'નવું ઇનકમિંગ કોલ સેટિંગ્સ', hi: 'नई इनकमिंग कॉल सेटिंग्स' },
+  'Call Routing': { gu: 'કોલ રાઉટિંગ', hi: 'कॉल रूटिंग' },
+  'Sequential': { gu: 'ક્રમિક (Sequential)', hi: 'क्रमिक (Sequential)' },
+  'Simultaneous': { gu: 'એકસાથે (Simultaneous)', hi: 'एक साथ (Simultaneous)' },
+  'Greeting Message': { gu: 'સ્વાગત સંદેશ', hi: 'अभिवादन संदेश' },
+  'Agent Busy Message': { gu: 'એજન્ટ વ્યસ્ત સંદેશ', hi: 'एजेंट व्यस्त संदेश' },
+  'Agent Unavailable Message': { gu: 'એજન્ટ અનુપલબ્ધ સંદેશ', hi: 'एजेंट अनुपलब्ध संदेश' },
+  'Call Handling Schedule': { gu: 'કોલ હેન્ડલિંગ શેડ્યૂલ', hi: 'कॉल हैंडलिंग शेड्यूल' },
+  'Incoming Call Handling Schedule': { gu: 'ઇનકમિંગ કોલ હેન્ડલિંગ શેડ્યૂલ', hi: 'इनकमिंग कॉल हैंडलिंग शेड्यूल' },
+  'Day Of Week': { gu: 'અઠવાડિયાનો દિવસ', hi: 'सप्ताह का दिन' },
+  'From Time': { gu: 'શરૂઆતનો સમય', hi: 'आरंभ समय' },
+  'To Time': { gu: 'સમાપ્તિનો સમય', hi: 'समाप्ति समय' },
+  'Agent Group': { gu: 'એજન્ટ જૂથ', hi: 'एजेंट समूह' },
+  'Employee Group': { gu: 'કર્મચારી જૂથ', hi: 'कर्मचारी समूह' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

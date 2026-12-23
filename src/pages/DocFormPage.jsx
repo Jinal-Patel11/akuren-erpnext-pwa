@@ -1443,6 +1443,11 @@ function DocFormPageInner({ isSingleMode = false }) {
         blankRow.delivery_date = doc.delivery_date;
       }
     }
+    if (doctype === 'Incoming Call Settings' && tableField.fieldname === 'call_handling_schedule') {
+      blankRow.day_of_week = 'Monday';
+      blankRow.from_time = '09:00:00';
+      blankRow.to_time = '17:00:00';
+    }
     setDoc((prev) => withSalesDocTotals(prev, tableField.fieldname, [...existing, blankRow]));
   };
 

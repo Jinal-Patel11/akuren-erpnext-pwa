@@ -22,6 +22,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Email Digest',
   'Bulk Transaction Log',
   'Transaction Deletion Record',
+  'Incoming Call Settings',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -108,6 +109,18 @@ export const ITEMS_CHILD_TABLE_COLUMNS = {
     { fieldname: 'doctype_name', label: 'DocType', fieldtype: 'Link', options: 'DocType' },
     { fieldname: 'no_of_docs', label: 'No of Docs', fieldtype: 'Int' },
     { fieldname: 'done', label: 'Done', fieldtype: 'Check' },
+  ],
+  call_handling_schedule: [
+    {
+      fieldname: 'day_of_week',
+      label: 'Day Of Week',
+      fieldtype: 'Select',
+      options: 'Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday',
+      reqd: 1,
+    },
+    { fieldname: 'from_time', label: 'From Time', fieldtype: 'Time', reqd: 1 },
+    { fieldname: 'to_time', label: 'To Time', fieldtype: 'Time', reqd: 1 },
+    { fieldname: 'agent_group', label: 'Agent Group', fieldtype: 'Link', options: 'Employee Group', reqd: 1 },
   ],
 };
 
@@ -256,6 +269,20 @@ export function getItemsModuleDefaults(doctype, todayIso) {
     return {
       enabled: 0,
       frequency: 'Daily',
+    };
+  }
+  if (doctype === 'Incoming Call Settings') {
+    return {
+      call_routing: 'Sequential',
+      call_handling_schedule: [
+        {
+          doctype: 'Incoming Call Handling Schedule',
+          day_of_week: 'Monday',
+          from_time: '09:00:00',
+          to_time: '17:00:00',
+          agent_group: '',
+        },
+      ],
     };
   }
   return {};
@@ -2427,6 +2454,53 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 read_only: 1,
               },
               { fieldname: 'error_log', label: 'Error Log', fieldtype: 'Text', read_only: 1 },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Incoming Call Settings') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: '__newname',
+                label: 'Name',
+                fieldtype: 'Data',
+                reqd: 1,
+                showOnlyWhenNew: true,
+              },
+              {
+                fieldname: 'call_routing',
+                label: 'Call Routing',
+                fieldtype: 'Select',
+                options: 'Sequential\nSimultaneous',
+              },
+            ],
+            right: [
+              { fieldname: 'greeting_message', label: 'Greeting Message', fieldtype: 'Data' },
+              { fieldname: 'agent_busy_message', label: 'Agent Busy Message', fieldtype: 'Data' },
+              { fieldname: 'agent_unavailable_message', label: 'Agent Unavailable Message', fieldtype: 'Data' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              {
+                fieldname: 'call_handling_schedule',
+                label: 'Call Handling Schedule',
+                fieldtype: 'Table',
+                options: 'Incoming Call Handling Schedule',
+                isGridTable: true,
+              },
             ],
           }, metaFields),
         ],

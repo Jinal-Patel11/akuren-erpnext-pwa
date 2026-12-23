@@ -205,6 +205,11 @@ export function pickListFields(meta) {
     tdrPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Incoming Call Settings') {
+    const icsPreferred = ['call_routing', 'greeting_message', 'agent_busy_message', 'agent_unavailable_message'];
+    icsPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

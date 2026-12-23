@@ -1237,5 +1237,9 @@
   "transactionDeletionModule": {
     "emptyTitle": "કોઈ ટ્રાન્ઝેક્શન ડિલીશન રેકોર્ડ બનાવેલ નથી",
     "emptySubtitle": "કંપનીના માસ્ટર્સ જાળવી રાખીને તેના ટ્રાન્ઝેક્શન્સ કાઢી નાખે છે."
+  },
+  "incomingCallSettingsModule": {
+    "emptyTitle": "કોઈ ઇનકમિંગ કોલ સેટિંગ્સ બનાવેલ નથી",
+    "emptySubtitle": "કોણ ઇનકમિંગ કોલ્સનો જવાબ આપે છે અને ક્યારે."
   }
 }

@@ -1237,5 +1237,9 @@
   "transactionDeletionModule": {
     "emptyTitle": "No Transaction Deletion Record created",
     "emptySubtitle": "Deletes a company's transactions, keeping its masters."
+  },
+  "incomingCallSettingsModule": {
+    "emptyTitle": "No Incoming Call Settings created",
+    "emptySubtitle": "Who answers incoming calls, and when."
   }
 }

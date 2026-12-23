@@ -1237,5 +1237,9 @@
   "transactionDeletionModule": {
     "emptyTitle": "कोई लेनदेन विलोपन रिकॉर्ड नहीं बनाया गया",
     "emptySubtitle": "कंपनी के मास्टर्स को रखते हुए उसके लेनदेन हटाता है।"
+  },
+  "incomingCallSettingsModule": {
+    "emptyTitle": "कोई इनकमिंग कॉल सेटिंग्स नहीं बनाई गई",
+    "emptySubtitle": "इनकमिंग कॉल का जवाब कौन देता है और कब।"
   }
 }
