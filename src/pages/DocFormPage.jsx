@@ -33,6 +33,7 @@ import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import GridImportModal, { AddMultipleRowsModal } from '../components/GridImportModal';
 import RichTextEditor from '../components/RichTextEditor';
 import FrappeDatePicker from '../components/FrappeDatePicker';
+import DataImportFormPage from './DataImportFormPage';
 import {
   ITEMS_CHILD_TABLE_COLUMNS,
   ITEMS_MODULE_DOCTYPES,
@@ -764,7 +765,16 @@ function getDocCurrencyLabel(field, currency, lang) {
   return translateErpLabel(field?.label || fn, lang);
 }
 
-export default function DocFormPage({ isSingleMode = false }) {
+export default function DocFormPage(props) {
+  const { doctype: rawDoctype } = useParams();
+  const decoded = decodeURIComponent(rawDoctype || '');
+  if (!props?.isSingleMode && decoded === 'Data Import') {
+    return <DataImportFormPage />;
+  }
+  return <DocFormPageInner {...props} />;
+}
+
+function DocFormPageInner({ isSingleMode = false }) {
   const { doctype: rawDoctype, name: rawName } = useParams();
   const doctype = decodeURIComponent(rawDoctype || '');
   const docName = isSingleMode ? doctype : decodeURIComponent(rawName || '');

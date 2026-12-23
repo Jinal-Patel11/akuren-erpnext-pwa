@@ -73,8 +73,8 @@ function AppRoutes() {
       <Route path="/page/permission-manager" element={<ProtectedRoute><PermissionManagerPage /></ProtectedRoute>} />
       <Route path="/doctype/User/new" element={<ProtectedRoute><UserFormPage /></ProtectedRoute>} />
       <Route path="/doctype/User/:name" element={<ProtectedRoute><UserFormPage /></ProtectedRoute>} />
-      <Route path="/doctype/Data%20Import/new" element={<ProtectedRoute><DataImportFormPage /></ProtectedRoute>} />
-      <Route path="/doctype/Data%20Import/:name" element={<ProtectedRoute><DataImportFormPage /></ProtectedRoute>} />
+      <Route path="/doctype/Data Import/new" element={<ProtectedRoute><DataImportFormPage /></ProtectedRoute>} />
+      <Route path="/doctype/Data Import/:name" element={<ProtectedRoute><DataImportFormPage /></ProtectedRoute>} />
       <Route path="/doctype/:doctype" element={<ProtectedRoute><DocListPage /></ProtectedRoute>} />
       <Route path="/doctype/:doctype/:name" element={<ProtectedRoute><DocFormPage /></ProtectedRoute>} />
       <Route path="/settings/System%20Health%20Report" element={<ProtectedRoute><SystemHealthPage /></ProtectedRoute>} />
