@@ -18,6 +18,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Letter Head',
   'Print Settings',
   'Email Account',
+  'Email Template',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -231,6 +232,11 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       send_unsubscribe_link: 1,
     };
   }
+  if (doctype === 'Email Template') {
+    return {
+      use_html: 0,
+    };
+  }
   return {};
 }
 
@@ -270,6 +276,7 @@ function buildSection(metaMap, cfg, metaFields = []) {
     showSectionWhenValues: cfg.showSectionWhenValues || null,
     showSectionWhenCheckedField: cfg.showSectionWhenCheckedField || '',
     isLetterHeadScriptsHelp: Boolean(cfg.isLetterHeadScriptsHelp),
+    isEmailTemplateHelp: Boolean(cfg.isEmailTemplateHelp),
     isPrintStylePreview: Boolean(cfg.isPrintStylePreview),
     roleInfoKey: cfg.roleInfoKey || '',
     isDividedColumns: true,
@@ -2178,6 +2185,56 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
               { fieldname: 'footer', label: 'Footer Content', fieldtype: 'Text Editor' },
               { fieldname: 'brand_logo', label: 'Brand Logo', fieldtype: 'Attach Image' },
             ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Email Template') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            full: [
+              {
+                fieldname: '__newname',
+                label: 'Name',
+                fieldtype: 'Data',
+                reqd: 1,
+                showOnlyWhenNew: true,
+              },
+              { fieldname: 'subject', label: 'Subject', fieldtype: 'Data', reqd: 1 },
+              {
+                fieldname: 'reference_doctype',
+                label: 'Reference DocType',
+                fieldtype: 'Link',
+                options: 'DocType',
+              },
+              { fieldname: 'use_html', label: 'Use HTML', fieldtype: 'Check' },
+              {
+                fieldname: 'response',
+                label: 'Response',
+                fieldtype: 'Text Editor',
+                reqd: 1,
+                showWhenUncheckedField: 'use_html',
+              },
+              {
+                fieldname: 'response_html',
+                label: 'Response',
+                fieldtype: 'Code',
+                reqd: 1,
+                isCodeEditor: true,
+                showWhenCheckedField: 'use_html',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: '',
+            isEmailTemplateHelp: true,
           }, metaFields),
         ],
       },

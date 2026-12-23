@@ -2316,7 +2316,8 @@ export default function DocFormPage({ isSingleMode = false }) {
           normalizeLabelText(field.label) === 'terms details' ||
           normalizeLabelText(field.label) === 'terms and conditions details')) ||
       (doctype === 'Item' && field.fieldname === 'description') ||
-      (doctype === 'Email Account' && field.fieldtype === 'Text Editor')
+      (doctype === 'Email Account' && field.fieldtype === 'Text Editor') ||
+      (doctype === 'Email Template' && field.fieldtype === 'Text Editor')
     ) {
       return (
         <RichTextEditor
@@ -3844,6 +3845,33 @@ var el = document.getElementsByClassName("header-content");
 if (el.length > 0 && vars["page"] == 1) {
     el[0].textContent += " : " + vars["date"];
 }`}</pre>
+                        </div>
+                      )}
+                      {section.isEmailTemplateHelp && (
+                        <div className="lh-scripts-help" style={{ marginTop: 4 }}>
+                          <h4>{t('emailTemplateModule.replyExampleTitle')}</h4>
+                          <pre className="lh-scripts-pre">{`Order Overdue
+
+Transaction {{ name }} has exceeded Due Date. Please take necessary action.
+
+Details
+
+- Customer: {{ customer }}
+- Amount: {{ grand_total }}`}</pre>
+                          <h4>{t('emailTemplateModule.howToGetFieldnamesTitle')}</h4>
+                          <p>{t('emailTemplateModule.howToGetFieldnamesBody')}</p>
+                          <h4>{t('emailTemplateModule.templatingTitle')}</h4>
+                          <p>
+                            {t('emailTemplateModule.templatingPrefix')}{' '}
+                            <a
+                              href="https://jinja.palletsprojects.com/en/latest/templates/"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: 'inherit', fontWeight: 700, textDecoration: 'none' }}
+                            >
+                              {t('emailTemplateModule.templatingLink')}
+                            </a>
+                          </p>
                         </div>
                       )}
                       {section.roleInfoKey && (

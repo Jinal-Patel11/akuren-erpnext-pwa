@@ -515,6 +515,9 @@ export default function ListFilterBar({
         return fromMeta ? { ...fromMeta, ...fallback } : fallback;
       });
     }
+    if (doctype === 'Email Template') {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -635,6 +638,23 @@ export default function ListFilterBar({
         noTranslate: true,
       });
     }
+    if (doctype === 'Email Template') {
+      const etExtras = [
+        { fieldname: 'reference_doctype', label: 'Reference DocType', fieldtype: 'Link', options: 'DocType' },
+        { fieldname: 'response', label: 'Response', fieldtype: 'Data' },
+        { fieldname: 'response_html', label: 'Response', fieldtype: 'Data' },
+        { fieldname: 'subject', label: 'Subject', fieldtype: 'Data' },
+        { fieldname: 'use_html', label: 'Use HTML', fieldtype: 'Check' },
+      ];
+      etExtras.forEach((fallback) => {
+        if (!seen.has(fallback.fieldname)) {
+          seen.add(fallback.fieldname);
+          const raw = (meta?.fields || []).find((f) => f?.fieldname === fallback.fieldname);
+          list.push(raw ? { ...normalizeField(raw), ...fallback, fieldtype: raw.fieldtype === 'Link' || raw.fieldtype === 'Check' ? raw.fieldtype : 'Data' } : fallback);
+        }
+      });
+      return list;
+    }
     (meta?.fields || []).forEach((rawF) => {
       const f = normalizeField(rawF);
       if (!f?.fieldname || seen.has(f.fieldname) || SKIP_FILTER_FIELDTYPES.has(f.fieldtype)) return;
@@ -642,7 +662,7 @@ export default function ListFilterBar({
       list.push(f);
     });
     return list;
-  }, [meta, t, normalizeField]);
+  }, [meta, t, normalizeField, doctype]);
 
   // Sortable fields for Sort dropdown (Image 3)
   const sortOptions = useMemo(() => {
@@ -811,6 +831,17 @@ export default function ListFilterBar({
         { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
         { fieldname: 'email_id', label: translateErpLabel('Email Address', i18n.language), translated: true },
         { fieldname: 'domain', label: translateErpLabel('Domain', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Email Template') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'subject', label: translateErpLabel('Subject', i18n.language), translated: true },
+        { fieldname: 'response', label: translateErpLabel('Response', i18n.language), translated: true },
       ];
     }
 

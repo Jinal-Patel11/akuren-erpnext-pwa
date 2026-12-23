@@ -1166,5 +1166,13 @@
     "smtpPortHelp": "If non standard port (e.g. 587). If on Google Cloud, try port 2525.",
     "dsnHelp": "Select which delivery events should trigger a delivery status notification (DSN) from the SMTP server.",
     "alwaysBccHelp": "Use this, for example, if all sent emails should also be sent to an archive."
+  },
+  "emailTemplateModule": {
+    "replyExampleTitle": "Email Reply Example",
+    "howToGetFieldnamesTitle": "How to get fieldnames",
+    "howToGetFieldnamesBody": "The fieldnames you can use in your email template are the fields in the document from which you are sending the email. You can find out the fields of any documents via Setup > Customize Form View and selecting the document type (e.g. Sales Invoice)",
+    "templatingTitle": "Templating",
+    "templatingPrefix": "Templates are compiled using the Jinja Templating Language. To learn more about Jinja,",
+    "templatingLink": "read this documentation."
   }
 }

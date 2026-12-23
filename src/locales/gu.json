@@ -1166,5 +1166,13 @@
     "smtpPortHelp": "જો નોન-સ્ટાન્ડર્ડ પોર્ટ હોય (દા.ત. 587). જો Google Cloud પર હોય, તો પોર્ટ 2525 અજમાવો.",
     "dsnHelp": "SMTP સર્વરમાંથી કઈ ડિલિવરી ઘટનાઓ ડિલિવરી સ્ટેટસ નોટિફિકેશન (DSN) ટ્રિગર કરશે તે પસંદ કરો.",
     "alwaysBccHelp": "ઉદાહરણ તરીકે, જો બધા મોકલેલા ઈમેલ્સ આર્કાઇવમાં પણ મોકલવા હોય તો આનો ઉપયોગ કરો."
+  },
+  "emailTemplateModule": {
+    "replyExampleTitle": "ઈમેલ રિપ્લાય ઉદાહરણ",
+    "howToGetFieldnamesTitle": "ફીલ્ડના નામો કેવી રીતે મેળવવા",
+    "howToGetFieldnamesBody": "તમે જે દસ્તાવેજમાંથી ઈમેલ મોકલી રહ્યા છો તેના ફીલ્ડ્સનો ઉપયોગ તમે તમારા ઈમેલ ટેમ્પ્લેટમાં કરી શકો છો. કોઈપણ દસ્તાવેજના ફીલ્ડ્સ Setup > Customize Form View દ્વારા દસ્તાવેજ પ્રકાર (દા.ત. Sales Invoice) પસંદ કરીને જોઈ શકો છો",
+    "templatingTitle": "ટેમ્પ્લેટિંગ",
+    "templatingPrefix": "ટેમ્પ્લેટ્સ Jinja Templating Language દ્વારા કમ્પાઇલ થાય છે. Jinja વિશે વધુ જાણવા માટે,",
+    "templatingLink": "આ દસ્તાવેજીકરણ વાંચો."
   }
 }

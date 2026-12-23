@@ -180,6 +180,11 @@ export function pickListFields(meta) {
     eaPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Email Template') {
+    const etPreferred = ['subject', 'response', 'response_html', 'use_html', 'reference_doctype'];
+    etPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

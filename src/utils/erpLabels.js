@@ -1747,7 +1747,10 @@ const ERP_TERM_TRANSLATIONS = {
   'Signature': { gu: 'સહી', hi: 'हस्ताक्षर' },
   'Add Signature': { gu: 'સહી ઉમેરો', hi: 'हस्ताक्षर जोड़ें' },
   'Footer Content': { gu: 'ફૂટર સામગ્રી', hi: 'फ़ुटर सामग्री' },
-  'Brand Logo': { gu: 'બ્રાન્ડ લોગો', hi: 'ब्रांड लोगो' }
+  'Brand Logo': { gu: 'બ્રાન્ડ લોગો', hi: 'ब्रांड लोगो' },
+  'New Email Template': { gu: 'નવું ઇમેઇલ ટેમ્પ્લેટ', hi: 'नया ईमेल टेम्पलेट' },
+  'Use HTML': { gu: 'HTML વાપરો', hi: 'HTML उपयोग करें' },
+  'Response': { gu: 'પ્રતિસાદ (Response)', hi: 'प्रतिक्रिया (Response)' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
