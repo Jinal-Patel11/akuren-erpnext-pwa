@@ -1206,6 +1206,19 @@
     "noLogsYet": "अभी तक कोई इम्पोर्ट लॉग दर्ज नहीं है।",
     "deleteConfirm": "डेटा इम्पोर्ट \"{{name}}\" हटाएँ?",
     "missingFieldsTitle": "छूटी हुई फ़ील्ड्स",
-    "missingFieldsPrompt": "सहेजने से पहले कृपया निम्नलिखित अनिवार्य फ़ील्ड्स भरें:"
+    "missingFieldsPrompt": "सहेजने से पहले कृपया निम्नलिखित अनिवार्य फ़ील्ड्स भरें:",
+    "insertedLabel": "जोड़े गए (Inserted)",
+    "noFailedLogEntries": "कोई विफल लॉग प्रविष्टि नहीं",
+    "mappingWarningsTitle": "मैपिंग चेतावनियाँ",
+    "mappingWarningsDesc": "कुछ कॉलम में अमान्य मान हैं। उन्हें नीचे मान्य मानों से मैप करें, या उन पंक्तियों को छोड़ दें। प्रभावित कॉलम:",
+    "columnCol": "कॉलम",
+    "valueInFileCol": "फ़ाइल में मान",
+    "noOfRowsCol": "पंक्तियों की संख्या",
+    "mapToCol": "इसमें मैप करें",
+    "orSkipRowsTitle": "या पंक्तियाँ छोड़ें",
+    "orSkipRowsDesc": "इनमें से किसी मान वाली प्रत्येक पंक्ति को छोड़ दें। छोड़ी गई पंक्तियाँ इम्पोर्ट नहीं होंगी।",
+    "rowsWord": "पंक्तियाँ",
+    "skipBtn": "छोड़ें",
+    "columnWarningsTitle": "कॉलम चेतावनियाँ"
   }
 }

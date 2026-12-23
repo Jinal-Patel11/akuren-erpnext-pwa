@@ -7,11 +7,16 @@ import {
   ArrowRight,
   Check,
   CheckCircle2,
+  ChevronDown,
   Download,
   ExternalLink,
   FileSpreadsheet,
+  Inbox,
   Link2,
+  Pencil,
+  RotateCw,
   Search,
+  Settings,
   Trash2,
   Upload,
   X,
@@ -120,6 +125,116 @@ function renderFormattedWarning(w) {
     });
 }
 
+function countRowNumbersFromText(rowsStr) {
+  const tokens = String(rowsStr || '')
+    .split(',')
+    .map((t) => t.trim())
+    .filter(Boolean);
+  let count = 0;
+  let lastNum = null;
+  for (let i = 0; i < tokens.length; i += 1) {
+    const tok = tokens[i];
+    if (tok.startsWith('...')) {
+      const numMatch = tok.match(/(\d+)/);
+      if (numMatch && lastNum !== null) {
+        const endNum = Number(numMatch[1]);
+        if (endNum > lastNum) {
+          count += endNum - lastNum;
+          lastNum = endNum;
+          continue;
+        }
+      }
+      count += 1;
+    } else {
+      const n = Number(tok);
+      lastNum = Number.isFinite(n) ? n : lastNum;
+      count += 1;
+    }
+  }
+  return Math.max(1, count);
+}
+
+function unwrapWarningString(w) {
+  let raw = '';
+  if (typeof w === 'string') {
+    raw = w;
+    if (raw.startsWith('"') && raw.endsWith('"')) {
+      try {
+        raw = JSON.parse(raw);
+      } catch {
+        raw = raw.slice(1, -1);
+      }
+    }
+  } else if (w && typeof w === 'object') {
+    raw = w.message || w.col || '';
+  }
+  return String(raw || '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"');
+}
+
+function parseWarningsData(warnings, previewColumns = []) {
+  const mappingWarnings = [];
+  const columnWarnings = [];
+  const seenMapping = new Set();
+
+  (warnings || []).forEach((w) => {
+    const colIdx = w && typeof w === 'object' && w.col !== undefined ? w.col : null;
+    const text = unwrapWarningString(w);
+    const lines = text
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    lines.forEach((line) => {
+      const plain = line.replace(/<[^>]+>/g, '').trim();
+      const linkMatch = plain.match(
+        /^"?(.+?)"?\s+is\s+not\s+a\s+valid\s+(.+?)\s*(?:—|--|-)\s*rows?\s+(.+)$/i
+      );
+      if (linkMatch) {
+        const value = linkMatch[1].trim();
+        const column = linkMatch[2].trim();
+        const rowsStr = linkMatch[3].trim();
+        const key = `${column}::${value}`;
+        if (!seenMapping.has(key)) {
+          seenMapping.add(key);
+          mappingWarnings.push({
+            key,
+            column,
+            value,
+            rowsCount: countRowNumbersFromText(rowsStr),
+            rowsStr,
+          });
+        }
+        return;
+      }
+
+      const quoteMatch = plain.match(/^"([^"]+)"\s+does not match any field/i);
+      let header = '';
+      if (quoteMatch) {
+        const colName = quoteMatch[1];
+        const foundColIdx = previewColumns.findIndex(
+          (c) => String(c?.header_title || '').trim() === colName
+        );
+        const colNo =
+          foundColIdx >= 0 ? foundColIdx + 1 : colIdx !== null ? Number(colIdx) + 1 : null;
+        header = colNo ? `${colName} (Column ${colNo})` : colName;
+      }
+      columnWarnings.push({
+        header,
+        raw: line,
+        plain,
+      });
+    });
+  });
+
+  return { mappingWarnings, columnWarnings };
+}
+
 export default function DataImportFormPage() {
   const { name: rawName } = useParams();
   const isNew = !rawName || rawName === 'new';
@@ -159,6 +274,10 @@ export default function DataImportFormPage() {
   const [logFilter, setLogFilter] = useState('all'); // 'all' | 'success' | 'failed'
   const [missingFieldsModal, setMissingFieldsModal] = useState([]);
   const [doctypeInvalid, setDoctypeInvalid] = useState(false);
+  const [valueMappings, setValueMappings] = useState({});
+  const [skippedValues, setSkippedValues] = useState({});
+  const [mapPickerTarget, setMapPickerTarget] = useState(null);
+  const [expandedLogIdx, setExpandedLogIdx] = useState(null);
 
   useEffect(() => {
     const onOutside = (e) => {
@@ -222,6 +341,7 @@ export default function DataImportFormPage() {
         ['Success', 'Partial Success', 'Error', 'Timed Out'].includes(doc?.status) ||
         (Array.isArray(logs) && logs.length > 0);
 
+      let loadedWarnings = [];
       if (doc?.import_file || doc?.google_sheets_url) {
         const previewRes = await apiRequest(
           '/api/method/frappe.core.doctype.data_import.data_import.get_preview_from_template',
@@ -234,8 +354,10 @@ export default function DataImportFormPage() {
             },
           }
         ).catch(() => null);
-        if (previewRes?.message || previewRes) {
-          setPreviewData(previewRes?.message || previewRes);
+        const pMsg = previewRes?.message || previewRes;
+        if (pMsg) {
+          setPreviewData(pMsg);
+          loadedWarnings = Array.isArray(pMsg?.warnings) ? pMsg.warnings : [];
         }
       }
 
@@ -243,7 +365,7 @@ export default function DataImportFormPage() {
         setStepIndex(3);
         setMaxUnlockedStep(3);
       } else if (doc?.import_file || doc?.google_sheets_url) {
-        setStepIndex(1);
+        setStepIndex(loadedWarnings.length > 0 ? 2 : 1);
         setMaxUnlockedStep(2);
       } else {
         setStepIndex(0);
@@ -387,6 +509,14 @@ export default function DataImportFormPage() {
   const columns = Array.isArray(previewData?.columns) ? previewData.columns : [];
   const rows = Array.isArray(previewData?.data) ? previewData.data.slice(0, 25) : [];
   const warnings = Array.isArray(previewData?.warnings) ? previewData.warnings : [];
+  const { mappingWarnings, columnWarnings } = useMemo(
+    () => parseWarningsData(warnings, columns),
+    [warnings, columns]
+  );
+  const affectedColumnsText = useMemo(
+    () => [...new Set(mappingWarnings.map((m) => m.column))].join(', '),
+    [mappingWarnings]
+  );
 
   const totalRows = useMemo(() => {
     const payload = Number(dataImportDoc?.payload_count);
@@ -470,7 +600,7 @@ export default function DataImportFormPage() {
   const showDoneLabel =
     importType === 'Update Existing Records'
       ? t('dataImportModule.updatedLabel')
-      : t('dataImportModule.createdLabel');
+      : t('dataImportModule.insertedLabel');
 
   const canDelete = !isNew && canDeleteDocType(perms, 'Data Import');
   const canCreate = canCreateDocType(perms, 'Data Import');
@@ -543,16 +673,22 @@ export default function DataImportFormPage() {
               {/* 4-Step Progress Stepper */}
               <div className="di-page-stepper">
                 {stepLabels.map((label, idx) => {
+                  const isErrorImport =
+                    idx === 3 && ['Error', 'Timed Out'].includes(statusText);
                   const isDone =
-                    idx < stepIndex || (idx === stepIndex && stepIndex === 3 && statusText === 'Success');
-                  const state =
-                    idx === stepIndex
-                      ? 'active'
-                      : isDone
-                      ? 'done'
-                      : idx <= maxUnlockedStep
-                      ? 'done'
-                      : 'upcoming';
+                    !isErrorImport &&
+                    (idx < stepIndex ||
+                      (idx === stepIndex && stepIndex === 3 && statusText === 'Success') ||
+                      (statusText === 'Success' && idx <= maxUnlockedStep));
+                  const state = isErrorImport
+                    ? 'upcoming'
+                    : idx === stepIndex
+                    ? 'active'
+                    : isDone
+                    ? 'done'
+                    : idx <= maxUnlockedStep
+                    ? 'done'
+                    : 'upcoming';
                   return (
                     <React.Fragment key={label}>
                       <button
@@ -564,13 +700,15 @@ export default function DataImportFormPage() {
                         <span className={`di-step-dot ${state}`}>
                           {state === 'done' ? (
                             <Check size={10} strokeWidth={3} />
-                          ) : idx === stepIndex && idx === 3 ? (
+                          ) : idx === stepIndex && idx === 3 && !isErrorImport ? (
                             <span className="di-step-core" />
                           ) : (
                             <span className="di-step-ring" />
                           )}
                         </span>
-                        <span>{label}</span>
+                        <span style={idx === stepIndex && isErrorImport ? { color: '#111827', fontWeight: 500 } : undefined}>
+                          {label}
+                        </span>
                       </button>
                       {idx < STEPS.length - 1 && <span className="diw-step-line" />}
                     </React.Fragment>
@@ -851,24 +989,133 @@ export default function DataImportFormPage() {
 
                 {stepIndex === 2 && (
                   <div>
-                    <div className="diw-section-title">{t('listTools.stepFixIssues')}</div>
-                    {warnings.length === 0 ? (
-                      <div className="diw-ok-box">
-                        <CheckCircle2 size={18} />
-                        <span>{t('listTools.noIssuesFound')}</span>
-                      </div>
+                    {mappingWarnings.length === 0 && columnWarnings.length === 0 ? (
+                      <>
+                        <div className="diw-section-title">{t('listTools.stepFixIssues')}</div>
+                        <div className="diw-ok-box">
+                          <CheckCircle2 size={18} />
+                          <span>{t('listTools.noIssuesFound')}</span>
+                        </div>
+                      </>
                     ) : (
-                      <div className="diw-warnings-list">
-                        {warnings.map((w, idx) => (
-                          <div key={idx} className="diw-warning-item">
-                            <AlertTriangle size={15} style={{ color: '#d97706', flexShrink: 0, marginTop: 2 }} />
-                            <div>
-                              {w?.row ? <strong>Row {w.row}: </strong> : null}
-                              {renderFormattedWarning(w)}
+                      <>
+                        {mappingWarnings.length > 0 && (
+                          <div className="di-fix-block">
+                            <div className="diw-section-title">{t('dataImportModule.mappingWarningsTitle')}</div>
+                            <p className="di-fix-desc">
+                              {t('dataImportModule.mappingWarningsDesc')}{' '}
+                              <strong>{affectedColumnsText}</strong>.
+                            </p>
+
+                            <div className="grid-import-table-wrap" style={{ marginBottom: 18 }}>
+                              <table className="grid-import-table">
+                                <thead>
+                                  <tr>
+                                    <th className="grid-col-check">
+                                      <input type="checkbox" disabled />
+                                    </th>
+                                    <th className="grid-col-no">{t('gridImport.noCol')}</th>
+                                    <th>{t('dataImportModule.columnCol')}</th>
+                                    <th>
+                                      {t('dataImportModule.valueInFileCol')} <span className="grid-req-star">*</span>
+                                    </th>
+                                    <th>{t('dataImportModule.noOfRowsCol')}</th>
+                                    <th>{t('dataImportModule.mapToCol')}</th>
+                                    <th className="grid-col-gear">
+                                      <Settings size={13} style={{ opacity: 0.6 }} />
+                                    </th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {mappingWarnings.map((mw, mIdx) => {
+                                    const mappedVal = valueMappings[mw.key] || '';
+                                    return (
+                                      <tr key={mw.key}>
+                                        <td className="grid-col-check">
+                                          <input type="checkbox" />
+                                        </td>
+                                        <td className="grid-col-no">{mIdx + 1}</td>
+                                        <td>{translateErpLabel(mw.column, i18n.language)}</td>
+                                        <td>
+                                          <strong>{mw.value}</strong>
+                                        </td>
+                                        <td>{mw.rowsCount}</td>
+                                        <td
+                                          style={{ cursor: 'pointer' }}
+                                          onClick={() => setMapPickerTarget(mw)}
+                                        >
+                                          {mappedVal || ''}
+                                        </td>
+                                        <td className="grid-col-gear">
+                                          <button
+                                            type="button"
+                                            className="grid-icon-btn"
+                                            onClick={() => setMapPickerTarget(mw)}
+                                            title={t('dataImportModule.mapToCol')}
+                                          >
+                                            <Pencil size={13} />
+                                          </button>
+                                        </td>
+                                      </tr>
+                                    );
+                                  })}
+                                </tbody>
+                              </table>
+                            </div>
+
+                            <div className="diw-section-title" style={{ marginBottom: 4 }}>
+                              {t('dataImportModule.orSkipRowsTitle')}
+                            </div>
+                            <p className="di-fix-desc" style={{ marginBottom: 10 }}>
+                              {t('dataImportModule.orSkipRowsDesc')}
+                            </p>
+                            <div className="di-skip-list">
+                              {mappingWarnings.map((mw) => {
+                                const isSkipped = Boolean(skippedValues[mw.key]);
+                                return (
+                                  <div key={mw.key} className="di-skip-row">
+                                    <span>
+                                      {translateErpLabel(mw.column, i18n.language)} ·{' '}
+                                      <strong>{mw.value}</strong> · {mw.rowsCount}{' '}
+                                      {t('dataImportModule.rowsWord')}
+                                    </span>
+                                    <button
+                                      type="button"
+                                      className={`btn btn-sm ${isSkipped ? 'btn-primary' : 'btn-secondary'}`}
+                                      onClick={() =>
+                                        setSkippedValues((prev) => ({
+                                          ...prev,
+                                          [mw.key]: !prev[mw.key],
+                                        }))
+                                      }
+                                    >
+                                      {isSkipped
+                                        ? t('dataImportModule.skippedLabel')
+                                        : t('dataImportModule.skipBtn')}
+                                    </button>
+                                  </div>
+                                );
+                              })}
                             </div>
                           </div>
-                        ))}
-                      </div>
+                        )}
+
+                        {mappingWarnings.length > 0 && columnWarnings.length > 0 && (
+                          <hr className="diw-divider" />
+                        )}
+
+                        {columnWarnings.length > 0 && (
+                          <div className="di-fix-block">
+                            <div className="diw-section-title">{t('dataImportModule.columnWarningsTitle')}</div>
+                            {columnWarnings.map((cw, idx) => (
+                              <div key={idx} className="di-col-warn-item">
+                                {cw.header && <div className="di-col-warn-head">{cw.header}</div>}
+                                <div className="di-col-warn-msg">{renderFormattedWarning(cw.raw)}</div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </>
                     )}
                   </div>
                 )}
@@ -885,7 +1132,7 @@ export default function DataImportFormPage() {
                         <div className="di-log-kv-row">
                           <span className="di-log-k-wrap">
                             <span>{t('dataImportModule.totalRows')}</span>
-                            {referenceDoctype && (
+                            {referenceDoctype && (doneCount > 0 || statusText === 'Success') && (
                               <Link
                                 to={`/doctype/${encodeURIComponent(referenceDoctype)}`}
                                 className="di-goto-list-link"
@@ -906,7 +1153,19 @@ export default function DataImportFormPage() {
                           <strong>{skippedCount}</strong>
                         </div>
                         <div className="di-log-kv-row">
-                          <span>{t('dataImportModule.failedLabel')}</span>
+                          <span className="di-log-k-wrap">
+                            <span>{t('dataImportModule.failedLabel')}</span>
+                            {failedCount > 0 && (
+                              <button
+                                type="button"
+                                className="di-inline-icon-btn"
+                                onClick={handleExportLogCsv}
+                                title={t('dataImportModule.exportImportLog')}
+                              >
+                                <Download size={13} />
+                              </button>
+                            )}
+                          </span>
                           <strong style={{ color: '#dc2626' }}>{failedCount}</strong>
                         </div>
                       </div>
@@ -959,19 +1218,30 @@ export default function DataImportFormPage() {
                         </button>
                       </div>
 
-                      <button
-                        type="button"
-                        className="btn btn-secondary btn-sm"
-                        onClick={handleExportLogCsv}
-                        disabled={importLogs.length === 0}
-                      >
-                        <Download size={13} />
-                        <span>{t('dataImportModule.exportImportLog')}</span>
-                      </button>
+                      {totalRows > importLogs.length && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary btn-sm"
+                          onClick={handleExportLogCsv}
+                          disabled={importLogs.length === 0}
+                        >
+                          <Download size={13} />
+                          <span>{t('dataImportModule.exportImportLog')}</span>
+                        </button>
+                      )}
                     </div>
 
                     {filteredLogs.length === 0 ? (
-                      <p className="di-select-doctype-hint">{t('dataImportModule.noLogsYet')}</p>
+                      <div className="di-log-empty-box">
+                        <div className="di-log-empty-icon">
+                          <Inbox size={20} />
+                        </div>
+                        <div className="di-log-empty-text">
+                          {logFilter === 'failed'
+                            ? t('dataImportModule.noFailedLogEntries')
+                            : t('dataImportModule.noLogsYet')}
+                        </div>
+                      </div>
                     ) : (
                       <div className="frappe-table-scroll di-log-table-wrap">
                         <table className="frappe-list-table di-log-table">
@@ -980,6 +1250,7 @@ export default function DataImportFormPage() {
                               <th style={{ width: 90 }}>{t('dataImportModule.rowCol')}</th>
                               <th style={{ width: 120 }}>{t('dataImportModule.statusCol')}</th>
                               <th>{t('dataImportModule.messageCol')}</th>
+                              <th style={{ width: 34 }} />
                             </tr>
                           </thead>
                           <tbody>
@@ -990,33 +1261,60 @@ export default function DataImportFormPage() {
                               const ok = Boolean(Number(log?.success));
                               const rawMsg = extractLogMessage(log);
                               const docId = String(log?.docname || '').trim();
+                              const isExpanded = expandedLogIdx === idx;
                               const prefixMsg =
                                 docId && rawMsg.endsWith(docId)
                                   ? rawMsg.slice(0, rawMsg.length - docId.length)
                                   : rawMsg ||
                                     (ok
                                       ? `${importType === 'Update Existing Records' ? 'Successfully updated' : 'Successfully imported'} `
-                                      : 'Failed');
+                                      : 'Failure');
                               return (
-                                <tr key={log.name || idx}>
-                                  <td>{rowText}</td>
-                                  <td>
-                                    <span className={`dlv-di-pill ${ok ? 'success' : 'error'}`}>
-                                      {translateErpLabel(ok ? 'Success' : 'Failed', i18n.language)}
-                                    </span>
-                                  </td>
-                                  <td>
-                                    <span>{prefixMsg}</span>
-                                    {docId && referenceDoctype && (
-                                      <Link
-                                        to={`/doctype/${encodeURIComponent(referenceDoctype)}/${encodeURIComponent(docId)}`}
-                                        className="di-log-doc-link"
-                                      >
-                                        {docId}
-                                      </Link>
-                                    )}
-                                  </td>
-                                </tr>
+                                <React.Fragment key={log.name || idx}>
+                                  <tr>
+                                    <td>{rowText}</td>
+                                    <td>
+                                      <span className={`dlv-di-pill ${ok ? 'success' : 'error'}`}>
+                                        {translateErpLabel(ok ? 'Success' : 'Failure', i18n.language)}
+                                      </span>
+                                    </td>
+                                    <td>
+                                      <span>{prefixMsg}</span>
+                                      {docId && referenceDoctype && ok && (
+                                        <Link
+                                          to={`/doctype/${encodeURIComponent(referenceDoctype)}/${encodeURIComponent(docId)}`}
+                                          className="di-log-doc-link"
+                                        >
+                                          {docId}
+                                        </Link>
+                                      )}
+                                    </td>
+                                    <td style={{ textAlign: 'right' }}>
+                                      {!ok && (
+                                        <button
+                                          type="button"
+                                          className="di-inline-icon-btn"
+                                          onClick={() => setExpandedLogIdx(isExpanded ? null : idx)}
+                                        >
+                                          <ChevronDown
+                                            size={14}
+                                            style={{
+                                              transform: isExpanded ? 'rotate(180deg)' : 'none',
+                                              transition: 'transform 0.15s ease',
+                                            }}
+                                          />
+                                        </button>
+                                      )}
+                                    </td>
+                                  </tr>
+                                  {isExpanded && !ok && log?.exception && (
+                                    <tr>
+                                      <td colSpan={4} style={{ background: '#fafafa', fontSize: 12 }}>
+                                        <pre style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{log.exception}</pre>
+                                      </td>
+                                    </tr>
+                                  )}
+                                </React.Fragment>
                               );
                             })}
                           </tbody>
@@ -1096,10 +1394,20 @@ export default function DataImportFormPage() {
                         onClick={handleStartImport}
                         disabled={busy}
                       >
-                        <span>{busy ? t('common.loading') : t('listTools.startImport')}</span>
-                        <ArrowRight size={14} />
+                        <span>{busy ? t('common.loading') : translateErpLabel('Import', i18n.language)}</span>
                       </button>
                     )
+                  )}
+                  {stepIndex === 3 && ['Error', 'Partial Success', 'Timed Out'].includes(statusText) && (
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={handleStartImport}
+                      disabled={busy}
+                    >
+                      <RotateCw size={13} />
+                      <span>{busy ? t('common.loading') : translateErpLabel('Retry', i18n.language)}</span>
+                    </button>
                   )}
                 </div>
               </div>
@@ -1147,6 +1455,21 @@ export default function DataImportFormPage() {
           doctype={referenceDoctype}
           importType={importType}
           onClose={() => setExportModalOpen(false)}
+        />
+      )}
+
+      {mapPickerTarget && (
+        <LinkPickerModal
+          doctype={mapPickerTarget.column}
+          title={`${translateErpLabel(mapPickerTarget.column, i18n.language)} — ${mapPickerTarget.value}`}
+          onSelect={(val) => {
+            setValueMappings((prev) => ({
+              ...prev,
+              [mapPickerTarget.key]: val,
+            }));
+            setMapPickerTarget(null);
+          }}
+          onClose={() => setMapPickerTarget(null)}
         />
       )}
 

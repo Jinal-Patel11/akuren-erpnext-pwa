@@ -1206,6 +1206,19 @@
     "noLogsYet": "No import logs recorded yet.",
     "deleteConfirm": "Delete Data Import \"{{name}}\"?",
     "missingFieldsTitle": "Missing Fields",
-    "missingFieldsPrompt": "Please fill the following mandatory fields before saving:"
+    "missingFieldsPrompt": "Please fill the following mandatory fields before saving:",
+    "insertedLabel": "Inserted",
+    "noFailedLogEntries": "No failed log entries",
+    "mappingWarningsTitle": "Mapping warnings",
+    "mappingWarningsDesc": "Some columns have invalid values. Map them to valid values below, or skip the rows that have them. Affected columns:",
+    "columnCol": "Column",
+    "valueInFileCol": "Value in File",
+    "noOfRowsCol": "No. of Rows",
+    "mapToCol": "Map To",
+    "orSkipRowsTitle": "Or skip rows instead",
+    "orSkipRowsDesc": "Skip every row that has one of these values. Skipped rows are not imported.",
+    "rowsWord": "rows",
+    "skipBtn": "Skip",
+    "columnWarningsTitle": "Column warnings"
   }
 }

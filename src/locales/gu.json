@@ -1206,6 +1206,19 @@
     "noLogsYet": "હજી સુધી કોઈ ઇમ્પોર્ટ લોગ નથી.",
     "deleteConfirm": "ડેટા ઇમ્પોર્ટ \"{{name}}\" કાઢી નાખવું છે?",
     "missingFieldsTitle": "ખૂટતી ફીલ્ડ્સ",
-    "missingFieldsPrompt": "સેવ કરતા પહેલા કૃપા કરીને નીચેની ફરજિયાત ફીલ્ડ્સ ભરો:"
+    "missingFieldsPrompt": "સેવ કરતા પહેલા કૃપા કરીને નીચેની ફરજિયાત ફીલ્ડ્સ ભરો:",
+    "insertedLabel": "ઉમેરેલ (Inserted)",
+    "noFailedLogEntries": "કોઈ નિષ્ફળ લોગ એન્ટ્રી નથી",
+    "mappingWarningsTitle": "મેપિંગ ચેતવણીઓ",
+    "mappingWarningsDesc": "કેટલીક કોલમમાં અમાન્ય મૂલ્યો છે. તેમને નીચે માન્ય મૂલ્યો સાથે મેપ કરો અથવા તે પંક્તિઓ છોડી દો. અસરગ્રસ્ત કોલમ:",
+    "columnCol": "કોલમ",
+    "valueInFileCol": "ફાઇલમાં મૂલ્ય",
+    "noOfRowsCol": "પંક્તિઓની સંખ્યા",
+    "mapToCol": "આમાં મેપ કરો",
+    "orSkipRowsTitle": "અથવા પંક્તિઓ છોડી દો",
+    "orSkipRowsDesc": "આમાંથી કોઈ મૂલ્ય ધરાવતી દરેક પંક્તિ છોડી દો. છોડેલી પંક્તિઓ ઇમ્પોર્ટ થશે નહીં.",
+    "rowsWord": "પંક્તિઓ",
+    "skipBtn": "છોડો",
+    "columnWarningsTitle": "કોલમ ચેતવણીઓ"
   }
 }

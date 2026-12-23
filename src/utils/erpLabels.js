@@ -1781,7 +1781,10 @@ const ERP_TERM_TRANSLATIONS = {
   'Insert': { gu: 'ઉમેરો (Insert)', hi: 'जोड़ें (Insert)' },
   'Update': { gu: 'અપડેટ', hi: 'अपडेट' },
   'Partial Success': { gu: 'આંશિક સફળ', hi: 'आंशिक सफलता' },
-  'Timed Out': { gu: 'સમય સમાપ્ત', hi: 'समय समाप्त' }
+  'Timed Out': { gu: 'સમય સમાપ્ત', hi: 'समय समाप्त' },
+  'Failure': { gu: 'નિષ્ફળ (Failure)', hi: 'विफल (Failure)' },
+  'Import': { gu: 'ઇમ્પોર્ટ', hi: 'इम्पोर्ट' },
+  'Retry': { gu: 'ફરી પ્રયાસ કરો', hi: 'पुनः प्रयास करें' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
