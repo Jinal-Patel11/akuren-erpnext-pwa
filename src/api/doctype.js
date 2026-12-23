@@ -190,6 +190,11 @@ export function pickListFields(meta) {
     edPreferred.forEach((fn) => {
       if (metaFieldMap.has(fn)) fields.add(fn);
     });
+  } else if (meta?.name === 'Data Import') {
+    const diPreferred = ['status', 'reference_doctype', 'import_type', 'import_file', 'google_sheets_url'];
+    diPreferred.forEach((fn) => {
+      if (metaFieldMap.has(fn)) fields.add(fn);
+    });
   } else {
     const listCandidates = metaFields.filter(
       (f) =>

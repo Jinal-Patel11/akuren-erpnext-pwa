@@ -1179,5 +1179,31 @@
     "emptyTitle": "No Email Digest created",
     "emptySubtitle": "A regular email summing up how the business is doing.",
     "recipientsHelp": "Financial digests are sent only to enabled System Users with read access to the company and all records behind the enabled financial sections."
+  },
+  "dataImportModule": {
+    "selectDoctypeHint": "Select a Document Type to upload a file or Google Sheet.",
+    "importLogTitle": "Import Log",
+    "resultLabel": "Result",
+    "detailsLabel": "Details",
+    "totalRows": "Total rows",
+    "goToList": "Go to list",
+    "updatedLabel": "Updated",
+    "createdLabel": "Created",
+    "skippedLabel": "Skipped",
+    "failedLabel": "Failed",
+    "startedBy": "Started by",
+    "startedOn": "Started on",
+    "lastModifiedBy": "Last modified by",
+    "lastModifiedOn": "Last modified on",
+    "allTab": "All",
+    "successTab": "Success",
+    "failedTab": "Failed",
+    "exportImportLog": "Export Import Log",
+    "rowCol": "Row",
+    "statusCol": "Status",
+    "messageCol": "Message",
+    "youLabel": "You",
+    "noLogsYet": "No import logs recorded yet.",
+    "deleteConfirm": "Delete Data Import \"{{name}}\"?"
   }
 }

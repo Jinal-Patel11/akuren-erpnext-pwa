@@ -1774,7 +1774,14 @@ const ERP_TERM_TRANSLATIONS = {
   'Open Notifications': { gu: 'ખુલ્લા નોટિફિકેશન્સ', hi: 'खुली सूचनाएं' },
   'Add Quote': { gu: 'ક્વોટ ઉમેરો', hi: 'कोट जोड़ें' },
   'Annual Income': { gu: 'વાર્ષિક આવક', hi: 'वार्षिक आय' },
-  'Annual Expenses': { gu: 'વાર્ષિક ખર્ચ', hi: 'वार्षिक खर्च' }
+  'Annual Expenses': { gu: 'વાર્ષિક ખર્ચ', hi: 'वार्षिक खर्च' },
+  'New Data Import': { gu: 'નવું ડેટા ઇમ્પોર્ટ', hi: 'नया डेटा आयात' },
+  'Import Type': { gu: 'ઇમ્પોર્ટ પ્રકાર', hi: 'आयात प्रकार' },
+  'Import File': { gu: 'ઇમ્પોર્ટ ફાઇલ', hi: 'आयात फ़ाइल' },
+  'Insert': { gu: 'ઉમેરો (Insert)', hi: 'जोड़ें (Insert)' },
+  'Update': { gu: 'અપડેટ', hi: 'अपडेट' },
+  'Partial Success': { gu: 'આંશિક સફળ', hi: 'आंशिक सफलता' },
+  'Timed Out': { gu: 'સમય સમાપ્ત', hi: 'समय समाप्त' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

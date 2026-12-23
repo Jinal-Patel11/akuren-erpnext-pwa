@@ -530,6 +530,9 @@ export default function ListFilterBar({
         return fromMeta ? { ...fromMeta, ...fallback } : fallback;
       });
     }
+    if (doctype === 'Data Import') {
+      return [{ fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true }];
+    }
     if (doctype === 'Department') {
       const deptOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -866,6 +869,18 @@ export default function ListFilterBar({
         { fieldname: 'enabled', label: translateErpLabel('Enabled', i18n.language), translated: true },
         { fieldname: 'company', label: translateErpLabel('For Company', i18n.language), translated: true },
         { fieldname: 'frequency', label: translateErpLabel('How frequently?', i18n.language), translated: true },
+      ];
+    }
+
+    if (doctype === 'Data Import') {
+      return [
+        { fieldname: 'modified', label: t('listFilter.lastUpdatedOn'), translated: true },
+        { fieldname: 'creation', label: t('listFilter.createdOn'), translated: true },
+        { fieldname: 'name', label: translateErpLabel('ID', i18n.language), translated: true },
+        { fieldname: 'idx', label: t('listFilter.mostUsed'), translated: true },
+        { fieldname: 'reference_doctype', label: translateErpLabel('Document Type', i18n.language), translated: true },
+        { fieldname: 'import_type', label: translateErpLabel('Import Type', i18n.language), translated: true },
+        { fieldname: 'import_file', label: translateErpLabel('Import File', i18n.language), translated: true },
       ];
     }
 

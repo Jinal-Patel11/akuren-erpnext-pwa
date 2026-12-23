@@ -8496,6 +8496,168 @@ textarea {
   margin: 0 0 2px;
 }
 
+.dlv-di-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.dlv-di-pill.success {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.dlv-di-pill.pending {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.dlv-di-pill.error {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.di-page-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 12px;
+  flex-wrap: wrap;
+}
+
+.di-page-body {
+  padding: 18px 20px;
+}
+
+.di-page-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-top: 1px solid var(--border-color);
+  background: #fafafa;
+}
+
+.di-select-doctype-hint {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.di-log-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 36px;
+  margin-bottom: 18px;
+}
+
+@media (max-width: 767px) {
+  .di-log-summary-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.di-log-summary-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.di-log-col-heading {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-weight: 500;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.di-log-kv-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.di-log-k-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.di-goto-list-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.di-goto-list-link:hover {
+  text-decoration: underline;
+}
+
+.di-log-filter-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.di-log-seg-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--bg-subtle);
+  border-radius: 8px;
+}
+
+.di-log-seg-btn {
+  border: none;
+  background: transparent;
+  padding: 5px 12px;
+  border-radius: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.di-log-seg-btn.active {
+  background: #ffffff;
+  color: var(--text-primary);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.di-log-table-wrap {
+  max-height: 440px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.di-log-doc-link {
+  color: var(--text-primary);
+  text-decoration: underline;
+  font-weight: 500;
+}
+
 .lh-scripts-help {
   margin-top: 18px;
   color: var(--text-primary);

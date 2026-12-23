@@ -1179,5 +1179,31 @@
     "emptyTitle": "કોઈ ઇમેઇલ ડાયજેસ્ટ બનાવેલ નથી",
     "emptySubtitle": "વ્યવસાય કેવી રીતે ચાલી રહ્યો છે તેનો સારાંશ આપતો નિયમિત ઇમેઇલ.",
     "recipientsHelp": "નાણાકીય ડાયજેસ્ટ્સ ફક્ત તે સક્ષમ સિસ્ટમ વપરાશકર્તાઓને જ મોકલવામાં આવે છે જેમની પાસે કંપની અને સક્ષમ નાણાકીય વિભાગો પાછળના તમામ રેકોર્ડ્સની વાંચવાની ઍક્સેસ હોય."
+  },
+  "dataImportModule": {
+    "selectDoctypeHint": "ફાઇલ અથવા Google Sheet અપલોડ કરવા માટે ડોક્યુમેન્ટ પ્રકાર પસંદ કરો.",
+    "importLogTitle": "ઇમ્પોર્ટ લોગ",
+    "resultLabel": "પરિણામ",
+    "detailsLabel": "વિગતો",
+    "totalRows": "કુલ પંક્તિઓ",
+    "goToList": "યાદી પર જાઓ",
+    "updatedLabel": "અપડેટ થયેલ",
+    "createdLabel": "બનાવેલ",
+    "skippedLabel": "છોડેલ",
+    "failedLabel": "નિષ્ફળ",
+    "startedBy": "શરૂ કરનાર",
+    "startedOn": "શરૂ કર્યા તારીખ",
+    "lastModifiedBy": "છેલ્લે ફેરફાર કરનાર",
+    "lastModifiedOn": "છેલ્લા ફેરફાર તારીખ",
+    "allTab": "બધા",
+    "successTab": "સફળ",
+    "failedTab": "નિષ્ફળ",
+    "exportImportLog": "ઇમ્પોર્ટ લોગ નિકાસ કરો",
+    "rowCol": "પંક્તિ",
+    "statusCol": "સ્થિતિ",
+    "messageCol": "સંદેશ",
+    "youLabel": "તમે",
+    "noLogsYet": "હજી સુધી કોઈ ઇમ્પોર્ટ લોગ નથી.",
+    "deleteConfirm": "ડેટા ઇમ્પોર્ટ \"{{name}}\" કાઢી નાખવું છે?"
   }
 }

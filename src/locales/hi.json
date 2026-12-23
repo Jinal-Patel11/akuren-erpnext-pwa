@@ -1179,5 +1179,31 @@
     "emptyTitle": "कोई ईमेल डाइजेस्ट नहीं बनाया गया",
     "emptySubtitle": "व्यवसाय कैसा चल रहा है इसका सारांश देने वाला नियमित ईमेल।",
     "recipientsHelp": "वित्तीय डाइजेस्ट केवल उन्हीं सक्षम सिस्टम उपयोगकर्ताओं को भेजे जाते हैं जिनके पास कंपनी और सक्षम वित्तीय अनुभागों के पीछे के सभी रिकॉर्ड की पढ़ने की पहुंच होती है।"
+  },
+  "dataImportModule": {
+    "selectDoctypeHint": "फ़ाइल या Google Sheet अपलोड करने के लिए दस्तावेज़ प्रकार चुनें।",
+    "importLogTitle": "इम्पोर्ट लॉग",
+    "resultLabel": "परिणाम",
+    "detailsLabel": "विवरण",
+    "totalRows": "कुल पंक्तियाँ",
+    "goToList": "सूची पर जाएँ",
+    "updatedLabel": "अपडेट किया गया",
+    "createdLabel": "निर्मित",
+    "skippedLabel": "छोड़ा गया",
+    "failedLabel": "विफल",
+    "startedBy": "द्वारा शुरू किया गया",
+    "startedOn": "शुरू करने की तिथि",
+    "lastModifiedBy": "अंतिम संशोधक",
+    "lastModifiedOn": "अंतिम संशोधन तिथि",
+    "allTab": "सभी",
+    "successTab": "सफल",
+    "failedTab": "विफल",
+    "exportImportLog": "इम्पोर्ट लॉग निर्यात करें",
+    "rowCol": "पंक्ति",
+    "statusCol": "स्थिति",
+    "messageCol": "संदेश",
+    "youLabel": "आप",
+    "noLogsYet": "अभी तक कोई इम्पोर्ट लॉग दर्ज नहीं है।",
+    "deleteConfirm": "डेटा इम्पोर्ट \"{{name}}\" हटाएँ?"
   }
 }
