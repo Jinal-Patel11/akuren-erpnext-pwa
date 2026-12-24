@@ -996,14 +996,15 @@ function DocFormPageInner({ isSingleMode = false }) {
       } else {
         const loaded = await getDoc(doctype, docName);
         setDoc(loaded || {});
-        if (!dtMeta?.issingle) {
+        if (!dtMeta?.issingle || doctype === 'System Settings') {
+          const targetName = dtMeta?.issingle ? doctype : docName;
           const [files, cmts] = await Promise.all([
-            getDocAttachments(doctype, docName).catch(() => []),
+            getDocAttachments(doctype, targetName).catch(() => []),
             listDocs('Comment', {
               fields: ['name', 'content', 'comment_by', 'creation'],
               filters: [
                 ['reference_doctype', '=', doctype],
-                ['reference_name', '=', docName],
+                ['reference_name', '=', targetName],
                 ['comment_type', '=', 'Comment'],
               ],
               limit: 20,
@@ -1200,7 +1201,7 @@ function DocFormPageInner({ isSingleMode = false }) {
 
   const setField = (fieldname, value) => {
     setDoc((prev) => {
-      if (doctype === 'Print Settings') {
+      if (['Print Settings', 'System Settings'].includes(doctype)) {
         setUndoStack((u) => [...u.slice(-24), prev]);
         setRedoStack([]);
       }
@@ -1248,7 +1249,7 @@ function DocFormPageInner({ isSingleMode = false }) {
   }, [singleMoreOpen]);
 
   useEffect(() => {
-    if (doctype !== 'Print Settings') return undefined;
+    if (!['Print Settings', 'System Settings'].includes(doctype)) return undefined;
     const onKey = (e) => {
       const tag = String(e.target?.tagName || '').toLowerCase();
       const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
@@ -2608,6 +2609,60 @@ function DocFormPageInner({ isSingleMode = false }) {
       );
     }
 
+    if (field.fieldtype === 'Table MultiSelect' || Array.isArray(value)) {
+      const selectedRows = Array.isArray(value) ? value : [];
+      const linkTargetDt = field.childLinkDoctype || 'Role';
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+          {selectedRows.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+              {selectedRows.map((r, idx) => {
+                const labelVal = typeof r === 'object' && r ? (r.role || r.user || r.name || '') : String(r || '');
+                return (
+                  <span key={`${labelVal}-${idx}`} className="chip active" style={{ minHeight: 26, fontSize: 12, padding: '0 8px', gap: 6 }}>
+                    <span>{labelVal}</span>
+                    {!disabled && (
+                      <button
+                        type="button"
+                        style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', display: 'inline-flex' }}
+                        onClick={() => onChange(selectedRows.filter((_, i) => i !== idx))}
+                        aria-label={t('common.delete')}
+                      >
+                        <X size={12} />
+                      </button>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 6 }}>
+            <input
+              type="text"
+              className="form-input"
+              readOnly
+              value=""
+              disabled={disabled}
+              placeholder={disabled ? '' : t('desk.selectItemTitle', { name: translateErpLabel(linkTargetDt, i18n.language) })}
+              onClick={() => {
+                if (disabled) return;
+                setLinkModal({
+                  open: true,
+                  targetDoctype: linkTargetDt,
+                  label: translateErpLabel(field.label || field.fieldname, i18n.language),
+                  onPick: (picked) => {
+                    if (!picked) return;
+                    const exists = selectedRows.some((r) => (typeof r === 'object' && r ? r.role || r.name : r) === picked);
+                    if (!exists) onChange([...selectedRows, { role: picked }]);
+                  },
+                });
+              }}
+            />
+          </div>
+        </div>
+      );
+    }
+
     return (
       <input
         type="text"
@@ -2873,7 +2928,7 @@ function DocFormPageInner({ isSingleMode = false }) {
                 </button>
               )}
 
-              {doctype === 'Print Settings' && (
+              {['Print Settings', 'System Settings'].includes(doctype) && (
                 <div style={{ position: 'relative' }} ref={singleMoreRef}>
                   <button
                     type="button"
@@ -3908,6 +3963,29 @@ Details
                           </p>
                         </div>
                       )}
+                      {section.isFrappectlHelp && (
+                        <div className="lh-scripts-help" style={{ marginTop: 4 }}>
+                          <p>{t('systemSettingsModule.frappectlIntro')}</p>
+                          <p>{t('systemSettingsModule.frappectlInstallLabel')}</p>
+                          <pre className="lh-scripts-pre">{`uv tool install frappectl`}</pre>
+                          <p>{t('systemSettingsModule.frappectlSigninLabel')}</p>
+                          <pre className="lh-scripts-pre">{`frappectl auth login https://next.akuren.cloud`}</pre>
+                          <p>{t('systemSettingsModule.frappectlUseLabel')}</p>
+                          <pre className="lh-scripts-pre">{`frappectl doc list ToDo\nfrappectl guide\nfrappectl assistant claude`}</pre>
+                          <p>
+                            {t('systemSettingsModule.frappectlMorePrefix')}{' '}
+                            <a
+                              href="https://github.com/frappe/frappectl"
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{ color: 'inherit', fontWeight: 700, textDecoration: 'none' }}
+                            >
+                              github.com/frappe/frappectl
+                            </a>
+                            .
+                          </p>
+                        </div>
+                      )}
                       {section.roleInfoKey && (
                         isNew ? (
                           <p className="role-info-empty-msg">{t('roleModule.saveFirstMsg')}</p>
@@ -4133,7 +4211,7 @@ Details
           )}
 
           {/* Comments / Timeline */}
-          {(!isSingle || doctype === 'Print Settings') && !isNew && (doc.name || isSingle) && (
+          {(!isSingle || ['Print Settings', 'System Settings'].includes(doctype)) && !isNew && (doc.name || isSingle) && (
             <div className="erp-card stack-sm">
               <div className="section-header">
                 <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

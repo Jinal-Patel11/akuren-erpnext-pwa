@@ -29,6 +29,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Communication Medium',
   'Code List',
   'Common Code',
+  'System Settings',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -324,6 +325,63 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       timeslots: [],
     };
   }
+  if (doctype === 'System Settings') {
+    return {
+      country: 'India',
+      time_zone: 'Asia/Kolkata',
+      language: 'English',
+      currency: 'INR',
+      enable_onboarding: 1,
+      disable_document_sharing: 0,
+      date_format: 'dd-mm-yyyy',
+      time_format: 'HH:mm:ss',
+      number_format: '#,##,###.##',
+      use_number_format_from_currency: 0,
+      first_day_of_the_week: 'Sunday',
+      float_precision: '3',
+      rounding_method: "Banker's Rounding",
+      show_absolute_datetime_in_timeline: 0,
+      apply_strict_user_permissions: 0,
+      show_external_link_warning: 'Never',
+      session_expiry: '170:00',
+      document_share_key_expiry: 30,
+      allow_only_one_session_per_user: 0,
+      disable_user_pass_login: 0,
+      max_signups_allowed_per_hour: 300,
+      allow_login_using_mobile_number: 1,
+      allow_login_using_user_name: 1,
+      login_with_email_link: 1,
+      login_with_email_link_expiry: 10,
+      rate_limit_for_email_link_login: 0,
+      allow_consecutive_login_attempts: 10,
+      allow_login_after_fail: 60,
+      enable_two_factor_auth: 0,
+      logout_on_password_reset: 1,
+      force_user_to_reset_password: 0,
+      reset_password_link_expiry_duration: '20m',
+      password_reset_limit: 3,
+      enable_password_policy: 1,
+      minimum_password_score: '2',
+      email_retry_limit: 3,
+      attach_view_link: 1,
+      store_attached_pdf_document: 1,
+      max_file_size: 0,
+      max_zip_extract_size: 0,
+      strip_exif_metadata_from_uploaded_images: 1,
+      delete_background_exported_reports_after: 48,
+      default_app: 'erpnext',
+      dashboards: 'Insights',
+      hide_empty_read_only_fields: 1,
+      number_of_backups: 3,
+      max_auto_email_report_per_user: 20,
+      max_report_rows: 100000,
+      submission_queue_timeout: 600,
+      run_jobs_only_daily_if_inactive_for: 4,
+      enable_telemetry: 1,
+      link_field_results_limit: 10,
+      enable_mcp: 1,
+    };
+  }
   return {};
 }
 
@@ -364,6 +422,7 @@ function buildSection(metaMap, cfg, metaFields = []) {
     showSectionWhenCheckedField: cfg.showSectionWhenCheckedField || '',
     isLetterHeadScriptsHelp: Boolean(cfg.isLetterHeadScriptsHelp),
     isEmailTemplateHelp: Boolean(cfg.isEmailTemplateHelp),
+    isFrappectlHelp: Boolean(cfg.isFrappectlHelp),
     isPrintStylePreview: Boolean(cfg.isPrintStylePreview),
     roleInfoKey: cfg.roleInfoKey || '',
     isDividedColumns: true,
@@ -2771,6 +2830,659 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 isGridTable: true,
               },
             ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'System Settings') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'country', label: 'Country', fieldtype: 'Link', options: 'Country' },
+              { fieldname: 'language', label: 'Language', fieldtype: 'Link', options: 'Language', reqd: 1 },
+            ],
+            right: [
+              {
+                fieldname: 'time_zone',
+                label: 'Time Zone',
+                fieldtype: 'Select',
+                options: 'Asia/Kolkata\nUTC\nAmerica/New_York\nEurope/London\nAsia/Dubai\nAsia/Singapore\nAustralia/Sydney',
+                reqd: 1,
+              },
+              {
+                fieldname: 'currency',
+                label: 'Currency',
+                fieldtype: 'Link',
+                options: 'Currency',
+                helperKey: 'systemSettingsModule.currencyHelp',
+              },
+              { fieldname: 'enable_onboarding', label: 'Enable Onboarding', fieldtype: 'Check' },
+              { fieldname: 'disable_document_sharing', label: 'Disable Document Sharing', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Date and Number Format',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'date_format',
+                label: 'Date Format',
+                fieldtype: 'Select',
+                options: 'yyyy-mm-dd\ndd-mm-yyyy\ndd/mm/yyyy\ndd.mm.yyyy\nmm/dd/yyyy\nmm-dd-yyyy',
+                reqd: 1,
+              },
+              {
+                fieldname: 'time_format',
+                label: 'Time Format',
+                fieldtype: 'Select',
+                options: 'HH:mm:ss\nHH:mm',
+                reqd: 1,
+              },
+              {
+                fieldname: 'number_format',
+                label: 'Number Format',
+                fieldtype: 'Select',
+                options: '#,###.##\n#.###,##\n# ###.##\n# ###,##\n#\'###.##\n#, ###.##\n#,##,###.##\n#,###.###\n#.###\n#,###',
+                reqd: 1,
+              },
+              {
+                fieldname: 'use_number_format_from_currency',
+                label: 'Use Number Format from Currency',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'first_day_of_the_week',
+                label: 'First Day of the Week',
+                fieldtype: 'Select',
+                options: 'Sunday\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'float_precision',
+                label: 'Float Precision',
+                fieldtype: 'Select',
+                options: '\n2\n3\n4\n5\n6\n7\n8\n9',
+              },
+              {
+                fieldname: 'currency_precision',
+                label: 'Currency Precision',
+                fieldtype: 'Select',
+                options: '\n0\n1\n2\n3\n4\n5\n6\n7\n8\n9',
+                helperKey: 'systemSettingsModule.currencyPrecisionHelp',
+              },
+              {
+                fieldname: 'rounding_method',
+                label: 'Rounding Method',
+                fieldtype: 'Select',
+                options: "Banker's Rounding (legacy)\nBanker's Rounding\nCommercial Rounding",
+              },
+              {
+                fieldname: 'show_absolute_datetime_in_timeline',
+                label: 'Show Absolute Datetime in Timeline',
+                fieldtype: 'Check',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Permissions',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'apply_strict_user_permissions',
+                label: 'Apply Strict User Permissions',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.strictPermissionsHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'show_external_link_warning',
+                label: 'Show External Link Warning',
+                fieldtype: 'Select',
+                options: 'Always\nAsk\nNever',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Login',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'session_expiry',
+                label: 'Session Expiry (idle timeout)',
+                fieldtype: 'Data',
+                helperKey: 'systemSettingsModule.sessionExpiryHelp',
+              },
+              {
+                fieldname: 'document_share_key_expiry',
+                label: 'Document Share Key Expiry (in Days)',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.shareKeyExpiryHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'allow_only_one_session_per_user',
+                label: 'Allow only one session per user',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.oneSessionHelp',
+              },
+              {
+                fieldname: 'disable_user_pass_login',
+                label: 'Disable Username/Password Login',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.disableUserPassHelp',
+              },
+              {
+                fieldname: 'max_signups_allowed_per_hour',
+                label: 'Max signups allowed per hour',
+                fieldtype: 'Int',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Login Methods',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'allow_login_using_mobile_number',
+                label: 'Allow Login using Mobile Number',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.loginMobileHelp',
+              },
+              {
+                fieldname: 'allow_login_using_user_name',
+                label: 'Allow Login using User Name',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.loginUsernameHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'login_with_email_link',
+                label: 'Login with email link',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.loginEmailLinkHelp',
+              },
+              {
+                fieldname: 'login_with_email_link_expiry',
+                label: 'Login with email link expiry (in minutes)',
+                fieldtype: 'Int',
+              },
+              {
+                fieldname: 'rate_limit_for_email_link_login',
+                label: 'Rate limit for email link login',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.emailLinkRateLimitHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Brute Force Security',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'allow_consecutive_login_attempts',
+                label: 'Allow Consecutive Login Attempts',
+                fieldtype: 'Int',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'allow_login_after_fail',
+                label: 'Allow Login After Fail',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.inSecondsHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Two Factor Authentication',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'enable_two_factor_auth', label: 'Enable Two Factor Auth', fieldtype: 'Check' },
+              {
+                fieldname: 'bypass_2fa_for_retricted_ip_users',
+                label: 'Bypass Two Factor Auth for users who login from restricted IP Address',
+                fieldtype: 'Check',
+                showWhenCheckedField: 'enable_two_factor_auth',
+              },
+              {
+                fieldname: 'bypass_restrict_ip_check_if_2fa_enabled',
+                label: 'Bypass Restrict IP Address check If Two Factor Auth Enabled',
+                fieldtype: 'Check',
+                showWhenCheckedField: 'enable_two_factor_auth',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'two_factor_method',
+                label: 'Two Factor Method',
+                fieldtype: 'Select',
+                options: 'OTP App\nEmail\nAll',
+                showWhenCheckedField: 'enable_two_factor_auth',
+              },
+              {
+                fieldname: 'lifespan_qrcode_image',
+                label: 'Lifespan of QR Code Image',
+                fieldtype: 'Int',
+                showWhenCheckedField: 'enable_two_factor_auth',
+              },
+              {
+                fieldname: 'otp_issuer_name',
+                label: 'OTP Issuer Name',
+                fieldtype: 'Data',
+                showWhenCheckedField: 'enable_two_factor_auth',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Password',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Password',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'logout_on_password_reset',
+                label: 'Logout All Sessions on Password Reset',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'force_user_to_reset_password',
+                label: 'Force User to Reset Password',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.inDaysHelp',
+              },
+              {
+                fieldname: 'reset_password_link_expiry_duration',
+                label: 'Reset Password Link Expiry Duration',
+                fieldtype: 'Data',
+                preserveFieldname: true,
+              },
+              {
+                fieldname: 'password_reset_limit',
+                label: 'Password Reset Link Generation Limit',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.resetLimitHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'enable_password_policy',
+                label: 'Enable Password Policy',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.passwordPolicyHelp',
+              },
+              {
+                fieldname: 'minimum_password_score',
+                label: 'Minimum Password Score',
+                fieldtype: 'Select',
+                options: '0\n1\n2\n3\n4',
+                helperKey: 'systemSettingsModule.minScoreHelp',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Email',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'email_footer_address',
+                label: 'Email Footer Address',
+                fieldtype: 'Small Text',
+                helperKey: 'systemSettingsModule.emailFooterHelp',
+              },
+              { fieldname: 'email_retry_limit', label: 'Email Retry Limit', fieldtype: 'Int' },
+            ],
+            right: [
+              {
+                fieldname: 'disable_standard_email_footer',
+                label: 'Disable Standard Email Footer',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'hide_footer_in_auto_email_reports',
+                label: 'Hide footer in auto email reports',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'attach_view_link',
+                label: 'Include Web View Link in Email',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'store_attached_pdf_document',
+                label: 'Store Attached PDF Document',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.storePdfHelp',
+              },
+              {
+                fieldname: 'welcome_email_template',
+                label: 'Welcome Email Template',
+                fieldtype: 'Link',
+                options: 'Email Template',
+              },
+              {
+                fieldname: 'reset_password_template',
+                label: 'Reset Password Template',
+                fieldtype: 'Link',
+                options: 'Email Template',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Files',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'max_file_size', label: 'Max File Size (MB)', fieldtype: 'Int' },
+              {
+                fieldname: 'max_zip_extract_size',
+                label: 'Max Zip Extract Size (MB)',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.maxZipHelp',
+              },
+              {
+                fieldname: 'allow_guests_to_upload_files',
+                label: 'Allow Guests to Upload Files',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.guestUploadHelp',
+              },
+              {
+                fieldname: 'force_web_capture_mode_for_uploads',
+                label: 'Force Web Capture Mode for Uploads',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.webCaptureHelp',
+              },
+              {
+                fieldname: 'strip_exif_metadata_from_uploaded_images',
+                label: 'Strip EXIF tags from uploaded images',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'only_allow_system_managers_to_upload_public_files',
+                label: 'Only allow System Managers to upload public files',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.publicFilesHelp',
+              },
+              {
+                fieldname: 'delete_background_exported_reports_after',
+                label: 'Delete Background Exported Reports After (Hours)',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.deleteReportsHelp',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'allowed_file_extensions',
+                label: 'Allowed File Extensions',
+                fieldtype: 'Small Text',
+                helperKey: 'systemSettingsModule.allowedExtHelp',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'App',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'default_app',
+                label: 'Default App',
+                fieldtype: 'Select',
+                options: 'frappe\nerpnext\ntelephony',
+                helperKey: 'systemSettingsModule.defaultAppHelp',
+              },
+              {
+                fieldname: 'dashboards',
+                label: 'Dashboards',
+                fieldtype: 'Select',
+                options: 'Insights\nClassic',
+                helperKey: 'systemSettingsModule.dashboardsHelp',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Display',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'disable_system_update_notification',
+                label: 'Disable System Update Notification',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'disable_changelog_notification',
+                label: 'Disable Change Log Notification',
+                fieldtype: 'Check',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'hide_empty_read_only_fields',
+                label: 'Hide Empty Read-Only Fields',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'disable_product_suggestion',
+                label: 'Disable Product Suggestion',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'use_classic_charts',
+                label: 'Use Classic Charts',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.classicChartsHelp',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Backups',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'number_of_backups',
+                label: 'Number of Backups',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.backupsHelp',
+              },
+              { fieldname: 'encrypt_backup', label: 'Encrypt Backups', fieldtype: 'Check' },
+              {
+                fieldname: 'backup_encryption_key',
+                label: 'Backup Encryption Key',
+                fieldtype: 'Data',
+                showWhenCheckedField: 'encrypt_backup',
+              },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'Advanced',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Reports',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'max_auto_email_report_per_user',
+                label: 'Max auto email report per user',
+                fieldtype: 'Int',
+              },
+              {
+                fieldname: 'max_report_rows',
+                label: 'Max Report Rows',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.maxReportRowsHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Snapshot Reports',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'enable_snapshot_reports',
+                label: 'Enable Snapshot Reports',
+                fieldtype: 'Check',
+                infoTipKey: 'systemSettingsModule.snapshotReportsTip',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Background Workers',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'dormant_background_workers_timeout',
+                label: 'Submission Queue Timeout',
+                fieldtype: 'Int',
+                infoTipKey: 'systemSettingsModule.submissionTimeoutTip',
+              },
+              {
+                fieldname: 'run_jobs_only_daily_if_inactive_for',
+                label: 'Run Jobs only Daily if Inactive For (Days)',
+                fieldtype: 'Int',
+                helperKey: 'systemSettingsModule.inactiveJobsHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Telemetry',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'enable_telemetry',
+                label: 'Show Full Error and Allow Reporting of Issues to the Developer',
+                fieldtype: 'Check',
+              },
+              {
+                fieldname: 'allow_sending_usage_data',
+                label: 'Allow Sending Usage Data for Improving Applications',
+                fieldtype: 'Check',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Search',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'link_field_results_limit',
+                label: 'Link Field Results Limit',
+                fieldtype: 'Int',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'allow_clearing_link_fields',
+                label: 'Allow Clearing Link Fields',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.clearLinkFieldsHelp',
+              },
+              {
+                fieldname: 'enable_combobox_fields',
+                label: 'Enable Combobox Fields (Beta)',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.comboboxHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'API Logging',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'log_api_requests', label: 'Log API Requests', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'AI Agents',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'MCP Settings',
+            twoColLayout: true,
+            left: [
+              {
+                fieldname: 'enable_mcp',
+                label: 'Enable MCP',
+                fieldtype: 'Check',
+                helperKey: 'systemSettingsModule.enableMcpHelp',
+              },
+              {
+                fieldname: 'additional_allowed_mcp_roles',
+                label: 'Additional Allowed MCP Roles',
+                fieldtype: 'Data',
+                preserveFieldname: true,
+                helperKey: 'systemSettingsModule.mcpRolesHelp',
+              },
+              {
+                fieldname: 'mcp_server_name',
+                label: 'Server Name',
+                fieldtype: 'Data',
+                helperKey: 'systemSettingsModule.serverNameHelp',
+              },
+              {
+                fieldname: 'agent_instructions',
+                label: 'Agent Instructions',
+                fieldtype: 'Small Text',
+                helperKey: 'systemSettingsModule.agentInstructionsHelp',
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'frappectl',
+            isFrappectlHelp: true,
           }, metaFields),
         ],
       },
