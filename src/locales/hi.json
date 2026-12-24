@@ -1313,5 +1313,12 @@
     "frappectlSigninLabel": "इस साइट में साइन इन करें:",
     "frappectlUseLabel": "फिर इसका उपयोग करें:",
     "frappectlMorePrefix": "अधिक जानकारी के लिए देखें"
+  },
+  "globalDefaultsModule": {
+    "hideCurrencySymbolHelp": "मुद्राओं के बगल में $ आदि जैसा कोई चिह्न न दिखाएँ।",
+    "disableRoundedTotalHelp": "यदि अक्षम है, तो किसी भी लेनदेन में 'Rounded Total' फ़ील्ड दिखाई नहीं देगी",
+    "disableInWordsHelp": "यदि अक्षम है, तो किसी भी लेनदेन में 'In Words' फ़ील्ड दिखाई नहीं देगी",
+    "usePostingDatetimeHelp": "चेक किए जाने पर, सिस्टम दस्तावेज़ का नामकरण करने के लिए creation datetime के बजाय दस्तावेज़ के posting datetime का उपयोग करेगा।",
+    "enableItemSearchIndexTip": "आइटम खोज को तेज़ करने के लिए आइटम सर्च इंडेक्स सक्षम करें।"
   }
 }

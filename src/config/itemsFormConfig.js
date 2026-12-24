@@ -30,6 +30,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Code List',
   'Common Code',
   'System Settings',
+  'Global Defaults',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -380,6 +381,17 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       enable_telemetry: 1,
       link_field_results_limit: 10,
       enable_mcp: 1,
+    };
+  }
+  if (doctype === 'Global Defaults') {
+    return {
+      country: 'India',
+      default_currency: 'INR',
+      hide_currency_symbol: 'No',
+      disable_rounded_total: 0,
+      disable_in_words: 0,
+      use_posting_datetime_for_naming_documents: 0,
+      enable_item_search_index: 0,
     };
   }
   return {};
@@ -3483,6 +3495,60 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
           buildSection(metaMap, {
             label: 'frappectl',
             isFrappectlHelp: true,
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Global Defaults') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: '',
+            twoColLayout: true,
+            left: [
+              { fieldname: 'default_company', label: 'Default Company', fieldtype: 'Link', options: 'Company' },
+              { fieldname: 'country', label: 'Country', fieldtype: 'Link', options: 'Country' },
+              { fieldname: 'default_distance_unit', label: 'Default Distance Unit', fieldtype: 'Link', options: 'UOM' },
+            ],
+            right: [
+              { fieldname: 'default_currency', label: 'Default Currency', fieldtype: 'Link', options: 'Currency', reqd: 1 },
+              {
+                fieldname: 'hide_currency_symbol',
+                label: 'Hide Currency Symbol',
+                fieldtype: 'Select',
+                options: 'No\nYes',
+                helperKey: 'globalDefaultsModule.hideCurrencySymbolHelp',
+              },
+              {
+                fieldname: 'disable_rounded_total',
+                label: 'Disable Rounded Total',
+                fieldtype: 'Check',
+                helperKey: 'globalDefaultsModule.disableRoundedTotalHelp',
+              },
+              {
+                fieldname: 'disable_in_words',
+                label: 'Disable In Words',
+                fieldtype: 'Check',
+                helperKey: 'globalDefaultsModule.disableInWordsHelp',
+              },
+              {
+                fieldname: 'use_posting_datetime_for_naming_documents',
+                label: 'Use Posting Datetime for Naming Documents',
+                fieldtype: 'Check',
+                helperKey: 'globalDefaultsModule.usePostingDatetimeHelp',
+              },
+              {
+                fieldname: 'enable_item_search_index',
+                label: 'Enable Item Search Index',
+                fieldtype: 'Check',
+                infoTipKey: 'globalDefaultsModule.enableItemSearchIndexTip',
+              },
+            ],
           }, metaFields),
         ],
       },

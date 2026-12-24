@@ -996,7 +996,7 @@ function DocFormPageInner({ isSingleMode = false }) {
       } else {
         const loaded = await getDoc(doctype, docName);
         setDoc(loaded || {});
-        if (!dtMeta?.issingle || doctype === 'System Settings') {
+        if (!dtMeta?.issingle || ['System Settings', 'Global Defaults'].includes(doctype)) {
           const targetName = dtMeta?.issingle ? doctype : docName;
           const [files, cmts] = await Promise.all([
             getDocAttachments(doctype, targetName).catch(() => []),
@@ -1201,7 +1201,7 @@ function DocFormPageInner({ isSingleMode = false }) {
 
   const setField = (fieldname, value) => {
     setDoc((prev) => {
-      if (['Print Settings', 'System Settings'].includes(doctype)) {
+      if (['Print Settings', 'System Settings', 'Global Defaults'].includes(doctype)) {
         setUndoStack((u) => [...u.slice(-24), prev]);
         setRedoStack([]);
       }
@@ -1249,7 +1249,7 @@ function DocFormPageInner({ isSingleMode = false }) {
   }, [singleMoreOpen]);
 
   useEffect(() => {
-    if (!['Print Settings', 'System Settings'].includes(doctype)) return undefined;
+    if (!['Print Settings', 'System Settings', 'Global Defaults'].includes(doctype)) return undefined;
     const onKey = (e) => {
       const tag = String(e.target?.tagName || '').toLowerCase();
       const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
@@ -2928,7 +2928,7 @@ function DocFormPageInner({ isSingleMode = false }) {
                 </button>
               )}
 
-              {['Print Settings', 'System Settings'].includes(doctype) && (
+              {['Print Settings', 'System Settings', 'Global Defaults'].includes(doctype) && (
                 <div style={{ position: 'relative' }} ref={singleMoreRef}>
                   <button
                     type="button"
@@ -4211,7 +4211,7 @@ Details
           )}
 
           {/* Comments / Timeline */}
-          {(!isSingle || ['Print Settings', 'System Settings'].includes(doctype)) && !isNew && (doc.name || isSingle) && (
+          {(!isSingle || ['Print Settings', 'System Settings', 'Global Defaults'].includes(doctype)) && !isNew && (doc.name || isSingle) && (
             <div className="erp-card stack-sm">
               <div className="section-header">
                 <h2 className="section-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>

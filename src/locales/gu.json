@@ -1313,5 +1313,12 @@
     "frappectlSigninLabel": "આ સાઇટ પર સાઇન ઇન કરો:",
     "frappectlUseLabel": "પછી ઉપયોગ કરો:",
     "frappectlMorePrefix": "વધુ માહિતી માટે જુઓ"
+  },
+  "globalDefaultsModule": {
+    "hideCurrencySymbolHelp": "ચલણોની બાજુમાં $ વગેરે જેવું કોઈ પ્રતીક બતાવશો નહીં.",
+    "disableRoundedTotalHelp": "જો અક્ષમ હોય, તો કોઈપણ ટ્રાન્ઝેક્શનમાં 'Rounded Total' ફીલ્ડ દેખાશે નહીં",
+    "disableInWordsHelp": "જો અક્ષમ હોય, તો કોઈપણ ટ્રાન્ઝેક્શનમાં 'In Words' ફીલ્ડ દેખાશે નહીં",
+    "usePostingDatetimeHelp": "જ્યારે ચેક કરેલ હોય, ત્યારે સિસ્ટમ દસ્તાવેજના નામકરણ માટે creation datetime ને બદલે દસ્તાવેજના posting datetime નો ઉપયોગ કરશે.",
+    "enableItemSearchIndexTip": "આઇટમ શોધ ઝડપી બનાવવા માટે આઇટમ સર્ચ ઇન્ડેક્સ સક્ષમ કરો."
   }
 }

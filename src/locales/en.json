@@ -1313,5 +1313,12 @@
     "frappectlSigninLabel": "Sign in to this site:",
     "frappectlUseLabel": "Then use it:",
     "frappectlMorePrefix": "For more information, see"
+  },
+  "globalDefaultsModule": {
+    "hideCurrencySymbolHelp": "Do not show any symbol like $ etc next to currencies.",
+    "disableRoundedTotalHelp": "If disable, 'Rounded Total' field will not be visible in any transaction",
+    "disableInWordsHelp": "If disable, 'In Words' field will not be visible in any transaction",
+    "usePostingDatetimeHelp": "When checked, the system will use the posting datetime of the document for naming the document instead of the creation datetime of the document.",
+    "enableItemSearchIndexTip": "Enable indexed search for items to speed up item lookup."
   }
 }

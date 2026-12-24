@@ -1963,7 +1963,17 @@ const ERP_TERM_TRANSLATIONS = {
   'Additional Allowed MCP Roles': { gu: 'વધારાની મંજૂર MCP ભૂમિકાઓ', hi: 'अतिरिक्त अनुमत MCP भूमिकाएँ' },
   'Server Name': { gu: 'સર્વર નામ', hi: 'सर्वर नाम' },
   'Agent Instructions': { gu: 'એજન્ટ સૂચનાઓ', hi: 'एजेंट निर्देश' },
-  'frappectl': { gu: 'frappectl', hi: 'frappectl' }
+  'frappectl': { gu: 'frappectl', hi: 'frappectl' },
+  'Default Company': { gu: 'ડિફોલ્ટ કંપની', hi: 'डिफ़ॉल्ट कंपनी' },
+  'Default Distance Unit': { gu: 'ડિફોલ્ટ અંતર એકમ', hi: 'डिफ़ॉल्ट दूरी इकाई' },
+  'Default Currency': { gu: 'ડિફોલ્ટ ચલણ', hi: 'डिफ़ॉल्ट मुद्रा' },
+  'Hide Currency Symbol': { gu: 'ચલણ પ્રતીક છુપાવો', hi: 'मुद्रा चिह्न छिपाएँ' },
+  'No': { gu: 'ના', hi: 'नहीं' },
+  'Yes': { gu: 'હા', hi: 'हाँ' },
+  'Disable Rounded Total': { gu: 'રાઉન્ડેડ ટોટલ અક્ષમ કરો', hi: 'राउंडेड टोटल अक्षम करें' },
+  'Disable In Words': { gu: 'શબ્દોમાં અક્ષમ કરો', hi: 'शब्दों में अक्षम करें' },
+  'Use Posting Datetime for Naming Documents': { gu: 'દસ્તાવેજના નામકરણ માટે પોસ્ટિંગ તારીખ-સમય વાપરો', hi: 'दस्तावेज़ नामकरण के लिए पोस्टिंग दिनांक-समय उपयोग करें' },
+  'Enable Item Search Index': { gu: 'આઇટમ સર્ચ ઇન્ડેક્સ સક્ષમ કરો', hi: 'आइटम सर्च इंडेक्स सक्षम करें' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(
