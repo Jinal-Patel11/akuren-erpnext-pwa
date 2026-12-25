@@ -236,15 +236,19 @@ export async function fetchWorkspaces(force = false) {
     // Fallback to static ERP_MODULES
   }
 
-  cachedWorkspaces = ERP_MODULES.map((m) => ({
-    name: m.label,
-    title: m.label,
-    label: m.label,
-    slug: m.id,
-    module: m.label,
-    fallbackRoute: m.route,
-    content: '',
-  }));
+  cachedWorkspaces = ERP_MODULES.map((m) => {
+    const deskSlug = m.route?.startsWith('/desk/') ? m.route.replace('/desk/', '') : m.id;
+    const displayName = deskSlug === 'accounting' ? 'Accounting' : m.label;
+    return {
+      name: displayName,
+      title: displayName,
+      label: displayName,
+      slug: deskSlug,
+      module: m.label,
+      fallbackRoute: m.route,
+      content: '',
+    };
+  });
   return cachedWorkspaces;
 }
 
@@ -491,7 +495,21 @@ export async function fetchWorkspacePage(workspaceNameOrSlug) {
         w.name.toLowerCase() === String(workspaceNameOrSlug).toLowerCase()
     ) || null;
 
-  const pageName = match?.name || (targetSlug === 'home' ? 'Home' : workspaceNameOrSlug || 'Home');
+  const fallbackModMatch = ERP_MODULES.find(
+    (m) =>
+      m.id === targetSlug ||
+      m.route === `/desk/${targetSlug}` ||
+      m.label.toLowerCase() === String(workspaceNameOrSlug || '').toLowerCase()
+  );
+  const prettySlug =
+    targetSlug === 'accounting'
+      ? 'Accounting'
+      : targetSlug === 'home'
+      ? 'Home'
+      : fallbackModMatch?.label ||
+        String(workspaceNameOrSlug || 'Home').replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+  const pageName = match?.name || prettySlug;
   let contentBlocks = parseWorkspaceContent(match?.content);
 
   try {

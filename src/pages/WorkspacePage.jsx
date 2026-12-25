@@ -467,10 +467,13 @@ export default function WorkspacePage({ overrideSlug = '', overrideModuleId = ''
       (m) =>
         m.id === activeModuleId ||
         m.id === effectiveSlug ||
+        m.route === `/desk/${effectiveSlug}` ||
         m.label.toLowerCase() === effectiveSlug
     ) || null;
 
-  const rawTitle = data?.workspace?.title || fallbackMod?.label || effectiveSlug;
+  const rawTitle =
+    data?.workspace?.title ||
+    (effectiveSlug === 'accounting' ? 'Accounting' : fallbackMod?.label || effectiveSlug);
   const title = translateErpLabel(rawTitle, i18n.language);
 
   const renderedBlocks = useMemo(() => {
