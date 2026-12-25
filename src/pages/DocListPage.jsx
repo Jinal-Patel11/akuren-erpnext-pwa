@@ -717,7 +717,11 @@ export default function DocListPage() {
         <div className="erp-card erp-card-amber doclist-top-card">
           <div
             className={`row-between doclist-header-row ${
-              isUserPermissionDocType ? 'doclist-header-userperm' : ''
+              isUserPermissionDocType
+                ? 'doclist-header-userperm'
+                : isAccountDocType && viewMode === 'tree'
+                ? 'doclist-header-account'
+                : ''
             }`}
             style={{ marginBottom: viewMode === 'dashboard' ? 0 : 8 }}
           >
@@ -765,6 +769,30 @@ export default function DocListPage() {
                   </div>
                   {listViewSwitcher}
                 </div>
+              ) : isAccountDocType && viewMode === 'tree' ? (
+                <div className="dlv-account-controls">
+                  <div className="dlv-account-controls-left">
+                    {listViewSwitcher}
+                    <AccountViewDropdown company={coaCompany} />
+                  </div>
+                  <div className="dlv-account-controls-right">
+                    <button
+                      type="button"
+                      className="icon-btn dlv-refresh-btn"
+                      onClick={() => setTreeRefreshTick((n) => n + 1)}
+                      disabled={loading}
+                      title={t('common.refresh')}
+                    >
+                      <RefreshCw size={15} className={loading ? 'spin' : undefined} />
+                    </button>
+                    <AccountTreeMoreMenu
+                      onRebuildDone={(ok) => {
+                        setTreeRefreshTick((n) => n + 1);
+                        if (ok) showNotice(t('accountModule.treeRebuilt'));
+                      }}
+                    />
+                  </div>
+                </div>
               ) : (
                 <>
                   {(isCodeListDocType || isCommonCodeDocType) && (
@@ -777,47 +805,39 @@ export default function DocListPage() {
                     </button>
                   )}
                   {listViewSwitcher}
-                  {isAccountDocType && viewMode === 'tree' && (
-                    <AccountViewDropdown company={coaCompany} />
-                  )}
                 </>
               )}
 
-              <button
-                type="button"
-                className="icon-btn dlv-refresh-btn"
-                onClick={() => (viewMode === 'tree' ? setTreeRefreshTick((n) => n + 1) : loadList())}
-                disabled={loading}
-                title={t('common.refresh')}
-              >
-                <RefreshCw size={15} className={loading ? 'spin' : undefined} />
-              </button>
+              {!(isAccountDocType && viewMode === 'tree') && (
+                <>
+                  <button
+                    type="button"
+                    className="icon-btn dlv-refresh-btn"
+                    onClick={() => (viewMode === 'tree' ? setTreeRefreshTick((n) => n + 1) : loadList())}
+                    disabled={loading}
+                    title={t('common.refresh')}
+                  >
+                    <RefreshCw size={15} className={loading ? 'spin' : undefined} />
+                  </button>
 
-              {isAccountDocType && viewMode === 'tree' ? (
-                <AccountTreeMoreMenu
-                  onRebuildDone={(ok) => {
-                    setTreeRefreshTick((n) => n + 1);
-                    if (ok) showNotice(t('accountModule.treeRebuilt'));
-                  }}
-                />
-              ) : (
-                <ListMoreActionsMenu
-                  doctype={doctype}
-                  dtLabel={dtLabel}
-                  meta={meta}
-                  onOpenQuickFilters={() => setQuickFiltersModalOpen(true)}
-                  onOpenListSettings={() => setListSettingsModalOpen(true)}
-                  onOpenDoctypeSettings={() => setDtSettingsModalOpen(true)}
-                  onOpenCustomize={() =>
-                    navigate(`/settings/Customize%20Form?doc_type=${encodeURIComponent(doctype)}`)
-                  }
-                  onOpenUserPermissions={() =>
-                    navigate(`/doctype/User%20Permission?allow=${encodeURIComponent(doctype)}`)
-                  }
-                  onOpenRolePermissions={() =>
-                    navigate(`/page/permission-manager?doctype=${encodeURIComponent(doctype)}`)
-                  }
-                />
+                  <ListMoreActionsMenu
+                    doctype={doctype}
+                    dtLabel={dtLabel}
+                    meta={meta}
+                    onOpenQuickFilters={() => setQuickFiltersModalOpen(true)}
+                    onOpenListSettings={() => setListSettingsModalOpen(true)}
+                    onOpenDoctypeSettings={() => setDtSettingsModalOpen(true)}
+                    onOpenCustomize={() =>
+                      navigate(`/settings/Customize%20Form?doc_type=${encodeURIComponent(doctype)}`)
+                    }
+                    onOpenUserPermissions={() =>
+                      navigate(`/doctype/User%20Permission?allow=${encodeURIComponent(doctype)}`)
+                    }
+                    onOpenRolePermissions={() =>
+                      navigate(`/page/permission-manager?doctype=${encodeURIComponent(doctype)}`)
+                    }
+                  />
+                </>
               )}
 
               {selectedNames.length > 0 ? (
@@ -843,7 +863,7 @@ export default function DocListPage() {
                   isAccountDocType && viewMode === 'tree' ? (
                     <button
                       type="button"
-                      className="btn btn-primary btn-sm"
+                      className="btn btn-primary btn-sm dlv-account-add-btn"
                       onClick={handlePrimaryAdd}
                     >
                       <Plus size={15} />

@@ -4225,6 +4225,46 @@ textarea {
     font-size: 12px;
     white-space: nowrap;
   }
+  .doclist-header-account {
+    gap: 10px 8px;
+  }
+  .doclist-header-account .dlv-toolbar-actions {
+    display: contents;
+  }
+  .doclist-header-account .doclist-title-group {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .doclist-header-account .dlv-account-add-btn {
+    order: 2;
+    flex-shrink: 0;
+    min-height: 32px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+  .doclist-header-account .dlv-account-controls {
+    order: 3;
+    flex: 1 0 100%;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .doclist-header-account .dlv-account-controls-left,
+  .doclist-header-account .dlv-account-controls-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .doclist-header-account .dlv-switcher-btn,
+  .doclist-header-account .dlv-view-btn {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 9px;
+    font-size: 12px;
+  }
   .doclist-view-badge,
   .doclist-add-full {
     display: none;
@@ -5362,7 +5402,10 @@ textarea {
 }
 
 .dlv-userperm-row2,
-.dlv-userperm-extra-actions {
+.dlv-userperm-extra-actions,
+.dlv-account-controls,
+.dlv-account-controls-left,
+.dlv-account-controls-right {
   display: contents;
 }
 
@@ -8599,6 +8642,78 @@ textarea {
 .coa-modal-body {
   max-height: 72vh;
   overflow-y: auto;
+}
+
+@media (max-width: 640px) {
+  .coa-card {
+    padding: 12px;
+  }
+  .coa-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .coa-filter-group {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .coa-id-input {
+    width: 100%;
+    min-width: 0;
+  }
+  .coa-company-select-wrap {
+    width: 100%;
+    min-width: 0;
+  }
+  .coa-show-all-check {
+    grid-column: 1 / -1;
+    font-size: 12.5px;
+  }
+  .coa-children-list {
+    margin-left: 7px;
+    padding-left: 9px;
+  }
+  .coa-node-row {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 6px;
+    padding: 5px 6px 5px 4px;
+    min-height: 34px;
+  }
+  .coa-node-row .cgt-chevron-btn {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+  }
+  .coa-node-row .cgt-node-label {
+    flex: 1 1 0;
+    min-width: 0;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    overflow-wrap: break-word;
+    line-height: 1.3;
+    font-size: 13px;
+  }
+  .coa-node-balance {
+    margin-left: auto;
+    padding-left: 6px;
+    font-size: 12.5px;
+  }
+  .coa-node-row .coa-inline-actions {
+    display: none;
+  }
+  .coa-node-row.active .coa-inline-actions {
+    display: inline-flex;
+    opacity: 1;
+    flex-basis: 100%;
+    order: 4;
+    padding-left: 24px;
+    margin-left: 0;
+    margin-top: 2px;
+  }
 }
 
 .doc-naming-table th {
