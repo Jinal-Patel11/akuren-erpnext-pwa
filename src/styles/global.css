@@ -8561,12 +8561,19 @@ textarea {
   padding-left: 6px;
 }
 
+.coa-node-row .cgt-node-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .coa-node-row.is-disabled .cgt-node-label {
   opacity: 0.6;
 }
 
 .coa-inline-actions {
   opacity: 0;
+  flex-shrink: 0;
   transition: opacity 0.12s ease;
 }
 
@@ -8581,6 +8588,8 @@ textarea {
 
 .coa-node-balance {
   margin-left: auto;
+  flex-shrink: 0;
+  padding-left: 12px;
   font-size: 13px;
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;

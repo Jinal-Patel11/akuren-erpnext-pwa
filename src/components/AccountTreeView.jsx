@@ -564,8 +564,111 @@ export default function AccountTreeView({
     return () => document.removeEventListener('mousedown', onOutside);
   }, [expandDropdown, menuNode]);
 
+  const enrichWithBalances = useCallback(
+    async (items, companyName, flatAccounts = []) => {
+      if (!Array.isArray(items) || items.length === 0) return [];
+      let enriched = items.map((it) => ({ ...it }));
+
+      // 1. Primary: ERPNext's exact Tree View endpoint
+      try {
+        const balRes = await apiRequest('/api/method/erpnext.accounts.utils.get_account_balances', {
+          method: 'POST',
+          body: {
+            accounts: items,
+            company: companyName,
+          },
+        });
+        const msg = balRes?.message;
+        if (Array.isArray(msg) && msg.length > 0) {
+          const byVal = new Map(msg.map((m) => [m.value, m]));
+          enriched = enriched.map((it) => {
+            const hit = byVal.get(it.value);
+            return hit ? { ...it, ...hit } : it;
+          });
+        } else if (msg && typeof msg === 'object') {
+          enriched = enriched.map((it) => {
+            const raw = msg[it.value];
+            if (raw && typeof raw === 'object') return { ...it, ...raw };
+            if (typeof raw === 'number' || typeof raw === 'string') return { ...it, balance: Number(raw) };
+            return it;
+          });
+        }
+      } catch {
+        // Fallback handled below
+      }
+
+      // 2. Fallback: erpnext.accounts.utils.get_balance_on per visible node
+      const missingBalance = enriched.some(
+        (it) => it.balance === undefined || it.balance === null || Number.isNaN(Number(it.balance))
+      );
+      if (missingBalance) {
+        await Promise.all(
+          enriched.map(async (it, idx) => {
+            if (it.balance !== undefined && it.balance !== null && !Number.isNaN(Number(it.balance))) {
+              return;
+            }
+            try {
+              const r = await apiRequest('/api/method/erpnext.accounts.utils.get_balance_on', {
+                method: 'GET',
+                params: {
+                  account: it.value,
+                  company: companyName,
+                  in_account_currency: 0,
+                },
+              });
+              if (r?.message !== undefined && r?.message !== null) {
+                enriched[idx] = { ...enriched[idx], balance: Number(r.message) };
+              }
+            } catch {
+              // ignore and try local GL rollup below
+            }
+          })
+        );
+      }
+
+      // 3. Final fallback (e.g. offline/sandbox): aggregate GL Entry up Account hierarchy
+      const stillMissing = enriched.some(
+        (it) => it.balance === undefined || it.balance === null || Number.isNaN(Number(it.balance))
+      );
+      if (stillMissing && flatAccounts.length > 0) {
+        try {
+          const glRows = await listDocs('GL Entry', {
+            fields: ['account', 'debit', 'credit'],
+            filters: [
+              ['GL Entry', 'company', '=', companyName],
+              ['GL Entry', 'is_cancelled', '=', 0],
+            ],
+            limit: 2000,
+          });
+          const parentByAcc = new Map(flatAccounts.map((a) => [a.name, a.parent_account]));
+          const totals = new Map();
+          (glRows || []).forEach((gl) => {
+            const delta = Number(gl.debit || 0) - Number(gl.credit || 0);
+            let cur = gl.account;
+            const visited = new Set();
+            while (cur && !visited.has(cur)) {
+              visited.add(cur);
+              totals.set(cur, (totals.get(cur) || 0) + delta);
+              cur = parentByAcc.get(cur);
+            }
+          });
+          enriched = enriched.map((it) =>
+            it.balance !== undefined && it.balance !== null && !Number.isNaN(Number(it.balance))
+              ? it
+              : { ...it, balance: totals.get(it.value) || 0 }
+          );
+        } catch {
+          // ignore
+        }
+      }
+
+      return enriched;
+    },
+    []
+  );
+
   const fetchNodeChildren = useCallback(
-    async (parentName, companyName, includeDisabled) => {
+    async (parentName, companyName, includeDisabled, flatAccounts = []) => {
       const isRoot = parentName === companyName;
       const res = await apiRequest('/api/method/erpnext.accounts.utils.get_children', {
         method: 'GET',
@@ -577,9 +680,10 @@ export default function AccountTreeView({
           include_disabled: includeDisabled ? 1 : 0,
         },
       });
-      return Array.isArray(res?.message) ? res.message : [];
+      const raw = Array.isArray(res?.message) ? res.message : [];
+      return enrichWithBalances(raw, companyName, flatAccounts);
     },
-    []
+    [enrichWithBalances]
   );
 
   const loadRootTree = useCallback(async () => {
@@ -590,59 +694,50 @@ export default function AccountTreeView({
       const filters = [['Account', 'company', '=', selectedCompany]];
       if (!showAll) filters.push(['Account', 'disabled', '=', 0]);
 
-      const [rootKidsRes, flatRes] = await Promise.allSettled([
-        fetchNodeChildren(selectedCompany, selectedCompany, showAll),
-        listDocs('Account', {
-          fields: [
-            'name',
-            'account_name',
-            'account_number',
-            'parent_account',
-            'is_group',
-            'disabled',
-            'root_type',
-            'account_currency',
-          ],
-          filters,
-          orderBy: 'name asc',
-          limit: 1500,
-        }),
-      ]);
+      const flatList = await listDocs('Account', {
+        fields: [
+          'name',
+          'account_name',
+          'account_number',
+          'parent_account',
+          'is_group',
+          'disabled',
+          'root_type',
+          'account_currency',
+        ],
+        filters,
+        orderBy: 'name asc',
+        limit: 1500,
+      }).catch(() => []);
 
-      const flatList = flatRes.status === 'fulfilled' && Array.isArray(flatRes.value) ? flatRes.value : [];
       setAllAccounts(flatList);
 
-      if (rootKidsRes.status === 'fulfilled' && Array.isArray(rootKidsRes.value)) {
-        setChildrenMap({ [selectedCompany]: rootKidsRes.value });
-      } else {
-        // Fallback map built from flat list when RPC endpoint is unavailable
-        const map = {};
+      let rootKids = [];
+      try {
+        rootKids = await fetchNodeChildren(selectedCompany, selectedCompany, showAll, flatList);
+      } catch {
         const byName = new Map(flatList.map((a) => [a.name, a]));
-        flatList.forEach((acc) => {
-          const pKey = !acc.parent_account || !byName.has(acc.parent_account)
-            ? selectedCompany
-            : acc.parent_account;
-          if (!map[pKey]) map[pKey] = [];
-          map[pKey].push({
+        const fallbackRaw = flatList
+          .filter((acc) => !acc.parent_account || !byName.has(acc.parent_account))
+          .map((acc) => ({
             value: acc.name,
             title: acc.account_name || acc.name,
             expandable: Boolean(Number(acc.is_group)),
             root_type: acc.root_type || '',
             account_currency: acc.account_currency || companyCurrency,
             disabled: acc.disabled,
-            balance: 0,
-          });
-        });
-        setChildrenMap(map);
+          }));
+        rootKids = await enrichWithBalances(fallbackRaw, selectedCompany, flatList);
       }
 
+      setChildrenMap({ [selectedCompany]: rootKids });
       setExpanded({ [selectedCompany]: true });
     } catch (err) {
       setError(err?.message || t('common.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [selectedCompany, showAll, fetchNodeChildren, companyCurrency, t]);
+  }, [selectedCompany, showAll, fetchNodeChildren, enrichWithBalances, companyCurrency, t]);
 
   useEffect(() => {
     loadRootTree();
@@ -655,11 +750,10 @@ export default function AccountTreeView({
 
     if (nextOpen && !childrenMap[nodeName] && selectedCompany) {
       try {
-        const kids = await fetchNodeChildren(nodeName, selectedCompany, showAll);
+        const kids = await fetchNodeChildren(nodeName, selectedCompany, showAll, allAccounts);
         setChildrenMap((prev) => ({ ...prev, [nodeName]: kids }));
       } catch {
-        // Fallback from cached allAccounts if needed
-        const fallbackKids = allAccounts
+        const fallbackRaw = allAccounts
           .filter((a) => a.parent_account === nodeName)
           .map((a) => ({
             value: a.name,
@@ -668,9 +762,9 @@ export default function AccountTreeView({
             root_type: a.root_type || '',
             account_currency: a.account_currency || companyCurrency,
             disabled: a.disabled,
-            balance: 0,
           }));
-        setChildrenMap((prev) => ({ ...prev, [nodeName]: fallbackKids }));
+        const enrichedFallback = await enrichWithBalances(fallbackRaw, selectedCompany, allAccounts);
+        setChildrenMap((prev) => ({ ...prev, [nodeName]: enrichedFallback }));
       }
     }
   };
@@ -689,7 +783,7 @@ export default function AccountTreeView({
       await Promise.all(
         missing.map(async (g) => {
           try {
-            updates[g] = await fetchNodeChildren(g, selectedCompany, showAll);
+            updates[g] = await fetchNodeChildren(g, selectedCompany, showAll, allAccounts);
           } catch {
             // ignore partial failures
           }
