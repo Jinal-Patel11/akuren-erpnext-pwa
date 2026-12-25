@@ -544,6 +544,7 @@ export default function DocListPage() {
   const isSalesPersonDocType = doctype === 'Sales Person';
   const isCustomerGroupDocType = doctype === 'Customer Group';
   const isAccountDocType = doctype === 'Account';
+  const isSalesInvoiceDocType = doctype === 'Sales Invoice';
   const isCompanyDocType = doctype === 'Company';
   const isUserDocType = doctype === 'User';
   const isBranchDocType = doctype === 'Branch';
@@ -570,6 +571,7 @@ export default function DocListPage() {
   const isCommonCodeDocType = doctype === 'Common Code';
   const hasInlineMetaHeader =
     isCustomerDocType ||
+    isSalesInvoiceDocType ||
     isItemDocType ||
     isPriceListDocType ||
     isTerritoryDocType ||

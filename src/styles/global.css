@@ -4169,14 +4169,20 @@ textarea {
     flex-wrap: wrap;
   }
   .doclist-title-group {
-    flex: 1 1 110px;
-    min-width: 0;
+    flex: 1 0 auto;
+    min-width: max-content;
+    max-width: 100%;
+  }
+  .doclist-title-group .doclist-title {
+    overflow: visible;
+    text-overflow: clip;
   }
   .dlv-toolbar-actions {
     flex: 0 1 auto;
     flex-shrink: 1;
     min-width: 0;
     max-width: 100%;
+    margin-left: auto;
     flex-wrap: wrap;
     justify-content: flex-end;
   }
