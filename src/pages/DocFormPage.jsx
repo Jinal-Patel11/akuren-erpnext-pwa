@@ -204,13 +204,15 @@ function isPriceScheduleTable(doctype, field) {
 }
 
 function isSalesTaxesTable(doctype, field) {
-  if (!['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice', 'Purchase Invoice'].includes(doctype) || !field) return false;
+  if (!['Quotation', 'Sales Order', 'Delivery Note', 'Sales Invoice', 'Purchase Invoice', 'Payment Entry'].includes(doctype) || !field) return false;
   return (
     field.fieldname === 'taxes' ||
     field.options === 'Sales Taxes and Charges' ||
     field.options === 'Purchase Taxes and Charges' ||
+    field.options === 'Advance Taxes and Charges' ||
     normalizeLabelText(field.label) === 'sales taxes and charges' ||
-    normalizeLabelText(field.label) === 'purchase taxes and charges'
+    normalizeLabelText(field.label) === 'purchase taxes and charges' ||
+    normalizeLabelText(field.label) === 'advance taxes and charges'
   );
 }
 
@@ -821,6 +823,101 @@ function isPurchaseInvoiceFieldHidden(f) {
   return false;
 }
 
+const PAYMENT_ENTRY_HIDDEN_FIELDNAMES = new Set([
+  'company',
+  'cost_center',
+  'project',
+  'amended_from',
+  'title',
+  'custom_remarks',
+  'contact_person',
+  'contact_email',
+  'party_balance',
+  'paid_from_account_currency',
+  'paid_from_account_type',
+  'paid_from_account_balance',
+  'paid_to_account_currency',
+  'paid_to_account_type',
+  'paid_to_account_balance',
+  'source_exchange_rate',
+  'target_exchange_rate',
+  'base_total_taxes_and_charges',
+  'total_taxes_and_charges',
+]);
+
+const PAYMENT_ENTRY_STATIC_HIDDEN_SECTIONS = new Set([
+  'accounting dimensions',
+  'subscription',
+  'more information',
+  'remarks',
+]);
+
+function isPaymentEntryFieldHidden(f, docState = {}, isNewDoc = false) {
+  if (!f) return true;
+  if (
+    f.fieldtype === 'Tab Break' ||
+    f.fieldtype === 'Section Break' ||
+    f.fieldtype === 'Column Break'
+  ) {
+    return false;
+  }
+  if (PAYMENT_ENTRY_HIDDEN_FIELDNAMES.has(f.fieldname)) return true;
+  const pType = docState.payment_type || 'Receive';
+  if (f.fieldname === 'paid_from' && pType === 'Receive' && !docState.paid_from && !docState.party) {
+    return true;
+  }
+  if (f.fieldname === 'paid_to' && pType === 'Pay' && !docState.paid_to) {
+    return true;
+  }
+  if (
+    f.fieldname === 'sales_taxes_and_charges_template' &&
+    pType === 'Pay'
+  ) {
+    return true;
+  }
+  if (
+    f.fieldname === 'purchase_taxes_and_charges_template' &&
+    pType !== 'Pay'
+  ) {
+    return true;
+  }
+  const hasPartyOrAccounts =
+    !isNewDoc ||
+    Boolean(docState.party) ||
+    (Boolean(docState.paid_from) && Boolean(docState.paid_to)) ||
+    Boolean(Number(docState.paid_amount)) ||
+    Boolean(Number(docState.received_amount));
+  if (
+    !hasPartyOrAccounts &&
+    [
+      'paid_amount',
+      'received_amount',
+      'base_paid_amount',
+      'base_received_amount',
+      'total_allocated_amount',
+      'base_total_allocated_amount',
+      'unallocated_amount',
+      'difference_amount',
+      'references',
+      'get_outstanding_invoices',
+      'get_outstanding_orders',
+      'deductions',
+      'reference_no',
+      'reference_date',
+      'clearance_date',
+      'status',
+      'remarks',
+      'letter_head',
+      'print_heading',
+      'bank',
+      'bank_account_no',
+    ].includes(f.fieldname)
+  ) {
+    return true;
+  }
+  return false;
+}
+
 function isPaymentScheduleTable(doctype, field) {
   if (!['Sales Order', 'Delivery Note', 'Sales Invoice', 'Purchase Invoice'].includes(doctype) || !field) return false;
   return (
@@ -844,7 +941,7 @@ function getGridTableConfig(doctype, field) {
   if (isPaymentScheduleTable(doctype, field)) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
-  if (['Delivery Note', 'Sales Invoice', 'Purchase Invoice'].includes(doctype) && isSalesTaxesTable(doctype, field)) {
+  if (['Delivery Note', 'Sales Invoice', 'Purchase Invoice', 'Payment Entry'].includes(doctype) && isSalesTaxesTable(doctype, field)) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
   if (
@@ -1163,6 +1260,14 @@ function DocFormPageInner({ isSingleMode = false }) {
             initial.company = defaultCompanyRef.current;
           }
         }
+        if (doctype === 'Payment Entry') {
+          if (!initial.payment_type) initial.payment_type = 'Receive';
+          if (!initial.party_type && initial.payment_type !== 'Internal Transfer') {
+            initial.party_type = initial.payment_type === 'Pay' ? 'Supplier' : 'Customer';
+          }
+          if (!initial.posting_date) initial.posting_date = getTodayIso();
+          if (!initial.naming_series) initial.naming_series = 'ACC-PAY-.YYYY.-';
+        }
         searchParams.forEach((val, key) => {
           if (key && val) initial[key] = val;
         });
@@ -1241,6 +1346,9 @@ function DocFormPageInner({ isSingleMode = false }) {
         return false;
       }
       if (doctype === 'Purchase Invoice' && isPurchaseInvoiceFieldHidden(f)) {
+        return false;
+      }
+      if (doctype === 'Payment Entry' && isPaymentEntryFieldHidden(f, doc, isNew)) {
         return false;
       }
       return true;
@@ -1334,6 +1442,13 @@ function DocFormPageInner({ isSingleMode = false }) {
             PURCHASE_INVOICE_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
           ) {
             return false;
+          }
+          if (doctype === 'Payment Entry') {
+            const sl = normalizeLabelText(sec.label);
+            if (PAYMENT_ENTRY_STATIC_HIDDEN_SECTIONS.has(sl)) return false;
+            if ((doc.payment_type || 'Receive') === 'Internal Transfer' && sl === 'payment from / to') {
+              return false;
+            }
           }
           return sec.fields.length > 0;
         }),
@@ -2413,7 +2528,7 @@ function DocFormPageInner({ isSingleMode = false }) {
         const picked = customGridCols[tableField.fieldname];
         return pool.filter((cf) => picked.includes(cf.fieldname));
       }
-      if (doctype === 'Sales Invoice' || doctype === 'Purchase Invoice') {
+      if (doctype === 'Sales Invoice' || doctype === 'Purchase Invoice' || doctype === 'Payment Entry') {
         const siTaxOrder = ['charge_type', 'account_head', 'rate', 'net_amount', 'tax_amount', 'total'];
         const ordered = [];
         siTaxOrder.forEach((fn) => {

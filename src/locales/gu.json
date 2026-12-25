@@ -896,6 +896,12 @@
     "toDateHelp": "વર્તમાન ઇન્વોઇસની અવધિની અંતિમ તારીખ",
     "updateStockTip": "આ પર્ચેઝ ઇન્વોઇસમાંથી સીધા જ સ્ટોક સ્તર અપડેટ કરો."
   },
+  "paymentEntry": {
+    "emptyTitle": "કોઈ પેમેન્ટ એન્ટ્રી બનાવેલ નથી",
+    "emptySubtitle": "ઇન્વોઇસ સાથે મેળવેલ કે ચુકવેલ નાણાં.",
+    "filteredEmptyTitle": "કોઈ પેમેન્ટ એન્ટ્રી મળી નથી",
+    "filteredEmptySubtitle": "બધા રેકોર્ડ જોવા માટે ફિલ્ટર્સ સાફ કરો."
+  },
   "gridImport": {
     "noCol": "ક્રમ",
     "addRowBtn": "રો ઉમેરો",

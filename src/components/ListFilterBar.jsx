@@ -446,6 +446,27 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (doctype === 'Payment Entry') {
+      const peOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        {
+          fieldname: 'payment_type',
+          label: 'Payment Type',
+          fieldtype: 'Select',
+          options: '\nReceive\nPay\nInternal Transfer',
+        },
+        { fieldname: 'posting_date', label: 'Posting Date', fieldtype: 'Date', isFrappeDatePicker: true },
+        { fieldname: 'party_type', label: 'Party Type', fieldtype: 'Link', options: 'Party Type' },
+        { fieldname: 'party', label: 'Party', fieldtype: 'Dynamic Link', options: 'party_type' },
+        { fieldname: 'reference_no', label: 'Cheque/Reference No', fieldtype: 'Data' },
+        { fieldname: 'title', label: 'Title', fieldtype: 'Data' },
+      ];
+      return peOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fromMeta, ...fallback } : fallback;
+      });
+    }
     if (doctype === 'Item') {
       const itemOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -1464,6 +1485,35 @@ export default function ListFilterBar({
       });
     }
 
+    if (doctype === 'Payment Entry') {
+      const extraPaymentEntrySorts = [
+        { fieldname: 'naming_series', label: 'Series' },
+        { fieldname: 'payment_type', label: 'Payment Type' },
+        { fieldname: 'posting_date', label: 'Posting Date' },
+        { fieldname: 'company', label: 'Company' },
+        { fieldname: 'party', label: 'Party' },
+        { fieldname: 'paid_from', label: 'Account Paid From' },
+        { fieldname: 'paid_from_account_currency', label: 'Account Currency (From)' },
+        { fieldname: 'reference_no', label: 'Cheque/Reference No' },
+        { fieldname: 'paid_to', label: 'Account Paid To' },
+        { fieldname: 'paid_to_account_currency', label: 'Account Currency (To)' },
+        { fieldname: 'reference_date', label: 'Cheque/Reference Date' },
+        { fieldname: 'paid_amount', label: 'Paid Amount' },
+        { fieldname: 'source_exchange_rate', label: 'Source Exchange Rate' },
+        { fieldname: 'base_paid_amount', label: 'Paid Amount (Company Currency)' },
+        { fieldname: 'received_amount', label: 'Received Amount' },
+      ];
+      extraPaymentEntrySorts.forEach(({ fieldname, label }) => {
+        if (seen.has(fieldname)) return;
+        seen.add(fieldname);
+        base.push({
+          fieldname,
+          label: translateErpLabel(label, i18n.language),
+          translated: true,
+        });
+      });
+    }
+
     return base;
   }, [meta, t, i18n.language, normalizeField, doctype]);
 
@@ -1758,9 +1808,12 @@ export default function ListFilterBar({
       );
     }
 
-    if (field.fieldtype === 'Link') {
+    if (field.fieldtype === 'Link' || field.fieldtype === 'Dynamic Link') {
       const isLinkMenuOpen = openLinkField === field.fieldname;
-      const targetDt = field.options || '';
+      const targetDt =
+        field.fieldtype === 'Dynamic Link'
+          ? stdValues[field.options]?.value || (doctype === 'Payment Entry' ? 'Customer' : '')
+          : field.options || '';
       const targetDtLabel = translateErpLabel(targetDt, i18n.language);
       return (
         <div key={field.fieldname} className={`flb-std-wrap ${extraClassName}`.trim()}>

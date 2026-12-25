@@ -2090,7 +2090,27 @@ const ERP_TERM_TRANSLATIONS = {
   'Is Opening Entry': { gu: 'ઓપનિંગ એન્ટ્રી છે', hi: 'ओपनिंग प्रविष्टि है' },
   'Is Internal Supplier': { gu: 'આંતરિક સપ્લાયર છે', hi: 'आंतरिक आपूर्तिकर्ता है' },
   'Sender': { gu: 'મોકલનાર', hi: 'प्रेषक' },
-  'Debit Note Issued': { gu: 'ડેબિટ નોટ ઇશ્યૂ', hi: 'डेबिट नोट जारी' }
+  'Debit Note Issued': { gu: 'ડેબિટ નોટ ઇશ્યૂ', hi: 'डेबिट नोट जारी' },
+  'Type of Payment': { gu: 'ચુકવણીનો પ્રકાર', hi: 'भुगतान का प्रकार' },
+  'Company Bank Account': { gu: 'કંપની બેંક ખાતું', hi: 'कंपनी बैंक खाता' },
+  'Payment From / To': { gu: 'ચુકવણી થી / તરફ', hi: 'भुगतान से / को' },
+  'Party Name': { gu: 'પાર્ટીનું નામ', hi: 'पार्टी का नाम' },
+  'Accounts and Transaction Details': { gu: 'ખાતા અને વ્યવહાર વિગતો', hi: 'खाते और लेनदेन विवरण' },
+  'Account Paid To': { gu: 'ચૂકવેલ ખાતું (To)', hi: 'प्राप्तकर्ता खाता (Paid To)' },
+  'Account Paid From': { gu: 'ચુકવણી ખાતું (From)', hi: 'भुगतान खाता (Paid From)' },
+  'Sales Taxes and Charges Template': { gu: 'વેચાણ કર અને ચાર્જ ટેમ્પ્લેટ', hi: 'बिक्री कर और शुल्क टेम्पलेट' },
+  'Advance Taxes and Charges': { gu: 'એડવાન્સ કર અને ચાર્જ', hi: 'अग्रिम कर और शुल्क' },
+  'Cheque/Reference No': { gu: 'ચેક/સંદર્ભ નંબર', hi: 'चेक/संदर्भ संख्या' },
+  'Cheque/Reference Date': { gu: 'ચેક/સંદર્ભ તારીખ', hi: 'चेक/संदर्भ तिथि' },
+  'Paid Amount': { gu: 'ચુકવેલ રકમ', hi: 'भुगतान की गई राशि' },
+  'Source Exchange Rate': { gu: 'સોર્સ એક્સચેન્જ રેટ', hi: 'स्रोत विनिमय दर' },
+  'Paid Amount (Company Currency)': { gu: 'ચુકવેલ રકમ (કંપની ચલણ)', hi: 'भुगतान राशि (कंपनी मुद्रा)' },
+  'Received Amount': { gu: 'મળેલ રકમ', hi: 'प्राप्त राशि' },
+  'Account Currency (From)': { gu: 'ખાતાનું ચલણ (From)', hi: 'खाता मुद्रा (From)' },
+  'Account Currency (To)': { gu: 'ખાતાનું ચલણ (To)', hi: 'खाता मुद्रा (To)' },
+  'Receive': { gu: 'મેળવો (Receive)', hi: 'प्राप्त करें (Receive)' },
+  'Pay': { gu: 'ચુકવો (Pay)', hi: 'भुगतान करें (Pay)' },
+  'Internal Transfer': { gu: 'આંતરિક ટ્રાન્સફર', hi: 'आंतरिक स्थानांतरण' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

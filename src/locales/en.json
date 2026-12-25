@@ -896,6 +896,12 @@
     "toDateHelp": "End date of current invoice's period",
     "updateStockTip": "Update stock levels directly from this Purchase Invoice."
   },
+  "paymentEntry": {
+    "emptyTitle": "No Payment Entry created",
+    "emptySubtitle": "Money you received or paid, matched against invoices.",
+    "filteredEmptyTitle": "No Payment Entry found",
+    "filteredEmptySubtitle": "Clear the filters to see all records."
+  },
   "gridImport": {
     "noCol": "No.",
     "addRowBtn": "Add row",
