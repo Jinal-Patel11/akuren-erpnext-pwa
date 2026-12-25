@@ -323,6 +323,164 @@ function buildHomeWorkspaceFallback() {
   };
 }
 
+function buildAccountingWorkspaceFallback() {
+  const charts = [{ chart_name: 'Profit and Loss', label: 'Profit and Loss', width: 'Full' }];
+  const numberCards = [
+    { number_card_name: 'Total Outgoing Bills', label: 'Total Outgoing Bills' },
+    { number_card_name: 'Total Incoming Bills', label: 'Total Incoming Bills' },
+    { number_card_name: 'Total Incoming Payment', label: 'Total Incoming Payment' },
+  ];
+  const cards = [
+    {
+      label: 'Financial Statements',
+      links: [
+        { label: 'Profit and Loss', type: 'Report', link_to: 'Profit and Loss Statement' },
+        { label: 'Balance Sheet', type: 'Report', link_to: 'Balance Sheet' },
+        { label: 'Cash Flow', type: 'Report', link_to: 'Cash Flow' },
+        { label: 'Trial Balance', type: 'Report', link_to: 'Trial Balance' },
+        { label: 'General Ledger', type: 'Report', link_to: 'General Ledger' },
+        { label: 'Consolidated Report', type: 'Report', link_to: 'Consolidated Financial Statement' },
+        { label: 'Custom Financial Statement', type: 'Report', link_to: 'Custom Financial Statement' },
+        { label: 'Consolidated Trial Balance', type: 'Report', link_to: 'Consolidated Trial Balance' },
+        { label: 'Financial Ratios', type: 'Report', link_to: 'Financial Ratios' },
+      ],
+    },
+    {
+      label: 'Receivables & Payables',
+      links: [
+        { label: 'Accounts Receivable', type: 'Report', link_to: 'Accounts Receivable' },
+        { label: 'Accounts Receivable Summary', type: 'Report', link_to: 'Accounts Receivable Summary' },
+        { label: 'Accounts Payable', type: 'Report', link_to: 'Accounts Payable' },
+        { label: 'Accounts Payable Summary', type: 'Report', link_to: 'Accounts Payable Summary' },
+        { label: 'Customer Ledger Summary', type: 'Report', link_to: 'Customer Ledger Summary' },
+        { label: 'Supplier Ledger Summary', type: 'Report', link_to: 'Supplier Ledger Summary' },
+        { label: 'Trial Balance for Party', type: 'Report', link_to: 'Trial Balance for Party' },
+        { label: 'Customer Credit Balance', type: 'Report', link_to: 'Customer Credit Balance' },
+        { label: 'Payment Period Based On Invoice Date', type: 'Report', link_to: 'Payment Period Based On Invoice Date' },
+      ],
+    },
+    {
+      label: 'Registers & Profitability',
+      links: [
+        { label: 'Sales Register', type: 'Report', link_to: 'Sales Register' },
+        { label: 'Purchase Register', type: 'Report', link_to: 'Purchase Register' },
+        { label: 'Item-wise Sales Register', type: 'Report', link_to: 'Item-wise Sales Register' },
+        { label: 'Item-wise Purchase Register', type: 'Report', link_to: 'Item-wise Purchase Register' },
+        { label: 'Gross Profit', type: 'Report', link_to: 'Gross Profit' },
+        { label: 'Profitability Analysis', type: 'Report', link_to: 'Profitability Analysis' },
+        { label: 'Gross and Net Profit Report', type: 'Report', link_to: 'Gross and Net Profit Report' },
+        { label: 'Deferred Revenue and Expense', type: 'Report', link_to: 'Deferred Revenue and Expense' },
+        { label: 'Sales Invoice Trends', type: 'Report', link_to: 'Sales Invoice Trends' },
+        { label: 'Purchase Invoice Trends', type: 'Report', link_to: 'Purchase Invoice Trends' },
+        { label: 'Sales Payment Summary', type: 'Report', link_to: 'Sales Payment Summary' },
+      ],
+    },
+    {
+      label: 'Tax & Compliance',
+      links: [
+        { label: 'TDS Computation Summary', type: 'Report', link_to: 'TDS Computation Summary' },
+        { label: 'Tax Withholding Details', type: 'Report', link_to: 'Tax Withholding Details' },
+      ],
+    },
+    {
+      label: 'Invoicing & Payments',
+      links: [
+        { label: 'Payment Request', type: 'DocType', link_to: 'Payment Request' },
+        { label: 'Payment Order', type: 'DocType', link_to: 'Payment Order' },
+        { label: 'Dunning', type: 'DocType', link_to: 'Dunning' },
+        { label: 'Invoice Discounting', type: 'DocType', link_to: 'Invoice Discounting' },
+        { label: 'Subscription', type: 'DocType', link_to: 'Subscription' },
+        { label: 'Subscription Plan', type: 'DocType', link_to: 'Subscription Plan' },
+      ],
+    },
+    {
+      label: 'Banking',
+      links: [
+        { label: 'Bank Reconciliation (old)', type: 'DocType', link_to: 'Bank Clearance' },
+        { label: 'Bank Transaction', type: 'DocType', link_to: 'Bank Transaction' },
+        { label: 'Bank Statement Import', type: 'DocType', link_to: 'Bank Statement Import' },
+        { label: 'Bank', type: 'DocType', link_to: 'Bank' },
+        { label: 'Bank Account Type', type: 'DocType', link_to: 'Bank Account Type' },
+        { label: 'Bank Account Subtype', type: 'DocType', link_to: 'Bank Account Subtype' },
+        { label: 'Bank Guarantee', type: 'DocType', link_to: 'Bank Guarantee' },
+        { label: 'Plaid Settings', type: 'DocType', link_to: 'Plaid Settings' },
+        { label: 'Bank Reconciliation Statement', type: 'Report', link_to: 'Bank Reconciliation Statement' },
+        { label: 'Bank Clearance Summary', type: 'Report', link_to: 'Bank Clearance Summary' },
+      ],
+    },
+    {
+      label: 'Reconciliation',
+      links: [
+        { label: 'Payment Reconciliation', type: 'DocType', link_to: 'Payment Reconciliation' },
+        { label: 'Process Payment Reconciliation', type: 'DocType', link_to: 'Process Payment Reconciliation' },
+        { label: 'Unreconcile Payment', type: 'DocType', link_to: 'Unreconcile Payment' },
+      ],
+    },
+    {
+      label: 'Opening & Closing',
+      links: [
+        { label: 'COA Importer', type: 'DocType', link_to: 'Chart of Accounts Importer' },
+        { label: 'Opening Invoice Tool', type: 'DocType', link_to: 'Opening Invoice Creation Tool' },
+        { label: 'Accounting Period', type: 'DocType', link_to: 'Accounting Period' },
+        { label: 'FX Revaluation', type: 'DocType', link_to: 'Exchange Rate Revaluation' },
+        { label: 'Period Closing Voucher', type: 'DocType', link_to: 'Period Closing Voucher' },
+        { label: 'Process Deferred Accounting', type: 'DocType', link_to: 'Process Deferred Accounting' },
+      ],
+    },
+    {
+      label: 'Ledger Tools',
+      links: [
+        { label: 'Repost Accounting Ledger', type: 'DocType', link_to: 'Repost Accounting Ledger' },
+        { label: 'Repost Payment Ledger', type: 'DocType', link_to: 'Repost Payment Ledger' },
+        { label: 'Ledger Merge', type: 'DocType', link_to: 'Ledger Merge' },
+        { label: 'Ledger Health Monitor', type: 'DocType', link_to: 'Ledger Health Monitor' },
+        { label: 'Process Statement Of Accounts', type: 'DocType', link_to: 'Process Statement Of Accounts' },
+      ],
+    },
+    {
+      label: 'Share Management',
+      links: [
+        { label: 'Shareholder', type: 'DocType', link_to: 'Shareholder' },
+        { label: 'Share Transfer', type: 'DocType', link_to: 'Share Transfer' },
+        { label: 'Share Type', type: 'DocType', link_to: 'Share Type' },
+        { label: 'Share Ledger', type: 'Report', link_to: 'Share Ledger' },
+        { label: 'Share Balance', type: 'Report', link_to: 'Share Balance' },
+      ],
+    },
+    {
+      label: 'Setup',
+      links: [
+        { label: 'Currency', type: 'DocType', link_to: 'Currency' },
+        { label: 'Finance Book', type: 'DocType', link_to: 'Finance Book' },
+        { label: 'Journal Entry Template', type: 'DocType', link_to: 'Journal Entry Template' },
+        { label: 'Tax Category', type: 'DocType', link_to: 'Tax Category' },
+        { label: 'Tax Withholding Group', type: 'DocType', link_to: 'Tax Withholding Group' },
+        { label: 'Deduction Certificate', type: 'DocType', link_to: 'Lower Deduction Certificate' },
+        { label: 'Dunning Type', type: 'DocType', link_to: 'Dunning Type' },
+        { label: 'Cheque Print Template', type: 'DocType', link_to: 'Cheque Print Template' },
+        { label: 'Currency Exchange Settings', type: 'DocType', link_to: 'Currency Exchange Settings' },
+        { label: 'Subscription Settings', type: 'DocType', link_to: 'Subscription Settings' },
+      ],
+    },
+  ];
+
+  const contentBlocks = [
+    ...charts.map((c, idx) => ({ id: `acc-ch-${idx}`, type: 'chart', data: { chart_name: c.chart_name, col: 12 } })),
+    ...numberCards.map((n, idx) => ({ id: `acc-nc-${idx}`, type: 'number_card', data: { number_card_name: n.label, col: 4 } })),
+    ...cards.map((c, idx) => ({ id: `acc-card-${idx}`, type: 'card', data: { card_name: c.label, col: 4 } })),
+  ];
+
+  return {
+    workspace: { name: 'Accounting', title: 'Accounting', label: 'Accounting', slug: 'accounting', module: 'Accounts' },
+    contentBlocks,
+    shortcuts: [],
+    cards,
+    charts,
+    quickLists: [],
+    numberCards,
+  };
+}
+
 export async function fetchWorkspacePage(workspaceNameOrSlug) {
   const list = await fetchWorkspaces();
   const targetSlug = slugifyDesk(workspaceNameOrSlug || 'home');
@@ -436,6 +594,10 @@ export async function fetchWorkspacePage(workspaceNameOrSlug) {
 
   if (targetSlug === 'home') {
     return buildHomeWorkspaceFallback();
+  }
+
+  if (targetSlug === 'accounting') {
+    return buildAccountingWorkspaceFallback();
   }
 
   return null;
@@ -825,19 +987,52 @@ export async function fetchChartFilterSchema(chartDoc, currentFilters) {
     const fy = ctx.fiscalYear || `${ctx.today.slice(0, 4)}-${Number(ctx.today.slice(0, 4)) + 1}`;
     return {
       mode: 'report',
-      dividerBefore: 'project',
-      hasMidSetButton: true,
+      dividerBefore: '',
+      hasMidSetButton: false,
       fields: [
         { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', default: ctx.company, reqd: true },
         { fieldname: 'finance_book', label: 'Finance Book', fieldtype: 'Link', options: 'Finance Book', default: '' },
         { fieldname: 'filter_based_on', label: 'Filter Based On', fieldtype: 'Select', options: 'Fiscal Year\nDate Range', default: 'Fiscal Year', reqd: true },
-        { fieldname: 'from_fiscal_year', label: 'Start Year', fieldtype: 'Link', options: 'Fiscal Year', default: fy, reqd: true },
-        { fieldname: 'to_fiscal_year', label: 'End Year', fieldtype: 'Link', options: 'Fiscal Year', default: fy, reqd: true },
+        {
+          fieldname: 'from_fiscal_year',
+          label: 'Start Year',
+          fieldtype: 'Link',
+          options: 'Fiscal Year',
+          default: fy,
+          reqd: true,
+          showWhenValues: { fieldname: 'filter_based_on', values: ['Fiscal Year'] },
+        },
+        {
+          fieldname: 'to_fiscal_year',
+          label: 'End Year',
+          fieldtype: 'Link',
+          options: 'Fiscal Year',
+          default: fy,
+          reqd: true,
+          showWhenValues: { fieldname: 'filter_based_on', values: ['Fiscal Year'] },
+        },
+        {
+          fieldname: 'period_start_date',
+          label: 'Start Date',
+          fieldtype: 'Date',
+          default: ctx.yearStartDate,
+          reqd: true,
+          showWhenValues: { fieldname: 'filter_based_on', values: ['Date Range'] },
+        },
+        {
+          fieldname: 'period_end_date',
+          label: 'End Date',
+          fieldtype: 'Date',
+          default: ctx.yearEndDate,
+          reqd: true,
+          showWhenValues: { fieldname: 'filter_based_on', values: ['Date Range'] },
+        },
         { fieldname: 'periodicity', label: 'Periodicity', fieldtype: 'Select', options: 'Monthly\nQuarterly\nHalf-Yearly\nYearly', default: 'Yearly', reqd: true },
-        { fieldname: 'presentation_currency', label: 'Currency', fieldtype: 'Link', options: 'Currency', default: '' },
+        { fieldname: 'presentation_currency', label: 'Currency', fieldtype: 'Select', options: '\nINR\nUSD\nEUR\nGBP\nAED\nSGD\nAUD\nCAD\nJPY', default: '' },
+        { fieldname: 'cost_center', label: 'Cost Center', fieldtype: 'MultiSelectList', options: 'Cost Center', default: [] },
         { fieldname: 'project', label: 'Project', fieldtype: 'Link', options: 'Project', default: '' },
         { fieldname: 'group_by_dimension', label: 'Group by Dimension', fieldtype: 'Select', options: '\nCost Center\nProject', default: '' },
-        { fieldname: 'report_template', label: 'Report Template', fieldtype: 'Link', options: 'Report Template', default: '' },
+        { fieldname: 'report_template', label: 'Report Template', fieldtype: 'Link', options: 'Financial Report Template', default: '' },
         { fieldname: 'selected_view', label: 'Select View', fieldtype: 'Select', options: 'Report View\nGrowth View\nMargin View', default: 'Report View', reqd: true },
         { fieldname: 'accumulated_values', label: 'Accumulated Values', fieldtype: 'Check', default: 0 },
         { fieldname: 'include_default_book_entries', label: 'Include Default FB Entries', fieldtype: 'Check', default: 1 },

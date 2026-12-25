@@ -242,7 +242,16 @@ export default function ChartFilterModal({
       !['Section Break', 'Column Break', 'Tab Break', 'HTML', 'Table', 'Button'].includes(f.fieldtype)
   );
 
-  const visibleReportFields = (schemaFields || []).filter((f) => !f.hidden);
+  const visibleReportFields = (schemaFields || []).filter((f) => {
+    if (f.hidden) return false;
+    if (
+      f.showWhenValues &&
+      !f.showWhenValues.values.includes(String(formValues[f.showWhenValues.fieldname] ?? ''))
+    ) {
+      return false;
+    }
+    return true;
+  });
 
   const handleSet = (e) => {
     e.preventDefault();
@@ -269,6 +278,7 @@ export default function ChartFilterModal({
 
     const cleaned = {};
     Object.entries(formValues).forEach(([k, v]) => {
+      if (Array.isArray(v) && v.length === 0) return;
       if (v !== '' && v !== undefined && v !== null) {
         cleaned[k] = v;
       }

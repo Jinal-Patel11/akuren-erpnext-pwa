@@ -807,7 +807,22 @@ export default function WorkspaceChart({
                 <Download size={13} />
                 <span>{t('workspace.export')}</span>
               </button>
-              {doc?.report_name ? (
+              {chartName === 'Profit and Loss' || doc?.chart_name === 'Profit and Loss' ? (
+                <button
+                  type="button"
+                  className="ws-dropdown-item"
+                  role="menuitem"
+                  onClick={() => {
+                    setMenuOpen(false);
+                    navigate('/doctype/GL%20Entry');
+                  }}
+                >
+                  <BarChart2 size={13} style={{ flexShrink: 0 }} />
+                  <span>
+                    {`${translateErpLabel('GL Entry', i18n.language)} ${t('workspace.listSuffix')}`}
+                  </span>
+                </button>
+              ) : doc?.report_name ? (
                 <button
                   type="button"
                   className="ws-dropdown-item"
