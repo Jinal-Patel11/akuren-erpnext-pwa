@@ -902,6 +902,14 @@
     "filteredEmptyTitle": "કોઈ પેમેન્ટ એન્ટ્રી મળી નથી",
     "filteredEmptySubtitle": "બધા રેકોર્ડ જોવા માટે ફિલ્ટર્સ સાફ કરો."
   },
+  "journalEntry": {
+    "emptyTitle": "કોઈ જર્નલ એન્ટ્રી બનાવેલ નથી",
+    "emptySubtitle": "તમારા હિસાબના ચોપડામાં સીધી એન્ટ્રી.",
+    "filteredEmptyTitle": "કોઈ જર્નલ એન્ટ્રી મળી નથી",
+    "filteredEmptySubtitle": "બધા રેકોર્ડ જોવા માટે ફિલ્ટર્સ સાફ કરો.",
+    "quickEntryBtn": "ઝડપી એન્ટ્રી",
+    "quickEntryTitle": "ઝડપી જર્નલ એન્ટ્રી"
+  },
   "gridImport": {
     "noCol": "ક્રમ",
     "addRowBtn": "રો ઉમેરો",

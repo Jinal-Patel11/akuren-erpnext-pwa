@@ -33,6 +33,7 @@ import BarcodeScannerModal from '../components/BarcodeScannerModal';
 import GridImportModal, { AddMultipleRowsModal } from '../components/GridImportModal';
 import RichTextEditor from '../components/RichTextEditor';
 import FrappeDatePicker from '../components/FrappeDatePicker';
+import QuickJournalEntryModal from '../components/QuickJournalEntryModal';
 import DataImportFormPage from './DataImportFormPage';
 import RenameToolPage from './RenameToolPage';
 import {
@@ -918,6 +919,56 @@ function isPaymentEntryFieldHidden(f, docState = {}, isNewDoc = false) {
   return false;
 }
 
+function isJournalEntryAccountsTable(doctype, field) {
+  if (doctype !== 'Journal Entry' || !field) return false;
+  return (
+    field.fieldname === 'accounts' ||
+    field.options === 'Journal Entry Account' ||
+    normalizeLabelText(field.label) === 'accounting entries'
+  );
+}
+
+const JOURNAL_ENTRY_HIDDEN_FIELDNAMES = new Set([
+  'finance_book',
+  'amended_from',
+  'apply_tds',
+  'tax_withholding_category',
+  'stock_entry',
+  'title',
+  'write_off_based_on',
+  'write_off_amount',
+  'total_amount',
+  'difference',
+  'clearance_date',
+  'remark',
+  'user_remark',
+  'total_amount_in_words',
+  'language',
+  'auto_repeat',
+  'inter_company_journal_entry_reference',
+  'reversal_of',
+  'process_deferred_accounting',
+  'is_system_generated',
+  'voucher_type_note',
+]);
+
+const JOURNAL_ENTRY_HIDDEN_SECTIONS = new Set([
+  'write off',
+  'remarks',
+]);
+
+function isJournalEntryFieldHidden(f) {
+  if (!f) return true;
+  if (
+    f.fieldtype === 'Tab Break' ||
+    f.fieldtype === 'Section Break' ||
+    f.fieldtype === 'Column Break'
+  ) {
+    return false;
+  }
+  return JOURNAL_ENTRY_HIDDEN_FIELDNAMES.has(f.fieldname);
+}
+
 function isPaymentScheduleTable(doctype, field) {
   if (!['Sales Order', 'Delivery Note', 'Sales Invoice', 'Purchase Invoice'].includes(doctype) || !field) return false;
   return (
@@ -947,7 +998,8 @@ function getGridTableConfig(doctype, field) {
   if (
     isSalesInvoiceAdvancesTable(doctype, field) ||
     isSalesInvoiceTimesheetsTable(doctype, field) ||
-    isPurchaseInvoiceAdvancesTable(doctype, field)
+    isPurchaseInvoiceAdvancesTable(doctype, field) ||
+    isJournalEntryAccountsTable(doctype, field)
   ) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
@@ -1100,6 +1152,7 @@ function DocFormPageInner({ isSingleMode = false }) {
   const [selectedGridRows, setSelectedGridRows] = useState({});
   const [customGridCols, setCustomGridCols] = useState({});
   const [getItemsOpen, setGetItemsOpen] = useState(false);
+  const [quickJeOpen, setQuickJeOpen] = useState(false);
   const [expandedCodeFields, setExpandedCodeFields] = useState({});
   const [revealedPasswords, setRevealedPasswords] = useState({});
   const [collapsedSections, setCollapsedSections] = useState({});
@@ -1268,6 +1321,28 @@ function DocFormPageInner({ isSingleMode = false }) {
           if (!initial.posting_date) initial.posting_date = getTodayIso();
           if (!initial.naming_series) initial.naming_series = 'ACC-PAY-.YYYY.-';
         }
+        if (doctype === 'Journal Entry') {
+          if (!initial.voucher_type) initial.voucher_type = 'Journal Entry';
+          if (!initial.naming_series) initial.naming_series = 'ACC-JV-.YYYY.-';
+          if (!initial.posting_date) initial.posting_date = getTodayIso();
+          if (!initial.company && defaultCompanyRef.current) {
+            initial.company = defaultCompanyRef.current;
+          }
+          if (!Array.isArray(initial.accounts) || initial.accounts.length === 0) {
+            initial.accounts = [
+              {
+                doctype: 'Journal Entry Account',
+                account: '',
+                party_type: '',
+                party: '',
+                debit_in_account_currency: 0,
+                credit_in_account_currency: 0,
+                debit: 0,
+                credit: 0,
+              },
+            ];
+          }
+        }
         searchParams.forEach((val, key) => {
           if (key && val) initial[key] = val;
         });
@@ -1349,6 +1424,9 @@ function DocFormPageInner({ isSingleMode = false }) {
         return false;
       }
       if (doctype === 'Payment Entry' && isPaymentEntryFieldHidden(f, doc, isNew)) {
+        return false;
+      }
+      if (doctype === 'Journal Entry' && isJournalEntryFieldHidden(f)) {
         return false;
       }
       return true;
@@ -1449,6 +1527,12 @@ function DocFormPageInner({ isSingleMode = false }) {
             if ((doc.payment_type || 'Receive') === 'Internal Transfer' && sl === 'payment from / to') {
               return false;
             }
+          }
+          if (
+            doctype === 'Journal Entry' &&
+            JOURNAL_ENTRY_HIDDEN_SECTIONS.has(normalizeLabelText(sec.label))
+          ) {
+            return false;
           }
           return sec.fields.length > 0;
         }),
@@ -1701,6 +1785,23 @@ function DocFormPageInner({ isSingleMode = false }) {
       : `${docCurrency} `;
 
   const withSalesDocTotals = (prevDoc, itemsFieldname, nextItems) => {
+    if (doctype === 'Journal Entry' && itemsFieldname === 'accounts') {
+      const totalDebit = (nextItems || []).reduce(
+        (sum, r) => sum + (Number(r.debit_in_account_currency ?? r.debit) || 0),
+        0
+      );
+      const totalCredit = (nextItems || []).reduce(
+        (sum, r) => sum + (Number(r.credit_in_account_currency ?? r.credit) || 0),
+        0
+      );
+      return {
+        ...prevDoc,
+        [itemsFieldname]: nextItems,
+        total_debit: Number(totalDebit.toFixed(2)),
+        total_credit: Number(totalCredit.toFixed(2)),
+        total_amount: Number(Math.max(totalDebit, totalCredit).toFixed(2)),
+      };
+    }
     if (doctype === 'Holiday List' && itemsFieldname === 'holidays') {
       return {
         ...prevDoc,
@@ -2466,6 +2567,38 @@ function DocFormPageInner({ isSingleMode = false }) {
       return ordered;
     }
 
+    if (isJournalEntryAccountsTable(doctype, tableField)) {
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return allFields.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = ['account', 'party_type', 'party', 'debit_in_account_currency', 'credit_in_account_currency'];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = allFields.find((cf) => cf.fieldname === fn);
+        if (found) {
+          ordered.push(
+            fn === 'debit_in_account_currency'
+              ? { ...found, label: 'Debit' }
+              : fn === 'credit_in_account_currency'
+              ? { ...found, label: 'Credit' }
+              : found
+          );
+        } else if (fn === 'account') {
+          ordered.push({ fieldname: 'account', label: 'Account', fieldtype: 'Link', options: 'Account', reqd: 1 });
+        } else if (fn === 'party_type') {
+          ordered.push({ fieldname: 'party_type', label: 'Party Type', fieldtype: 'Link', options: 'Party Type' });
+        } else if (fn === 'party') {
+          ordered.push({ fieldname: 'party', label: 'Party', fieldtype: 'Dynamic Link', options: 'party_type' });
+        } else if (fn === 'debit_in_account_currency') {
+          ordered.push({ fieldname: 'debit_in_account_currency', label: 'Debit', fieldtype: 'Currency' });
+        } else if (fn === 'credit_in_account_currency') {
+          ordered.push({ fieldname: 'credit_in_account_currency', label: 'Credit', fieldtype: 'Currency' });
+        }
+      });
+      return ordered;
+    }
+
     if (isSalesInvoiceAdvancesTable(doctype, tableField) || isPurchaseInvoiceAdvancesTable(doctype, tableField)) {
       if (Array.isArray(customGridCols[tableField.fieldname])) {
         const picked = customGridCols[tableField.fieldname];
@@ -3223,6 +3356,17 @@ function DocFormPageInner({ isSingleMode = false }) {
                   onClick={() => setShowAllFields((v) => !v)}
                 >
                   {showAllFields ? t('desk.compactFields') : t('desk.allFields')}
+                </button>
+              )}
+
+              {doctype === 'Journal Entry' && !isSubmitted && !isCancelled && (
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={saving}
+                  onClick={() => setQuickJeOpen(true)}
+                >
+                  {t('journalEntry.quickEntryBtn')}
                 </button>
               )}
 
@@ -4691,7 +4835,7 @@ Details
             if (
               (doctype === 'Quotation' &&
                 normalizeLabelText(currentTabObj?.label) === 'address & contact') ||
-              (['Delivery Note', 'Sales Invoice', 'Purchase Invoice'].includes(doctype) &&
+              (['Delivery Note', 'Sales Invoice', 'Purchase Invoice', 'Journal Entry'].includes(doctype) &&
                 ['address & contact', 'more info'].includes(
                   normalizeLabelText(currentTabObj?.label)
                 ))
@@ -5563,6 +5707,28 @@ Details
           </div>
         </div>
       )}
+      <QuickJournalEntryModal
+        isOpen={quickJeOpen}
+        company={doc.company || defaultCompanyRef.current || ''}
+        defaultDate={doc.posting_date || getTodayIso()}
+        defaultSeries={doc.naming_series || 'ACC-JV-.YYYY.-'}
+        seriesOptions={String(
+          (meta?.fields || []).find((f) => f.fieldname === 'naming_series')?.options ||
+            'ACC-JV-.YYYY.-'
+        )
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean)}
+        onClose={() => setQuickJeOpen(false)}
+        onCreated={(saved) => {
+          setQuickJeOpen(false);
+          if (saved?.name) {
+            navigate(`/doctype/Journal%20Entry/${encodeURIComponent(saved.name)}`);
+          } else {
+            loadForm();
+          }
+        }}
+      />
     </AppShell>
   );
 }

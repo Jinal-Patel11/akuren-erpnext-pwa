@@ -902,6 +902,14 @@
     "filteredEmptyTitle": "कोई भुगतान प्रविष्टि नहीं मिली",
     "filteredEmptySubtitle": "सभी रिकॉर्ड देखने के लिए फ़िल्टर साफ़ करें।"
   },
+  "journalEntry": {
+    "emptyTitle": "कोई जर्नल प्रविष्टि नहीं बनाई गई",
+    "emptySubtitle": "आपके बहीखाते में सीधे प्रविष्टि।",
+    "filteredEmptyTitle": "कोई जर्नल प्रविष्टि नहीं मिली",
+    "filteredEmptySubtitle": "सभी रिकॉर्ड देखने के लिए फ़िल्टर साफ़ करें।",
+    "quickEntryBtn": "त्वरित प्रविष्टि",
+    "quickEntryTitle": "त्वरित जर्नल प्रविष्टि"
+  },
   "gridImport": {
     "noCol": "क्र.",
     "addRowBtn": "पंक्ति जोड़ें",

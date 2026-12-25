@@ -467,6 +467,25 @@ export default function ListFilterBar({
         return fromMeta ? { ...fromMeta, ...fallback } : fallback;
       });
     }
+    if (doctype === 'Journal Entry') {
+      const jeOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+        {
+          fieldname: 'voucher_type',
+          label: 'Entry Type',
+          fieldtype: 'Select',
+          options:
+            '\nJournal Entry\nInter Company Journal Entry\nBank Entry\nCash Entry\nCredit Card Entry\nDebit Note\nCredit Note\nContra Entry\nExcise Entry\nWrite Off Entry\nOpening Entry\nDepreciation Entry\nAsset Disposal\nPeriodic Accounting Entry\nExchange Rate Revaluation\nExchange Gain Or Loss\nDeferred Revenue\nDeferred Expense',
+        },
+        { fieldname: 'title', label: 'Title', fieldtype: 'Data' },
+      ];
+      return jeOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fromMeta, ...fallback } : fallback;
+      });
+    }
     if (doctype === 'Item') {
       const itemOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -1504,6 +1523,26 @@ export default function ListFilterBar({
         { fieldname: 'received_amount', label: 'Received Amount' },
       ];
       extraPaymentEntrySorts.forEach(({ fieldname, label }) => {
+        if (seen.has(fieldname)) return;
+        seen.add(fieldname);
+        base.push({
+          fieldname,
+          label: translateErpLabel(label, i18n.language),
+          translated: true,
+        });
+      });
+    }
+
+    if (doctype === 'Journal Entry') {
+      const extraJournalEntrySorts = [
+        { fieldname: 'company', label: 'Company' },
+        { fieldname: 'voucher_type', label: 'Entry Type' },
+        { fieldname: 'naming_series', label: 'Series' },
+        { fieldname: 'posting_date', label: 'Posting Date' },
+        { fieldname: 'total_debit', label: 'Total Debit' },
+        { fieldname: 'total_amount', label: 'Total Amount' },
+      ];
+      extraJournalEntrySorts.forEach(({ fieldname, label }) => {
         if (seen.has(fieldname)) return;
         seen.add(fieldname);
         base.push({

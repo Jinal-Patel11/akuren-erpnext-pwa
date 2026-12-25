@@ -902,6 +902,14 @@
     "filteredEmptyTitle": "No Payment Entry found",
     "filteredEmptySubtitle": "Clear the filters to see all records."
   },
+  "journalEntry": {
+    "emptyTitle": "No Journal Entry created",
+    "emptySubtitle": "A direct entry in your books, for anything without its own form.",
+    "filteredEmptyTitle": "No Journal Entry found",
+    "filteredEmptySubtitle": "Clear the filters to see all records.",
+    "quickEntryBtn": "Quick Entry",
+    "quickEntryTitle": "Quick Journal Entry"
+  },
   "gridImport": {
     "noCol": "No.",
     "addRowBtn": "Add row",
