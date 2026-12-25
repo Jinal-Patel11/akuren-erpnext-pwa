@@ -575,6 +575,176 @@ export const SELLING_REPORT_CONFIGS = {
       },
     ],
   },
+
+  'General Ledger': {
+    hasPrint: true,
+    collapsibleFilters: true,
+    separateCheckFilters: true,
+    primaryFilterCount: 6,
+    docsUrl: 'https://docs.erpnext.com/docs/user/manual/en/accounts/general-ledger',
+    filters: [
+      {
+        fieldname: 'company',
+        label: 'Company',
+        fieldtype: 'Link',
+        options: 'Company',
+        useCompanyDefault: true,
+        reqd: true,
+      },
+      {
+        fieldname: 'finance_book',
+        label: 'Finance Book',
+        fieldtype: 'Link',
+        options: 'Finance Book',
+      },
+      {
+        fieldname: 'from_date',
+        label: 'From Date',
+        fieldtype: 'Date',
+        defaultFn: getMonthAgoIso,
+        reqd: true,
+      },
+      {
+        fieldname: 'to_date',
+        label: 'To Date',
+        fieldtype: 'Date',
+        defaultFn: getTodayIso,
+        reqd: true,
+      },
+      {
+        fieldname: 'account',
+        label: 'Account',
+        fieldtype: 'MultiSelectList',
+        options: 'Account',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'voucher_no',
+        label: 'Voucher No',
+        fieldtype: 'Data',
+        setCategorizeOnInput: 'Categorize by Voucher (Consolidated)',
+      },
+      {
+        fieldname: 'against_voucher_no',
+        label: 'Against Voucher No',
+        fieldtype: 'Data',
+      },
+      {
+        fieldname: 'party_type',
+        label: 'Party Type',
+        fieldtype: 'Link',
+        options: 'Party Type',
+        clearsField: 'party',
+      },
+      {
+        fieldname: 'party',
+        label: 'Party',
+        fieldtype: 'MultiSelectList',
+        dynamicSourceField: 'party_type',
+      },
+      {
+        fieldname: 'categorize_by',
+        label: 'Categorize by',
+        fieldtype: 'Select',
+        options: [
+          '',
+          'Categorize by Voucher',
+          'Categorize by Voucher (Consolidated)',
+          'Categorize by Account',
+          'Categorize by Party',
+        ],
+        defaultValue: 'Categorize by Voucher (Consolidated)',
+      },
+      {
+        fieldname: 'presentation_currency',
+        label: 'Currency',
+        fieldtype: 'Select',
+        options: ['', 'INR', 'USD', 'EUR', 'GBP', 'AED', 'AUD', 'CAD', 'SGD', 'JPY', 'CHF', 'CNY'],
+        dynamicDoctype: 'Currency',
+      },
+      {
+        fieldname: 'cost_center',
+        label: 'Cost Center',
+        fieldtype: 'MultiSelectList',
+        options: 'Cost Center',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'project',
+        label: 'Project',
+        fieldtype: 'MultiSelectList',
+        options: 'Project',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'include_dimensions',
+        label: 'Consider Accounting Dimensions',
+        fieldtype: 'Check',
+        defaultValue: 1,
+      },
+      {
+        fieldname: 'disable_opening_balance_calculation',
+        label: 'Disable Opening Balance Calculation',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+      {
+        fieldname: 'show_opening_entries',
+        label: 'Show Opening Entries',
+        fieldtype: 'Check',
+        defaultValue: 0,
+        hideWhenCheckedField: 'disable_opening_balance_calculation',
+      },
+      {
+        fieldname: 'include_default_book_entries',
+        label: 'Include Default FB Entries',
+        fieldtype: 'Check',
+        defaultValue: 1,
+      },
+      {
+        fieldname: 'show_cancelled_entries',
+        label: 'Show Cancelled Entries',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+      {
+        fieldname: 'show_net_values_in_party_account',
+        label: 'Show Net Values in Party Account',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+      {
+        fieldname: 'show_amount_in_company_currency',
+        label: 'Show Credit / Debit in Company Currency',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+      {
+        fieldname: 'add_values_in_transaction_currency',
+        label: 'Add Columns in Transaction Currency',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+      {
+        fieldname: 'show_remarks',
+        label: 'Show Remarks',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+      {
+        fieldname: 'ignore_err',
+        label: 'Ignore Exchange Rate Revaluation and Gain / Loss Journals',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+      {
+        fieldname: 'ignore_cr_dr_notes',
+        label: 'Ignore System Generated Credit / Debit Notes',
+        fieldtype: 'Check',
+        defaultValue: 0,
+      },
+    ],
+  },
 };
 
 export function getInitialSellingFilters(reportName, companyName = '') {
@@ -582,7 +752,9 @@ export function getInitialSellingFilters(reportName, companyName = '') {
   if (!cfg) return null;
   const out = {};
   cfg.filters.forEach((f) => {
-    if (f.useCompanyDefault) {
+    if (f.fieldtype === 'MultiSelectList') {
+      out[f.fieldname] = Array.isArray(f.defaultValue) ? f.defaultValue : [];
+    } else if (f.useCompanyDefault) {
       out[f.fieldname] = companyName || '';
     } else if (typeof f.defaultFn === 'function') {
       out[f.fieldname] = f.defaultFn();
@@ -602,7 +774,17 @@ export function buildSellingFilterPayload(reportName, filterValues = {}, fallbac
   cfg.filters.forEach((f) => {
     const raw = filterValues[f.fieldname];
     if (f.fieldtype === 'Check') {
-      if (Number(raw) === 1) payload[f.fieldname] = 1;
+      if (Number(raw) === 1) {
+        payload[f.fieldname] = 1;
+      } else if (f.defaultValue === 1) {
+        payload[f.fieldname] = 0;
+      }
+      return;
+    }
+    if (f.fieldtype === 'MultiSelectList') {
+      if (Array.isArray(raw) && raw.length > 0) {
+        payload[f.fieldname] = raw;
+      }
       return;
     }
     if (f.useCompanyDefault) {

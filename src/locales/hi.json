@@ -344,7 +344,13 @@
     "pageGroup": "पेज",
     "orientation": "ओरिएंटेशन",
     "includeFilters": "फ़िल्टर शामिल करें",
-    "pickColumns": "कॉलम चुनें"
+    "pickColumns": "कॉलम चुनें",
+    "selectAll": "सभी चुनें",
+    "clearAll": "सभी साफ़ करें",
+    "selectedCount": "{{count}} चयनित",
+    "moreFilters": "अधिक फ़िल्टर दिखाएं",
+    "fewerFilters": "कम फ़िल्टर दिखाएं",
+    "selectPartyTypeFirst": "पहले पार्टी प्रकार चुनें"
   },
   "systemHealth": {
     "title": "सिस्टम हेल्थ रिपोर्ट",

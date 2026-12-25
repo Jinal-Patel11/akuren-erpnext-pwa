@@ -344,7 +344,13 @@
     "pageGroup": "Page",
     "orientation": "Orientation",
     "includeFilters": "Include filters",
-    "pickColumns": "Pick columns"
+    "pickColumns": "Pick columns",
+    "selectAll": "Select All",
+    "clearAll": "Clear All",
+    "selectedCount": "{{count}} selected",
+    "moreFilters": "Show more filters",
+    "fewerFilters": "Show fewer filters",
+    "selectPartyTypeFirst": "Select Party Type first"
   },
   "systemHealth": {
     "title": "System Health Report",

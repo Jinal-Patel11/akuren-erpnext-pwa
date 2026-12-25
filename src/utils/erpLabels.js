@@ -2142,7 +2142,30 @@ const ERP_TERM_TRANSLATIONS = {
   'Custom Remark': { gu: 'કસ્ટમ ટિપ્પણી', hi: 'कस्टम टिप्पणी' },
   'Debit Account': { gu: 'ડેબિટ એકાઉન્ટ', hi: 'डेबिट खाता' },
   'Credit Account': { gu: 'ક્રેડિટ એકાઉન્ટ', hi: 'क्रेडिट खाता' },
-  'Remark': { gu: 'ટિપ્પણી', hi: 'टिप्पणी' }
+  'Remark': { gu: 'ટિપ્પણી', hi: 'टिप्पणी' },
+  'Finance Book': { gu: 'ફાઇનાન્સ બુક', hi: 'फाइनेंस बुक' },
+  'Against Voucher No': { gu: 'અગેઇન્સ્ટ વાઉચર નં.', hi: 'प्रति वाउचर संख्या' },
+  'Categorize by': { gu: 'શ્રેણીબદ્ધ કરો', hi: 'श्रेणीबद्ध करें' },
+  'Categorize by Voucher': { gu: 'વાઉચર મુજબ શ્રેણીબદ્ધ કરો', hi: 'वाउचर के अनुसार वर्गीकृत करें' },
+  'Categorize by Voucher (Consolidated)': { gu: 'વાઉચર મુજબ શ્રેણીબદ્ધ (એકીકૃત)', hi: 'वाउचर के अनुसार वर्गीकृत (समेकित)' },
+  'Categorize by Account': { gu: 'ખાતા મુજબ શ્રેણીબદ્ધ કરો', hi: 'खाते के अनुसार वर्गीकृत करें' },
+  'Categorize by Party': { gu: 'પાર્ટી મુજબ શ્રેણીબદ્ધ કરો', hi: 'पार्टी के अनुसार वर्गीकृत करें' },
+  'Consider Accounting Dimensions': { gu: 'એકાઉન્ટિંગ ડાયમેન્શન્સ ધ્યાનમાં લો', hi: 'लेखांकन आयाम शामिल करें' },
+  'Disable Opening Balance Calculation': { gu: 'ઓપનિંગ બેલેન્સ ગણતરી બંધ કરો', hi: 'प्रारंभिक शेष गणना अक्षम करें' },
+  'Show Opening Entries': { gu: 'ઓપનિંગ એન્ટ્રીઝ બતાવો', hi: 'प्रारंभिक प्रविष्टियाँ दिखाएं' },
+  'Include Default FB Entries': { gu: 'ડિફોલ્ટ FB એન્ટ્રીઝ સામેલ કરો', hi: 'डिफ़ॉल्ट FB प्रविष्टियाँ शामिल करें' },
+  'Show Cancelled Entries': { gu: 'રદ કરેલી એન્ટ્રીઝ બતાવો', hi: 'रद्द प्रविष्टियाँ दिखाएं' },
+  'Show Net Values in Party Account': { gu: 'પાર્ટી ખાતામાં નેટ મૂલ્યો બતાવો', hi: 'पार्टी खाते में शुद्ध मान दिखाएं' },
+  'Show Credit / Debit in Company Currency': { gu: 'કંપની ચલણમાં ક્રેડિટ / ડેબિટ બતાવો', hi: 'कंपनी मुद्रा में क्रेडिट / डेबिट दिखाएं' },
+  'Add Columns in Transaction Currency': { gu: 'ટ્રાન્ઝેક્શન ચલણમાં કોલમ ઉમેરો', hi: 'लेनदेन मुद्रा में कॉलम जोड़ें' },
+  'Show Remarks': { gu: 'ટિપ્પણીઓ બતાવો', hi: 'टिप्पणियाँ दिखाएं' },
+  'Ignore Exchange Rate Revaluation and Gain / Loss Journals': { gu: 'એક્સચેન્જ રેટ પુનર્મૂલ્યાંકન અને નફો/નુકસાન જર્નલ્સ અવગણો', hi: 'विनिमय दर पुनर्मूल्यांकन और लाभ/हानि जर्नल को अनदेखा करें' },
+  'Ignore System Generated Credit / Debit Notes': { gu: 'સિસ્ટમ જનરેટેડ ક્રેડિટ / ડેબિટ નોટ્સ અવગણો', hi: 'सिस्टम जनित क्रेडिट / डेबिट नोट्स को अनदेखा करें' },
+  'Voucher Type': { gu: 'વાઉચર પ્રકાર', hi: 'वाउचर प्रकार' },
+  'Voucher Subtype': { gu: 'વાઉચર સબટાઇપ', hi: 'वाउचर उपप्रकार' },
+  'Debit (INR)': { gu: 'ડેબિટ (INR)', hi: 'डेबिट (INR)' },
+  'Credit (INR)': { gu: 'ક્રેડિટ (INR)', hi: 'क्रेडिट (INR)' },
+  'Balance (INR)': { gu: 'બેલેન્સ (INR)', hi: 'शेष राशि (INR)' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

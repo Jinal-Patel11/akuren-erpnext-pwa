@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
+  ChevronDown,
+  ChevronUp,
   ChevronsUpDown,
   Download,
   ExternalLink,
@@ -15,8 +17,11 @@ import {
 } from 'lucide-react';
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
+import FrappeDatePicker from '../components/FrappeDatePicker';
 import LinkPickerModal from '../components/LinkPickerModal';
+import MultiSelectFilterPill from '../components/MultiSelectFilterPill';
 import ReportPrintView from '../components/ReportPrintView';
+import { listDocs } from '../api/doctype';
 import { getReportMeta, runQueryReport } from '../api/reports';
 import { fetchPrintMetadata } from '../api/listTools';
 import {
@@ -56,6 +61,10 @@ function isNumericFieldtype(ft) {
 
 function formatCellDisplay(val, fieldtype) {
   if (val === null || val === undefined || val === '') return '';
+  if (fieldtype === 'Date') {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(val).trim());
+    if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  }
   if (fieldtype === 'Float') {
     const n = Number(val);
     if (!Number.isNaN(n)) return n.toFixed(3);
@@ -171,6 +180,8 @@ export default function QueryReportPage() {
   const [addColModalOpen, setAddColModalOpen] = useState(false);
   const [newColLabel, setNewColLabel] = useState('');
   const [newColType, setNewColType] = useState('Data');
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
+  const [dynamicSelectOpts, setDynamicSelectOpts] = useState({});
   const [linkModal, setLinkModal] = useState({
     open: false,
     targetDoctype: '',
@@ -203,6 +214,7 @@ export default function QueryReportPage() {
     setPrintMode(false);
     setActionsMenuOpen(false);
     setMoreMenuOpen(false);
+    setFiltersExpanded(false);
     setInfoMsg('');
     const qUser = searchParams.get('user') || '';
     const qDoctype = searchParams.get('doctype') || '';
@@ -255,6 +267,29 @@ export default function QueryReportPage() {
       })
       .catch(() => {});
   }, [sellingCfg?.hasPrint]);
+
+  useEffect(() => {
+    const dynFields = (sellingCfg?.filters || []).filter((f) => f.dynamicDoctype);
+    if (dynFields.length === 0) return;
+    dynFields.forEach((f) => {
+      listDocs(f.dynamicDoctype, {
+        fields: ['name'],
+        filters: f.dynamicDoctype === 'Currency' ? [['enabled', '=', 1]] : [],
+        order_by: 'name asc',
+        limit_page_length: 100,
+      })
+        .then((rowsList) => {
+          const names = (rowsList || []).map((r) => r.name).filter(Boolean);
+          if (names.length > 0) {
+            setDynamicSelectOpts((prev) => ({
+              ...prev,
+              [f.fieldname]: ['', ...names],
+            }));
+          }
+        })
+        .catch(() => {});
+    });
+  }, [reportName, sellingCfg]);
 
   const missingRequiredFilters = useMemo(() => {
     if (!sellingCfg?.filters) return false;
@@ -661,8 +696,11 @@ export default function QueryReportPage() {
             </div>
 
             {/* Frappe Report Filters Grid */}
-            <div className="qrp-filters-grid">
-              {sellingCfg.filters.map((f) => {
+            {(() => {
+              const renderSellingFilter = (f) => {
+                if (f.hideWhenCheckedField && Number(sellingFilters[f.hideWhenCheckedField])) {
+                  return null;
+                }
                 const val = sellingFilters[f.fieldname] ?? '';
                 const label = translateErpLabel(f.label, i18n.language);
 
@@ -684,18 +722,41 @@ export default function QueryReportPage() {
                   );
                 }
 
+                if (f.fieldtype === 'MultiSelectList') {
+                  const targetDt = f.dynamicSourceField
+                    ? String(sellingFilters[f.dynamicSourceField] || '').trim()
+                    : f.options;
+                  const compScope = f.companyFilter
+                    ? String(sellingFilters.company || companyNameRef.current || '').trim()
+                    : '';
+                  return (
+                    <div key={f.fieldname} className="qrp-filter-cell">
+                      <MultiSelectFilterPill
+                        value={Array.isArray(val) ? val : []}
+                        targetDoctype={targetDt}
+                        company={compScope}
+                        placeholder={label}
+                        onChange={(nextArr) =>
+                          setSellingFilters((prev) => ({ ...prev, [f.fieldname]: nextArr }))
+                        }
+                      />
+                    </div>
+                  );
+                }
+
                 if (f.fieldtype === 'Select') {
+                  const optsList = dynamicSelectOpts[f.fieldname] || f.options || [];
                   return (
                     <div key={f.fieldname} className="qrp-filter-cell">
                       <select
-                        className={`qrp-pill-select ${val ? 'has-val' : ''}`}
+                        className={`qrp-pill-select ${val ? 'has-val bold-val' : ''}`}
                         value={val}
                         onChange={(e) =>
                           setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
                         }
                         aria-label={label}
                       >
-                        {(f.options || []).map((opt) => (
+                        {optsList.map((opt) => (
                           <option key={opt || '__empty'} value={opt}>
                             {opt ? translateErpLabel(opt, i18n.language) : label}
                           </option>
@@ -708,20 +769,12 @@ export default function QueryReportPage() {
                 if (f.fieldtype === 'Date') {
                   return (
                     <div key={f.fieldname} className="qrp-filter-cell">
-                      <input
-                        type={val ? 'date' : 'text'}
-                        className="qrp-pill-input"
+                      <FrappeDatePicker
+                        className={`qrp-pill-input ${val ? 'bold-val' : ''} ${f.reqd && !String(val).trim() ? 'qrp-reqd-empty' : ''}`}
                         placeholder={label}
-                        title={label}
                         value={val}
-                        onFocus={(e) => {
-                          e.currentTarget.type = 'date';
-                        }}
-                        onBlur={(e) => {
-                          if (!e.currentTarget.value) e.currentTarget.type = 'text';
-                        }}
-                        onChange={(e) =>
-                          setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
+                        onChange={(nextIso) =>
+                          setSellingFilters((prev) => ({ ...prev, [f.fieldname]: nextIso }))
                         }
                       />
                     </div>
@@ -736,9 +789,14 @@ export default function QueryReportPage() {
                         className={`qrp-pill-input ${val ? 'bold-val' : ''} ${f.reqd && !String(val).trim() ? 'qrp-reqd-empty' : ''}`}
                         placeholder={label}
                         value={val}
-                        onChange={(e) =>
-                          setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
-                        }
+                        onChange={(e) => {
+                          const nextVal = e.target.value;
+                          setSellingFilters((prev) => ({
+                            ...prev,
+                            [f.fieldname]: nextVal,
+                            ...(f.clearsField ? { [f.clearsField]: [] } : {}),
+                          }));
+                        }}
                       />
                       <button
                         type="button"
@@ -750,7 +808,11 @@ export default function QueryReportPage() {
                             targetDoctype: f.options,
                             label,
                             onPick: (picked) =>
-                              setSellingFilters((prev) => ({ ...prev, [f.fieldname]: picked })),
+                              setSellingFilters((prev) => ({
+                                ...prev,
+                                [f.fieldname]: picked,
+                                ...(f.clearsField ? { [f.clearsField]: [] } : {}),
+                              })),
                           })
                         }
                       >
@@ -764,17 +826,75 @@ export default function QueryReportPage() {
                   <div key={f.fieldname} className="qrp-filter-cell">
                     <input
                       type="text"
-                      className="qrp-pill-input"
+                      className={`qrp-pill-input ${val ? 'bold-val' : ''}`}
                       placeholder={f.placeholder || label}
                       value={val}
-                      onChange={(e) =>
-                        setSellingFilters((prev) => ({ ...prev, [f.fieldname]: e.target.value }))
-                      }
+                      onChange={(e) => {
+                        const nextVal = e.target.value;
+                        setSellingFilters((prev) => ({
+                          ...prev,
+                          [f.fieldname]: nextVal,
+                          ...(f.setCategorizeOnInput && nextVal.trim()
+                            ? { categorize_by: f.setCategorizeOnInput }
+                            : {}),
+                        }));
+                      }}
                     />
                   </div>
                 );
-              })}
-            </div>
+              };
+
+              if (sellingCfg.collapsibleFilters) {
+                const nonChecks = sellingCfg.filters.filter((f) => f.fieldtype !== 'Check');
+                const checkList = sellingCfg.filters.filter((f) => f.fieldtype === 'Check');
+                const splitCount = sellingCfg.primaryFilterCount || 6;
+                const primaryRow = nonChecks.slice(0, splitCount);
+                const secondaryRow = nonChecks.slice(splitCount);
+                return (
+                  <div className="qrp-collapsible-wrap">
+                    <div className="qrp-primary-row">
+                      <div className="qrp-primary-grid">
+                        {primaryRow.map((f) => renderSellingFilter(f))}
+                      </div>
+                      <button
+                        type="button"
+                        className="qrp-expand-btn"
+                        onClick={() => setFiltersExpanded((v) => !v)}
+                        title={
+                          filtersExpanded
+                            ? t('queryReport.fewerFilters')
+                            : t('queryReport.moreFilters')
+                        }
+                        aria-label={
+                          filtersExpanded
+                            ? t('queryReport.fewerFilters')
+                            : t('queryReport.moreFilters')
+                        }
+                        aria-expanded={filtersExpanded}
+                      >
+                        {filtersExpanded ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                      </button>
+                    </div>
+                    {filtersExpanded && secondaryRow.length > 0 && (
+                      <div className="qrp-filters-grid qrp-secondary-row">
+                        {secondaryRow.map((f) => renderSellingFilter(f))}
+                      </div>
+                    )}
+                    {filtersExpanded && checkList.length > 0 && (
+                      <div className="qrp-checks-grid">
+                        {checkList.map((f) => renderSellingFilter(f))}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
+              return (
+                <div className="qrp-filters-grid">
+                  {sellingCfg.filters.map((f) => renderSellingFilter(f))}
+                </div>
+              );
+            })()}
 
             {/* Subtle Generated Notice */}
             {generatedNote && !loading && (
@@ -857,7 +977,17 @@ export default function QueryReportPage() {
                           {parsedColumns.map((c, cIdx) => {
                             const raw = Array.isArray(r) ? r[cIdx] : r[c.key];
                             const display = formatCellDisplay(raw, c.fieldtype);
-                            const isLink = c.fieldtype === 'Link' && c.options && raw;
+                            let linkTargetDt = '';
+                            if (c.fieldtype === 'Link' && c.options && raw) {
+                              linkTargetDt = c.options;
+                            } else if (c.fieldtype === 'Dynamic Link' && c.options && raw) {
+                              if (Array.isArray(r)) {
+                                const optIdx = parsedColumns.findIndex((pc) => pc.key === c.options);
+                                linkTargetDt = optIdx >= 0 ? String(r[optIdx] || '').trim() : '';
+                              } else {
+                                linkTargetDt = String(r[c.options] || '').trim();
+                              }
+                            }
                             const isNum = isNumericFieldtype(c.fieldtype);
                             const isTotalRowLine =
                               cIdx === 0 && String(raw || '').trim().toLowerCase() === 'total';
@@ -869,12 +999,12 @@ export default function QueryReportPage() {
                                   fontWeight: isTotalRowLine ? 700 : undefined,
                                 }}
                               >
-                                {isLink ? (
+                                {linkTargetDt ? (
                                   <button
                                     type="button"
                                     onClick={() =>
                                       navigate(
-                                        `/doctype/${encodeURIComponent(c.options)}/${encodeURIComponent(raw)}`
+                                        `/doctype/${encodeURIComponent(linkTargetDt)}/${encodeURIComponent(raw)}`
                                       )
                                     }
                                     style={{

@@ -48,6 +48,10 @@ export default function ReportPrintView({
           if (!Number(val)) return null;
           return { label: f.label, display: t('common.yes') };
         }
+        if (Array.isArray(val)) {
+          if (val.length === 0) return null;
+          return { label: f.label, display: val.join(', ') };
+        }
         if (val === undefined || val === null || String(val).trim() === '') return null;
         return { label: f.label, display: String(val) };
       })
