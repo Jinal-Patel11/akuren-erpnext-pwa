@@ -31,6 +31,7 @@ export const ITEMS_MODULE_DOCTYPES = new Set([
   'Common Code',
   'System Settings',
   'Global Defaults',
+  'Journal Entry',
 ]);
 
 export const ITEMS_CHILD_TABLE_COLUMNS = {
@@ -394,6 +395,31 @@ export function getItemsModuleDefaults(doctype, todayIso) {
       enable_item_search_index: 0,
     };
   }
+  if (doctype === 'Journal Entry') {
+    return {
+      naming_series: 'ACC-JV-.YYYY.-',
+      voucher_type: 'Journal Entry',
+      posting_date: todayIso || '',
+      multi_currency: 0,
+      total_debit: 0,
+      total_credit: 0,
+      letter_head: 'Company Letterhead',
+      is_opening: 'No',
+      custom_remark: 0,
+      accounts: [
+        {
+          doctype: 'Journal Entry Account',
+          account: '',
+          party_type: '',
+          party: '',
+          debit_in_account_currency: 0,
+          credit_in_account_currency: 0,
+          debit: 0,
+          credit: 0,
+        },
+      ],
+    };
+  }
   return {};
 }
 
@@ -419,6 +445,7 @@ function resolveField(metaMap, spec, metaFields = []) {
 }
 
 function buildSection(metaMap, cfg, metaFields = []) {
+  const topFullFields = (cfg.top || []).map((s) => resolveField(metaMap, s, metaFields));
   const leftFields = (cfg.left || []).map((s) => resolveField(metaMap, s, metaFields));
   const midFields = (cfg.mid || []).map((s) => resolveField(metaMap, s, metaFields));
   const rightFields = (cfg.right || []).map((s) => resolveField(metaMap, s, metaFields));
@@ -441,11 +468,12 @@ function buildSection(metaMap, cfg, metaFields = []) {
     leftTitle: cfg.leftTitle || '',
     midTitle: cfg.midTitle || '',
     rightTitle: cfg.rightTitle || '',
+    topFullFields,
     leftFields,
     midFields,
     rightFields,
     fullWidthFields,
-    fields: [...leftFields, ...midFields, ...rightFields, ...fullWidthFields],
+    fields: [...topFullFields, ...leftFields, ...midFields, ...rightFields, ...fullWidthFields],
   };
 }
 
@@ -3548,6 +3576,121 @@ export function buildItemsModuleTabs(doctype, meta, metaDerivedTabs = [], isNew 
                 fieldtype: 'Check',
                 infoTipKey: 'globalDefaultsModule.enableItemSearchIndexTip',
               },
+            ],
+          }, metaFields),
+        ],
+      },
+    ];
+  }
+
+  if (doctype === 'Journal Entry') {
+    return [
+      {
+        label: 'Details',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            left: [
+              { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', reqd: 1 },
+              {
+                fieldname: 'voucher_type',
+                label: 'Entry Type',
+                fieldtype: 'Select',
+                reqd: 1,
+                options:
+                  'Journal Entry\nInter Company Journal Entry\nBank Entry\nCash Entry\nCredit Card Entry\nDebit Note\nCredit Note\nContra Entry\nExcise Entry\nWrite Off Entry\nOpening Entry\nDepreciation Entry\nAsset Disposal\nPeriodic Accounting Entry\nExchange Rate Revaluation\nExchange Gain Or Loss\nDeferred Revenue\nDeferred Expense',
+              },
+            ],
+            right: [
+              {
+                fieldname: 'naming_series',
+                label: 'Series',
+                fieldtype: 'Select',
+                reqd: 1,
+                options: 'ACC-JV-.YYYY.-',
+              },
+              { fieldname: 'posting_date', label: 'Posting Date', fieldtype: 'Date', reqd: 1 },
+              { fieldname: 'multi_currency', label: 'Multi Currency', fieldtype: 'Check' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            top: [
+              {
+                fieldname: 'accounts',
+                label: 'Accounting Entries',
+                fieldtype: 'Table',
+                options: 'Journal Entry Account',
+                isGridTable: true,
+              },
+            ],
+            left: [
+              {
+                fieldname: 'total_debit',
+                label: 'Total Debit',
+                fieldtype: 'Currency',
+                read_only: 1,
+                isReadOnlyCurrency: true,
+              },
+            ],
+            right: [
+              {
+                fieldname: 'total_credit',
+                label: 'Total Credit',
+                fieldtype: 'Currency',
+                read_only: 1,
+                isReadOnlyCurrency: true,
+              },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            twoColLayout: true,
+            left: [
+              { fieldname: 'cheque_no', label: 'Reference Number', fieldtype: 'Data' },
+              { fieldname: 'cheque_date', label: 'Reference Date', fieldtype: 'Date' },
+            ],
+          }, metaFields),
+        ],
+      },
+      {
+        label: 'More Info',
+        isDividedCard: true,
+        sections: [
+          buildSection(metaMap, {
+            label: 'Reference',
+            collapsible: true,
+            twoColLayout: true,
+            left: [
+              { fieldname: 'bill_no', label: 'Bill No', fieldtype: 'Data' },
+              { fieldname: 'bill_date', label: 'Bill Date', fieldtype: 'Date' },
+              { fieldname: 'due_date', label: 'Due Date', fieldtype: 'Date' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Printing Settings',
+            collapsible: true,
+            twoColLayout: true,
+            left: [
+              { fieldname: 'pay_to_recd_from', label: 'Pay To / Recd From', fieldtype: 'Data' },
+              { fieldname: 'letter_head', label: 'Letter Head', fieldtype: 'Link', options: 'Letter Head' },
+              { fieldname: 'select_print_heading', label: 'Print Heading', fieldtype: 'Link', options: 'Print Heading' },
+            ],
+          }, metaFields),
+          buildSection(metaMap, {
+            label: 'Additional Info',
+            collapsible: true,
+            left: [
+              { fieldname: 'is_opening', label: 'Is Opening', fieldtype: 'Select', options: 'No\nYes' },
+              { fieldname: 'from_template', label: 'From Template', fieldtype: 'Link', options: 'Journal Entry Template' },
+            ],
+            right: [
+              { fieldname: 'custom_remark', label: 'Custom Remark', fieldtype: 'Check' },
+              {
+                fieldname: 'user_remark',
+                label: 'User Remark',
+                fieldtype: 'Small Text',
+                showWhenCheckedField: 'custom_remark',
+              },
+              { fieldname: 'mode_of_payment', label: 'Mode of Payment', fieldtype: 'Link', options: 'Mode of Payment' },
             ],
           }, metaFields),
         ],

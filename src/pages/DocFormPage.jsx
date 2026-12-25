@@ -1325,6 +1325,10 @@ function DocFormPageInner({ isSingleMode = false }) {
           if (!initial.voucher_type) initial.voucher_type = 'Journal Entry';
           if (!initial.naming_series) initial.naming_series = 'ACC-JV-.YYYY.-';
           if (!initial.posting_date) initial.posting_date = getTodayIso();
+          if (!initial.is_opening) initial.is_opening = 'No';
+          if (!initial.letter_head) initial.letter_head = 'Company Letterhead';
+          if (initial.total_debit === undefined) initial.total_debit = 0;
+          if (initial.total_credit === undefined) initial.total_credit = 0;
           if (!initial.company && defaultCompanyRef.current) {
             initial.company = defaultCompanyRef.current;
           }
@@ -2871,6 +2875,18 @@ function DocFormPageInner({ isSingleMode = false }) {
     }
 
     if (['Int', 'Float', 'Currency', 'Percent'].includes(field.fieldtype)) {
+      if (field.isReadOnlyCurrency && disabled) {
+        const num = Number(value) || 0;
+        return (
+          <div className="form-input form-input-readonly-curr">
+            {currSymbol}{' '}
+            {num.toLocaleString('en-IN', {
+              minimumFractionDigits: 2,
+              maximumFractionDigits: 2,
+            })}
+          </div>
+        );
+      }
       return (
         <input
           type="number"
@@ -3349,7 +3365,7 @@ function DocFormPageInner({ isSingleMode = false }) {
                 </a>
               )}
 
-              {!isSingle && (
+              {!isSingle && doctype !== 'Journal Entry' && (
                 <button
                   type="button"
                   className="btn btn-outline btn-sm"
@@ -3999,7 +4015,7 @@ function DocFormPageInner({ isSingleMode = false }) {
                                               </option>
                                             ))}
                                         </select>
-                                      ) : cf.fieldtype === 'Link' ? (
+                                      ) : (cf.fieldtype === 'Link' || cf.fieldtype === 'Dynamic Link') ? (
                                         <div className="grid-cell-link">
                                           <input
                                             type="text"
@@ -4014,15 +4030,20 @@ function DocFormPageInner({ isSingleMode = false }) {
                                             <button
                                               type="button"
                                               className="grid-icon-btn"
-                                              onClick={() =>
+                                              onClick={() => {
+                                                const rowTargetDt =
+                                                  cf.fieldtype === 'Dynamic Link'
+                                                    ? String(r[cf.options] || '').trim()
+                                                    : cf.options;
+                                                if (!rowTargetDt) return;
                                                 setLinkModal({
                                                   open: true,
-                                                  targetDoctype: cf.options,
+                                                  targetDoctype: rowTargetDt,
                                                   label: translateErpLabel(cf.label || cf.fieldname, i18n.language),
                                                   onPick: (picked) =>
                                                     updateChildCell(field.fieldname, rIdx, cf.fieldname, picked),
-                                                })
-                                              }
+                                                });
+                                              }}
                                             >
                                               <Search size={12} />
                                             </button>
@@ -4605,6 +4626,22 @@ function DocFormPageInner({ isSingleMode = false }) {
                         <div className="items-amber-notice">
                           <AlertTriangle size={15} />
                           <span>{t(section.bannerKey)}</span>
+                        </div>
+                      )}
+                      {section.topFullFields?.length > 0 && (
+                        <div
+                          className="items-col-stack"
+                          style={{
+                            marginBottom:
+                              section.leftFields?.length ||
+                              section.midFields?.length ||
+                              section.rightFields?.length ||
+                              section.fullWidthFields?.length
+                                ? 14
+                                : 0,
+                          }}
+                        >
+                          {section.topFullFields.map((f) => renderDividedField(f))}
                         </div>
                       )}
                       {(section.leftFields?.length > 0 || section.midFields?.length > 0 || section.rightFields?.length > 0) && (
