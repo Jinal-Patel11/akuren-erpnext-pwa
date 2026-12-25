@@ -8649,27 +8649,48 @@ textarea {
     padding: 12px;
   }
   .coa-topbar {
-    flex-direction: column;
-    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
   }
   .coa-filter-group {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 8px;
-    width: 100%;
+    display: contents;
   }
   .coa-id-input {
-    width: 100%;
-    min-width: 0;
+    order: 1;
+    flex: 1 1 30%;
+    width: auto;
+    min-width: 84px;
   }
   .coa-company-select-wrap {
-    width: 100%;
-    min-width: 0;
+    order: 2;
+    flex: 2 1 62%;
+    width: auto;
+    min-width: 170px;
+  }
+  .coa-company-select {
+    font-size: 12px;
+    padding-left: 8px;
+    padding-right: 24px;
+    text-overflow: ellipsis;
   }
   .coa-show-all-check {
-    grid-column: 1 / -1;
-    font-size: 12.5px;
+    order: 3;
+    flex: 1 1 auto;
+    font-size: 11.5px;
+    gap: 5px;
+  }
+  .coa-topbar > div:last-child {
+    order: 4;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .coa-topbar .cgt-expand-btn {
+    padding: 0 8px;
+    font-size: 11.5px;
+    min-height: 28px;
   }
   .coa-children-list {
     margin-left: 7px;
