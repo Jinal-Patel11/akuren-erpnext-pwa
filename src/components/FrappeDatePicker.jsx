@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { translateErpLabel } from '../utils/erpLabels';
@@ -86,6 +86,31 @@ export default function FrappeDatePicker({
   const [viewMonth, setViewMonth] = useState(() => (parsedSelected || today).getMonth());
   const [textDraft, setTextDraft] = useState(() => toDisplayString(value));
   const [focused, setFocused] = useState(false);
+  const [popLayout, setPopLayout] = useState({ left: 0, arrowLeft: 16, width: 266 });
+
+  useLayoutEffect(() => {
+    if (!open || !wrapRef.current || typeof window === 'undefined') return undefined;
+    const updatePosition = () => {
+      if (!wrapRef.current) return;
+      const rect = wrapRef.current.getBoundingClientRect();
+      const vw = window.innerWidth || document.documentElement.clientWidth || 360;
+      const margin = 10;
+      const popW = Math.min(266, vw - margin * 2);
+      let targetLeft = rect.left;
+      if (targetLeft + popW > vw - margin) {
+        targetLeft = Math.max(margin, vw - margin - popW);
+      }
+      if (targetLeft < margin) {
+        targetLeft = margin;
+      }
+      const relLeft = Math.round(targetLeft - rect.left);
+      const arrowLeft = Math.round(Math.min(popW - 22, Math.max(14, rect.left + 16 - targetLeft)));
+      setPopLayout({ left: relLeft, arrowLeft, width: popW });
+    };
+    updatePosition();
+    window.addEventListener('resize', updatePosition);
+    return () => window.removeEventListener('resize', updatePosition);
+  }, [open]);
 
   useEffect(() => {
     if (!focused) {
@@ -252,8 +277,12 @@ export default function FrappeDatePicker({
       </div>
 
       {open && !disabled && (
-        <div className="fdp-popover" onMouseDown={(e) => e.preventDefault()}>
-          <div className="fdp-arrow" />
+        <div
+          className="fdp-popover"
+          style={{ left: popLayout.left, width: popLayout.width }}
+          onMouseDown={(e) => e.preventDefault()}
+        >
+          <div className="fdp-arrow" style={{ left: popLayout.arrowLeft }} />
           <div className="fdp-nav">
             <button type="button" className="fdp-nav-btn" onClick={stepPrev} aria-label="Previous">
               <ChevronLeft size={15} />
