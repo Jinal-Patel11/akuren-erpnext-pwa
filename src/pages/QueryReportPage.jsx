@@ -19,6 +19,7 @@ import {
 import AppShell from '../components/AppShell';
 import AkurenLoader from '../components/AkurenLoader';
 import FrappeDatePicker from '../components/FrappeDatePicker';
+import LinkFilterPill from '../components/LinkFilterPill';
 import LinkPickerModal from '../components/LinkPickerModal';
 import MultiSelectFilterPill from '../components/MultiSelectFilterPill';
 import ReportPrintView from '../components/ReportPrintView';
@@ -910,45 +911,45 @@ export default function QueryReportPage() {
                   );
                 }
 
-                if (f.fieldtype === 'Link') {
+                if (f.fieldtype === 'Link' || f.fieldtype === 'Dynamic Link') {
+                  const targetDt =
+                    f.fieldtype === 'Dynamic Link'
+                      ? String(sellingFilters[f.dynamicSourceField] || '').trim()
+                      : f.options;
+                  const emptyReset =
+                    f.clearEmptyValue !== undefined ? f.clearEmptyValue : [];
                   return (
-                    <div key={f.fieldname} className="qrp-filter-cell qrp-link-cell">
-                      <input
-                        type="text"
-                        className={`qrp-pill-input ${val ? 'bold-val' : ''} ${f.reqd && !String(val).trim() ? 'qrp-reqd-empty' : ''}`}
-                        placeholder={label}
+                    <div key={f.fieldname} className="qrp-filter-cell">
+                      <LinkFilterPill
                         value={val}
-                        onChange={(e) => {
-                          const nextVal = e.target.value;
+                        targetDoctype={targetDt}
+                        placeholder={label}
+                        reqd={Boolean(f.reqd)}
+                        onChange={(nextVal) => {
                           setSellingFilters((prev) => ({
                             ...prev,
                             [f.fieldname]: nextVal,
-                            ...(f.clearsField ? { [f.clearsField]: [] } : {}),
+                            ...(f.clearsField ? { [f.clearsField]: emptyReset } : {}),
                           }));
+                          syncFiscalYearIfNeeded(f, nextVal);
                         }}
-                      />
-                      <button
-                        type="button"
-                        className="qrp-link-pick-btn"
-                        title={`${t('common.select')} ${label}`}
-                        onClick={() =>
+                        onOpenAdvanced={() => {
+                          if (!targetDt) return;
                           setLinkModal({
                             open: true,
-                            targetDoctype: f.options,
+                            targetDoctype: targetDt,
                             label,
                             onPick: (picked) => {
                               setSellingFilters((prev) => ({
                                 ...prev,
                                 [f.fieldname]: picked,
-                                ...(f.clearsField ? { [f.clearsField]: [] } : {}),
+                                ...(f.clearsField ? { [f.clearsField]: emptyReset } : {}),
                               }));
                               syncFiscalYearIfNeeded(f, picked);
                             },
-                          })
-                        }
-                      >
-                        <Search size={12} />
-                      </button>
+                          });
+                        }}
+                      />
                     </div>
                   );
                 }

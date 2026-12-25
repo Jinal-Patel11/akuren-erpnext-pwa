@@ -865,6 +865,92 @@ export const SELLING_REPORT_CONFIGS = {
       },
     ],
   },
+
+  'Trial Balance for Party': {
+    hasPrint: true,
+    docsUrl: 'https://docs.erpnext.com/docs/user/manual/en/accounts/trial-balance-for-party',
+    filters: [
+      {
+        fieldname: 'company',
+        label: 'Company',
+        fieldtype: 'Link',
+        options: 'Company',
+        useCompanyDefault: true,
+        reqd: true,
+      },
+      {
+        fieldname: 'fiscal_year',
+        label: 'Fiscal Year',
+        fieldtype: 'Link',
+        options: 'Fiscal Year',
+        defaultFn: getFiscalYearName,
+        reqd: true,
+        syncFiscalYearDates: true,
+      },
+      {
+        fieldname: 'from_date',
+        label: 'From Date',
+        fieldtype: 'Date',
+        defaultFn: () => getFiscalYearRange().fromDate,
+      },
+      {
+        fieldname: 'to_date',
+        label: 'To Date',
+        fieldtype: 'Date',
+        defaultFn: () => getFiscalYearRange().toDate,
+      },
+      {
+        fieldname: 'party_type',
+        label: 'Party Type',
+        fieldtype: 'Link',
+        options: 'Party Type',
+        defaultValue: 'Customer',
+        reqd: true,
+        clearsField: 'party',
+        clearEmptyValue: '',
+      },
+      {
+        fieldname: 'party',
+        label: 'Party',
+        fieldtype: 'Dynamic Link',
+        dynamicSourceField: 'party_type',
+      },
+      {
+        fieldname: 'account',
+        label: 'Account',
+        fieldtype: 'MultiSelectList',
+        options: 'Account',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'finance_book',
+        label: 'Finance Book',
+        fieldtype: 'Link',
+        options: 'Finance Book',
+      },
+      {
+        fieldname: 'include_default_book_entries',
+        label: 'Include Default FB Entries',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
+      },
+      {
+        fieldname: 'show_zero_values',
+        label: 'Show zero values',
+        fieldtype: 'Check',
+        defaultValue: 0,
+        hidden: true,
+      },
+      {
+        fieldname: 'exclude_zero_balance_parties',
+        label: 'Exclude Zero Balance Parties',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
+      },
+    ],
+  },
 };
 
 export function getInitialSellingFilters(reportName, companyName = '') {
