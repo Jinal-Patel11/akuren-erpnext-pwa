@@ -5415,6 +5415,40 @@ textarea {
   display: contents;
 }
 
+@media (max-width: 767px) {
+  .doclist-header-row {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .doclist-header-row .doclist-title-group {
+    flex: 1 0 auto;
+    min-width: max-content;
+    max-width: 100%;
+  }
+  .doclist-header-row .doclist-title-group .doclist-title {
+    overflow: visible;
+    text-overflow: clip;
+  }
+  .doclist-header-row .dlv-toolbar-actions {
+    flex: 1 1 auto;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
+    margin-left: auto;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .doclist-header-account .doclist-title-group,
+  .doclist-header-userperm .doclist-title-group {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .doclist-header-account .dlv-toolbar-actions,
+  .doclist-header-userperm .dlv-toolbar-actions {
+    display: contents;
+  }
+}
+
 .dlv-dropdown-wrap {
   position: relative;
 }
