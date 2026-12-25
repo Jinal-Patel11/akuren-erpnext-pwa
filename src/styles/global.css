@@ -5438,6 +5438,38 @@ textarea {
     flex-wrap: wrap;
     justify-content: flex-end;
   }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap) {
+    gap: 10px 8px;
+  }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap)::after {
+    content: '';
+    flex: 0 0 100%;
+    height: 0;
+    order: 2;
+  }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap) .dlv-toolbar-actions {
+    display: contents;
+  }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap) .doclist-title-group {
+    order: 1;
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap) .dlv-toolbar-actions > * {
+    order: 3;
+  }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap) .dlv-split-wrap {
+    order: 1;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap) .dlv-refresh-btn {
+    order: 4;
+    margin-left: auto;
+  }
+  .doclist-header-row:not(.doclist-header-account):not(.doclist-header-userperm):has(.dlv-split-wrap) .dlv-refresh-btn ~ :not(.dlv-split-wrap) {
+    order: 5;
+  }
   .doclist-header-account .doclist-title-group,
   .doclist-header-userperm .doclist-title-group {
     flex: 1 1 auto;
