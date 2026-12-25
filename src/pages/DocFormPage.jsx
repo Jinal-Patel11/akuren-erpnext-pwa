@@ -508,6 +508,15 @@ function isSalesInvoiceAdvancesTable(doctype, field) {
   );
 }
 
+function isSalesInvoiceTimesheetsTable(doctype, field) {
+  if (doctype !== 'Sales Invoice' || !field) return false;
+  return (
+    field.fieldname === 'timesheets' ||
+    field.options === 'Sales Invoice Timesheet' ||
+    normalizeLabelText(field.label) === 'time sheets'
+  );
+}
+
 const SALES_INVOICE_HIDDEN_FIELDNAMES = new Set([
   'customer_name',
   'company',
@@ -711,7 +720,7 @@ function getGridTableConfig(doctype, field) {
   if (['Delivery Note', 'Sales Invoice'].includes(doctype) && isSalesTaxesTable(doctype, field)) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
-  if (isSalesInvoiceAdvancesTable(doctype, field)) {
+  if (isSalesInvoiceAdvancesTable(doctype, field) || isSalesInvoiceTimesheetsTable(doctype, field)) {
     return { isGrid: true, hasUpload: false, hasMultiple: false };
   }
   if (field?.isGridTable || (ITEMS_MODULE_DOCTYPES.has(doctype) && ITEMS_CHILD_TABLE_COLUMNS[field?.fieldname])) {
@@ -744,6 +753,9 @@ function getDocCurrencyLabel(field, currency, lang) {
   }
   if (fn === 'rate' || nl === 'rate') {
     return `${translateErpLabel('Rate', lang)} (${curr})`;
+  }
+  if (fn === 'net_amount' || nl === 'net amount') {
+    return `${translateErpLabel('Net Amount', lang)} (${curr})`;
   }
   if (fn === 'amount' || nl === 'amount' || fn === 'tax_amount') {
     return `${translateErpLabel('Amount', lang)} (${curr})`;
@@ -2089,6 +2101,22 @@ function DocFormPageInner({ isSingleMode = false }) {
         : allFields.filter((cf) => cf.in_list_view || cf.reqd).slice(0, 5);
     }
 
+    if (isSalesInvoiceTimesheetsTable(doctype, tableField)) {
+      if (Array.isArray(customGridCols[tableField.fieldname])) {
+        const picked = customGridCols[tableField.fieldname];
+        return allFields.filter((cf) => picked.includes(cf.fieldname));
+      }
+      const order = ['activity_type', 'description', 'billing_hours', 'billing_amount', 'time_sheet'];
+      const ordered = [];
+      order.forEach((fn) => {
+        const found = allFields.find((cf) => cf.fieldname === fn);
+        if (found) ordered.push(found);
+      });
+      return ordered.length > 0
+        ? ordered
+        : allFields.filter((cf) => cf.in_list_view || cf.reqd).slice(0, 5);
+    }
+
     if (isSalesTaxesTable(doctype, tableField)) {
       const pool = allFields.filter(
         (cf) => cf.fieldname !== 'description' && normalizeLabelText(cf.label) !== 'description'
@@ -2096,6 +2124,15 @@ function DocFormPageInner({ isSingleMode = false }) {
       if (Array.isArray(customGridCols[tableField.fieldname])) {
         const picked = customGridCols[tableField.fieldname];
         return pool.filter((cf) => picked.includes(cf.fieldname));
+      }
+      if (doctype === 'Sales Invoice') {
+        const siTaxOrder = ['charge_type', 'account_head', 'rate', 'net_amount', 'tax_amount', 'total'];
+        const ordered = [];
+        siTaxOrder.forEach((fn) => {
+          const found = pool.find((cf) => cf.fieldname === fn);
+          if (found) ordered.push(found);
+        });
+        if (ordered.length > 0) return ordered;
       }
       const cols = pool.filter((cf) => cf.in_list_view || cf.reqd).slice(0, 5);
       if (!cols.some((c) => c.fieldname === 'total')) {
@@ -2160,17 +2197,35 @@ function DocFormPageInner({ isSingleMode = false }) {
 
   const renderFieldInput = (field, value, onChange, disabled) => {
     if (field.fieldtype === 'Check') {
+      const showDebitNoteHelp =
+        doctype === 'Sales Invoice' &&
+        (field.fieldname === 'is_debit_note' ||
+          normalizeLabelText(field.label) === 'is rate adjustment entry (debit note)');
+      const showUpdateStockTip =
+        doctype === 'Sales Invoice' && field.fieldname === 'update_stock';
       return (
-        <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 34 }}>
-          <input
-            type="checkbox"
-            checked={Boolean(Number(value))}
-            disabled={disabled}
-            onChange={(e) => onChange(e.target.checked ? 1 : 0)}
-            style={{ width: 18, height: 18 }}
-          />
-          <span style={{ fontSize: 13.5, fontWeight: 500 }}>{translateErpLabel(field.label || field.fieldname, i18n.language)}</span>
-        </label>
+        <div>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', minHeight: 34 }}>
+            <input
+              type="checkbox"
+              checked={Boolean(Number(value))}
+              disabled={disabled}
+              onChange={(e) => onChange(e.target.checked ? 1 : 0)}
+              style={{ width: 18, height: 18 }}
+            />
+            <span style={{ fontSize: 13.5, fontWeight: 500 }}>
+              {translateErpLabel(field.label || field.fieldname, i18n.language)}
+            </span>
+            {showUpdateStockTip && (
+              <span title={t('salesInvoice.updateStockTip')} style={{ display: 'inline-flex', color: 'var(--text-muted)' }}>
+                <Info size={13} />
+              </span>
+            )}
+          </label>
+          {showDebitNoteHelp && (
+            <div className="items-field-help">{t('salesInvoice.debitNoteHelp')}</div>
+          )}
+        </div>
       );
     }
 

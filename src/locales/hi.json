@@ -872,6 +872,10 @@
   "salesInvoice": {
     "emptyTitle": "कोई सेल्स इनवॉइस नहीं बनाया गया",
     "emptySubtitle": "ग्राहक को बेचे गए माल का बिल।",
+    "filteredEmptyTitle": "कोई सेल्स इनवॉइस नहीं मिला",
+    "filteredEmptySubtitle": "सभी रिकॉर्ड देखने के लिए फ़िल्टर साफ़ करें।",
+    "debitNoteHelp": "दर समायोजित करने के लिए मौजूदा सेल्स इनवॉइस के विरुद्ध डेबिट नोट जारी करें। मात्रा मूल इनवॉइस से ही रहेगी।",
+    "updateStockTip": "इस सेल्स इनवॉइस से सीधे स्टॉक स्तर अपडेट करें।",
     "barcodeAdded": "{{item}} आइटम्स में जोड़ा गया",
     "pulledFromDeliveryNote": "डिलीवरी नोट {{name}} से {{count}} आइटम लाए गए",
     "pulledFromTimesheet": "टाइमशीट {{name}} सेल्स इनवॉइस में जोड़ी गई",

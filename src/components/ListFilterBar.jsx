@@ -409,7 +409,7 @@ export default function ListFilterBar({
         { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
         { fieldname: 'customer', label: 'Customer', fieldtype: 'Link', options: 'Customer' },
         { fieldname: 'customer_name', label: 'Customer Name', fieldtype: 'Data' },
-        { fieldname: 'posting_date', label: 'Posting Date', fieldtype: 'Date' },
+        { fieldname: 'posting_date', label: 'Posting Date', fieldtype: 'Date', isFrappeDatePicker: true },
         {
           fieldname: 'status',
           label: 'Status',
@@ -1383,6 +1383,34 @@ export default function ListFilterBar({
         { fieldname: 'rounded_total', label: 'Rounded Total' },
       ];
       extraSoSorts.forEach(({ fieldname, label }) => {
+        if (seen.has(fieldname)) return;
+        seen.add(fieldname);
+        base.push({
+          fieldname,
+          label: translateErpLabel(label, i18n.language),
+          translated: true,
+        });
+      });
+    }
+
+    if (doctype === 'Sales Invoice') {
+      const extraSalesInvoiceSorts = [
+        { fieldname: 'naming_series', label: 'Series' },
+        { fieldname: 'customer', label: 'Customer' },
+        { fieldname: 'posting_date', label: 'Posting Date' },
+        { fieldname: 'due_date', label: 'Payment Due Date' },
+        { fieldname: 'currency', label: 'Currency' },
+        { fieldname: 'conversion_rate', label: 'Exchange Rate' },
+        { fieldname: 'selling_price_list', label: 'Price List' },
+        { fieldname: 'price_list_currency', label: 'Price List Currency' },
+        { fieldname: 'plc_conversion_rate', label: 'Price List Exchange Rate' },
+        { fieldname: 'base_net_total', label: 'Net Total (Company Currency)' },
+        { fieldname: 'grand_total', label: 'Grand Total' },
+        { fieldname: 'rounded_total', label: 'Rounded Total' },
+        { fieldname: 'debit_to', label: 'Debit To' },
+        { fieldname: 'status', label: 'Status' },
+      ];
+      extraSalesInvoiceSorts.forEach(({ fieldname, label }) => {
         if (seen.has(fieldname)) return;
         seen.add(fieldname);
         base.push({

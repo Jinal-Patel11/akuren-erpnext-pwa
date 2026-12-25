@@ -872,6 +872,10 @@
   "salesInvoice": {
     "emptyTitle": "No Sales Invoice created",
     "emptySubtitle": "A bill to a customer for what you sold.",
+    "filteredEmptyTitle": "No Sales Invoice found",
+    "filteredEmptySubtitle": "Clear the filters to see all records.",
+    "debitNoteHelp": "Issue a debit note against an existing Sales Invoice to adjust the rate. The quantity will be retained from the original invoice.",
+    "updateStockTip": "Update stock levels directly from this Sales Invoice.",
     "barcodeAdded": "Added {{item}} to Items",
     "pulledFromDeliveryNote": "Pulled {{count}} item(s) from Delivery Note {{name}}",
     "pulledFromTimesheet": "Added Timesheet {{name}} to Sales Invoice",

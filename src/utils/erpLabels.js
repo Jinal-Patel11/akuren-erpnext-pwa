@@ -2050,7 +2050,13 @@ const ERP_TERM_TRANSLATIONS = {
   'Profit and Loss Statement': { gu: 'નફો અને નુકસાન પત્રક', hi: 'लाभ और हानि विवरण' },
   'Payments': { gu: 'ચુકવણીઓ', hi: 'भुगतान' },
   'Account Number': { gu: 'એકાઉન્ટ નંબર', hi: 'खाता संख्या' },
-  'Account Type': { gu: 'એકાઉન્ટ પ્રકાર', hi: 'खाता प्रकार' }
+  'Account Type': { gu: 'એકાઉન્ટ પ્રકાર', hi: 'खाता प्रकार' },
+  'Net Amount': { gu: 'નેટ રકમ', hi: 'शुद्ध राशि' },
+  'Tax Rate': { gu: 'ટેક્સ દર', hi: 'कर दर' },
+  'Time Sheets': { gu: 'ટાઇમશીટ્સ', hi: 'टाइमशीट्स' },
+  'Billing Hours': { gu: 'બિલિંગ કલાકો', hi: 'बिलिंग घंटे' },
+  'Billing Amount': { gu: 'બિલિંગ રકમ', hi: 'बिलिंग राशि' },
+  'Difference Posting Date': { gu: 'તફાવત પોસ્ટિંગ તારીખ', hi: 'अंतर पोस्टिंग तिथि' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

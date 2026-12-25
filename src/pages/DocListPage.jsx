@@ -1067,7 +1067,12 @@ export default function DocListPage() {
                   : doctype === 'Delivery Note'
                   ? t('deliveryNote.emptyTitle')
                   : doctype === 'Sales Invoice'
-                  ? t('salesInvoice.emptyTitle')
+                  ? barFilters.length > 0 ||
+                    queryFilters.length > 0 ||
+                    docstatusFilter !== 'ALL' ||
+                    likedOnly
+                    ? t('salesInvoice.filteredEmptyTitle')
+                    : t('salesInvoice.emptyTitle')
                   : doctype === 'Pricing Rule'
                   ? t('pricingRule.emptyTitle')
                   : doctype === 'POS Profile'
@@ -1110,7 +1115,12 @@ export default function DocListPage() {
                   : doctype === 'Delivery Note'
                   ? t('deliveryNote.emptySubtitle')
                   : doctype === 'Sales Invoice'
-                  ? t('salesInvoice.emptySubtitle')
+                  ? barFilters.length > 0 ||
+                    queryFilters.length > 0 ||
+                    docstatusFilter !== 'ALL' ||
+                    likedOnly
+                    ? t('salesInvoice.filteredEmptySubtitle')
+                    : t('salesInvoice.emptySubtitle')
                   : doctype === 'Pricing Rule'
                   ? t('pricingRule.emptySubtitle')
                   : doctype === 'POS Profile'

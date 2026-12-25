@@ -872,6 +872,10 @@
   "salesInvoice": {
     "emptyTitle": "કોઈ સેલ્સ ઇન્વોઇસ બનાવેલ નથી",
     "emptySubtitle": "તમે વેચેલ વસ્તુ માટે ગ્રાહકનું બિલ.",
+    "filteredEmptyTitle": "કોઈ સેલ્સ ઇન્વોઇસ મળ્યો નથી",
+    "filteredEmptySubtitle": "બધા રેકોર્ડ જોવા માટે ફિલ્ટર્સ સાફ કરો.",
+    "debitNoteHelp": "દર ગોઠવવા માટે હાલના સેલ્સ ઇન્વોઇસ સામે ડેબિટ નોટ ઇશ્યૂ કરો. જથ્થો મૂળ ઇન્વોઇસ મુજબ રહેશે.",
+    "updateStockTip": "આ સેલ્સ ઇન્વોઇસમાંથી સીધા જ સ્ટોક સ્તર અપડેટ કરો.",
     "barcodeAdded": "{{item}} આઇટમ્સમાં ઉમેરાયું",
     "pulledFromDeliveryNote": "ડિલિવરી નોટ {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ",
     "pulledFromTimesheet": "ટાઇમશીટ {{name}} સેલ્સ ઇન્વોઇસમાં ઉમેરાઈ",
