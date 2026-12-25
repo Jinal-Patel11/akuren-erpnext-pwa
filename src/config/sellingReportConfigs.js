@@ -952,18 +952,55 @@ export const SELLING_REPORT_CONFIGS = {
     ],
   },
 
-  'Profit and Loss Statement': {
+  'Profit and Loss Statement': buildFinancialStatementConfig({
+    reportType: 'Profit and Loss Statement',
+    filterHintKey: 'queryReport.plTemplateFilterHint',
+    docsUrl: 'https://docs.erpnext.com/docs/user/manual/en/accounts/profit-and-loss-statement',
+    includeMarginView: true,
+    accumulatedDefault: 0,
+    financialStatementsMenu: [
+      { label: 'Balance Sheet', route: '/desk/query-report/Balance%20Sheet' },
+      { label: 'Cash Flow Statement', route: '/desk/query-report/Cash%20Flow' },
+    ],
+  }),
+
+  'Balance Sheet': buildFinancialStatementConfig({
+    reportType: 'Balance Sheet',
+    filterHintKey: 'queryReport.bsTemplateFilterHint',
+    docsUrl: 'https://docs.erpnext.com/docs/user/manual/en/accounts/balance-sheet',
+    includeMarginView: false,
+    accumulatedDefault: 1,
+    financialStatementsMenu: [
+      { label: 'Profit and Loss', route: '/desk/query-report/Profit%20and%20Loss%20Statement' },
+      { label: 'Cash Flow Statement', route: '/desk/query-report/Cash%20Flow' },
+    ],
+  }),
+};
+
+function buildFinancialStatementConfig({
+  reportType,
+  filterHintKey,
+  docsUrl,
+  includeMarginView = false,
+  accumulatedDefault = 0,
+  financialStatementsMenu = [],
+}) {
+  const viewOptions = [
+    { value: 'Report', label: 'Report View' },
+    { value: 'Growth', label: 'Growth View' },
+  ];
+  if (includeMarginView) {
+    viewOptions.push({ value: 'Margin', label: 'Margin View' });
+  }
+  return {
     hasPrint: true,
     treeReport: true,
     initialDepth: 99,
     defaultLevelInput: '2',
     showSummaryBar: true,
     showInlineChart: true,
-    financialStatementsMenu: [
-      { label: 'Balance Sheet', route: '/desk/query-report/Balance%20Sheet' },
-      { label: 'Cash Flow Statement', route: '/desk/query-report/Cash%20Flow' },
-    ],
-    docsUrl: 'https://docs.erpnext.com/docs/user/manual/en/accounts/profit-and-loss-statement',
+    financialStatementsMenu,
+    docsUrl,
     filters: [
       {
         fieldname: 'company',
@@ -1063,18 +1100,14 @@ export const SELLING_REPORT_CONFIGS = {
         label: 'Report Template',
         fieldtype: 'Link',
         options: 'Financial Report Template',
-        linkFilters: { report_type: 'Profit and Loss Statement', disabled: 0 },
-        filterHintKey: 'queryReport.plTemplateFilterHint',
+        linkFilters: { report_type: reportType, disabled: 0 },
+        filterHintKey,
       },
       {
         fieldname: 'selected_view',
         label: 'Select View',
         fieldtype: 'Select',
-        options: [
-          { value: 'Report', label: 'Report View' },
-          { value: 'Growth', label: 'Growth View' },
-          { value: 'Margin', label: 'Margin View' },
-        ],
+        options: viewOptions,
         defaultValue: 'Report',
         reqd: true,
       },
@@ -1082,7 +1115,7 @@ export const SELLING_REPORT_CONFIGS = {
         fieldname: 'accumulated_values',
         label: 'Accumulated Values',
         fieldtype: 'Check',
-        defaultValue: 0,
+        defaultValue: accumulatedDefault,
         hidden: true,
       },
       {
@@ -1100,8 +1133,8 @@ export const SELLING_REPORT_CONFIGS = {
         hidden: true,
       },
     ],
-  },
-};
+  };
+}
 
 export function getInitialSellingFilters(reportName, companyName = '') {
   const cfg = SELLING_REPORT_CONFIGS[reportName];

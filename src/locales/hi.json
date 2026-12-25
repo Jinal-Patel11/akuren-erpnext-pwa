@@ -356,7 +356,8 @@
     "collapseAll": "सभी संक्षिप्त करें",
     "expandAll": "सभी विस्तृत करें",
     "financialStatements": "वित्तीय विवरण",
-    "plTemplateFilterHint": "फ़िल्टर: रिपोर्ट प्रकार \"Profit and Loss Statement\" और सक्षम।"
+    "plTemplateFilterHint": "फ़िल्टर: रिपोर्ट प्रकार \"Profit and Loss Statement\" और सक्षम।",
+    "bsTemplateFilterHint": "फ़िल्टर: रिपोर्ट प्रकार \"Balance Sheet\" और सक्षम।"
   },
   "systemHealth": {
     "title": "सिस्टम हेल्थ रिपोर्ट",

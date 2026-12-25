@@ -2183,7 +2183,13 @@ const ERP_TERM_TRANSLATIONS = {
   'Total Expense This Year': { gu: 'આ વર્ષનો કુલ ખર્ચ', hi: 'इस वर्ष का कुल व्यय' },
   'Profit This Year': { gu: 'આ વર્ષનો નફો', hi: 'इस वर्ष का लाभ' },
   'Total Expense (Debit)': { gu: 'કુલ ખર્ચ (ડેબિટ)', hi: 'कुल व्यय (डेबिट)' },
-  'Profit for the year': { gu: 'વર્ષ માટે નફો', hi: 'वर्ष के लिए लाभ' }
+  'Profit for the year': { gu: 'વર્ષ માટે નફો', hi: 'वर्ष के लिए लाभ' },
+  'Total Asset': { gu: 'કુલ સંપત્તિ', hi: 'कुल संपत्ति' },
+  'Total Liability': { gu: 'કુલ જવાબદારી', hi: 'कुल देयता' },
+  'Total Equity': { gu: 'કુલ ઇક્વિટી', hi: 'कुल इक्विटी' },
+  'Provisional Profit / Loss (Credit)': { gu: 'કામચલાઉ નફો / નુકસાન (ક્રેડિટ)', hi: 'अनंतिम लाभ / हानि (क्रेडिट)' },
+  'Total Asset (Debit)': { gu: 'કુલ સંપત્તિ (ડેબિટ)', hi: 'कुल संपत्ति (डेबिट)' },
+  'Total Liability (Credit)': { gu: 'કુલ જવાબદારી (ક્રેડિટ)', hi: 'कुल देयता (क्रेडिट)' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

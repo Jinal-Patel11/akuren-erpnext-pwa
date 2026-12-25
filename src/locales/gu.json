@@ -356,7 +356,8 @@
     "collapseAll": "બધા સંકોચો",
     "expandAll": "બધા વિસ્તૃત કરો",
     "financialStatements": "નાણાકીય નિવેદનો",
-    "plTemplateFilterHint": "ફિલ્ટર: રિપોર્ટ પ્રકાર \"Profit and Loss Statement\" અને સક્રિય."
+    "plTemplateFilterHint": "ફિલ્ટર: રિપોર્ટ પ્રકાર \"Profit and Loss Statement\" અને સક્રિય.",
+    "bsTemplateFilterHint": "ફિલ્ટર: રિપોર્ટ પ્રકાર \"Balance Sheet\" અને સક્રિય."
   },
   "systemHealth": {
     "title": "સિસ્ટમ હેલ્થ રિપોર્ટ",

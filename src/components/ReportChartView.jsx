@@ -56,11 +56,11 @@ export default function ReportChartView({ chartData, currency = 'INR' }) {
     const absMax = Math.max(Math.abs(minVal), Math.abs(maxVal), 1);
     const mag = Math.pow(10, Math.floor(Math.log10(absMax)));
     const niceStep = Math.ceil(absMax / 2 / mag) * mag || 1;
-    const upper = maxVal > 0 ? Math.ceil(maxVal / niceStep) * niceStep : niceStep;
+    const upper = maxVal > 0 ? Math.ceil(maxVal / niceStep) * niceStep : (minVal < 0 ? 0 : niceStep);
     const lower = minVal < 0 ? -Math.ceil(Math.abs(minVal) / niceStep) * niceStep : 0;
 
     const ticks = [];
-    const stepCount = 4;
+    const stepCount = minVal < 0 ? 4 : 5;
     const totalSpan = upper - lower || 1;
     const tickStep = totalSpan / stepCount;
     for (let i = 0; i <= stepCount; i += 1) {
@@ -69,6 +69,7 @@ export default function ReportChartView({ chartData, currency = 'INR' }) {
 
     return {
       labels,
+      chartType: String(chartData?.type || 'bar').toLowerCase(),
       datasets: mappedDatasets,
       upper,
       lower,
@@ -79,7 +80,8 @@ export default function ReportChartView({ chartData, currency = 'INR' }) {
 
   if (!normalized) return null;
 
-  const { labels, datasets, upper, span, ticks } = normalized;
+  const { labels, chartType, datasets, upper, span, ticks } = normalized;
+  const isLineChart = chartType === 'line';
   const vbW = 720;
   const vbH = 240;
   const padL = 72;
@@ -132,6 +134,25 @@ export default function ReportChartView({ chartData, currency = 'INR' }) {
             );
           })}
 
+          {isLineChart && labels.length > 1 && datasets.map((ds, dIdx) => {
+            const pts = labels
+              .map((_, lIdx) => {
+                const cx = padL + groupW * (lIdx + 0.5);
+                const cy = yFor(ds.values[lIdx] || 0);
+                return `${cx},${cy}`;
+              })
+              .join(' ');
+            return (
+              <polyline
+                key={`line-${ds.name}-${dIdx}`}
+                fill="none"
+                stroke={ds.color}
+                strokeWidth={2}
+                points={pts}
+              />
+            );
+          })}
+
           {labels.map((lbl, lIdx) => {
             const centerX = padL + groupW * (lIdx + 0.5);
             const startX = centerX - totalBarsW / 2;
@@ -143,7 +164,7 @@ export default function ReportChartView({ chartData, currency = 'INR' }) {
                 onClick={() => setHoverIdx((cur) => (cur === lIdx ? null : lIdx))}
                 style={{ cursor: 'pointer' }}
               >
-                {isHovered && (
+                {isHovered && !isLineChart && (
                   <rect
                     x={padL + groupW * lIdx}
                     y={padT}
@@ -152,24 +173,51 @@ export default function ReportChartView({ chartData, currency = 'INR' }) {
                     fill="rgba(148, 163, 184, 0.14)"
                   />
                 )}
-                {datasets.map((ds, dIdx) => {
-                  const val = ds.values[lIdx] || 0;
-                  const bx = startX + dIdx * (barW + barGap);
-                  const valY = yFor(val);
-                  const topY = Math.min(valY, zeroY);
-                  const bh = Math.max(Math.abs(zeroY - valY), val === 0 ? 0 : 2);
-                  return (
-                    <rect
-                      key={ds.name + dIdx}
-                      x={bx}
-                      y={topY}
-                      width={barW}
-                      height={bh}
-                      rx={3}
-                      fill={ds.color}
-                    />
-                  );
-                })}
+                {isHovered && isLineChart && (
+                  <line
+                    x1={centerX}
+                    y1={padT}
+                    x2={centerX}
+                    y2={padT + plotH}
+                    stroke="#cbd5e1"
+                    strokeDasharray="3 3"
+                    strokeWidth={1}
+                  />
+                )}
+                {isLineChart
+                  ? datasets.map((ds, dIdx) => {
+                      const val = ds.values[lIdx] || 0;
+                      const cy = yFor(val);
+                      return (
+                        <circle
+                          key={`${ds.name}-${dIdx}`}
+                          cx={centerX}
+                          cy={cy}
+                          r={isHovered ? 4.5 : 3.2}
+                          fill={ds.color}
+                          stroke="#ffffff"
+                          strokeWidth={1}
+                        />
+                      );
+                    })
+                  : datasets.map((ds, dIdx) => {
+                      const val = ds.values[lIdx] || 0;
+                      const bx = startX + dIdx * (barW + barGap);
+                      const valY = yFor(val);
+                      const topY = Math.min(valY, zeroY);
+                      const bh = Math.max(Math.abs(zeroY - valY), val === 0 ? 0 : 2);
+                      return (
+                        <rect
+                          key={ds.name + dIdx}
+                          x={bx}
+                          y={topY}
+                          width={barW}
+                          height={bh}
+                          rx={3}
+                          fill={ds.color}
+                        />
+                      );
+                    })}
                 <text
                   x={centerX}
                   y={vbH - 12}
