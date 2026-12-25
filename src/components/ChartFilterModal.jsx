@@ -451,7 +451,11 @@ export default function ChartFilterModal({
                         />
                       ) : f.fieldtype === 'MultiSelectList' ? (
                         <MultiSelectFilterInput
-                          field={f}
+                          field={
+                            f.optionsField
+                              ? { ...f, options: formValues[f.optionsField] || f.options }
+                              : f
+                          }
                           values={val}
                           t={t}
                           lang={i18n.language}

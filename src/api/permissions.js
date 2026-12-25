@@ -616,6 +616,13 @@ function mapFrappeSidebarItem(item, moduleDef, permissions) {
   }
 
   if (linkType === 'Dashboard') {
+    if (moduleDef?.id === 'accounts' && linkTo) {
+      return {
+        label,
+        route: `/desk/dashboard-view/${encodeURIComponent(linkTo)}`,
+        icon: mappedIcon || 'LayoutDashboard',
+      };
+    }
     return { label, route: '/dashboard', icon: mappedIcon || 'LayoutDashboard' };
   }
 

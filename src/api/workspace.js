@@ -1059,6 +1059,35 @@ export async function fetchChartFilterSchema(chartDoc, currentFilters) {
     };
   }
 
+  if (
+    chartDoc.report_name === 'Budget Variance Report' ||
+    chartDoc.chart_name === 'Budget Variance' ||
+    chartDoc.name === 'Budget Variance'
+  ) {
+    const fy = ctx.fiscalYear || `${ctx.today.slice(0, 4)}-${Number(ctx.today.slice(0, 4)) + 1}`;
+    return {
+      mode: 'report',
+      dividerBefore: '',
+      hasMidSetButton: false,
+      fields: [
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company', default: ctx.company, reqd: true },
+        { fieldname: 'from_fiscal_year', label: 'From Fiscal Year', fieldtype: 'Link', options: 'Fiscal Year', default: fy, reqd: true },
+        { fieldname: 'to_fiscal_year', label: 'To Fiscal Year', fieldtype: 'Link', options: 'Fiscal Year', default: fy, reqd: true },
+        { fieldname: 'period', label: 'Period', fieldtype: 'Select', options: 'Monthly\nQuarterly\nHalf-Yearly\nYearly', default: 'Monthly', reqd: true },
+        { fieldname: 'budget_against', label: 'Budget Against', fieldtype: 'Select', options: 'Cost Center\nProject', default: 'Cost Center', reqd: true },
+        {
+          fieldname: 'budget_against_filter',
+          label: 'Dimension Filter',
+          fieldtype: 'MultiSelectList',
+          options: 'Cost Center',
+          optionsField: 'budget_against',
+          default: [],
+        },
+        { fieldname: 'show_cumulative', label: 'Show Cumulative Amount', fieldtype: 'Check', default: 0 },
+      ],
+    };
+  }
+
   if (chartDoc.chart_type !== 'Report' && chartDoc.chart_type !== 'Custom' && chartDoc.document_type) {
     const fields = await getDoctypeFieldsMeta(chartDoc.document_type);
     return { mode: 'doctype', doctype: chartDoc.document_type, fields };
@@ -1328,6 +1357,7 @@ export async function fetchChartWidgetData(chartName, overrides = {}) {
   );
 
   let chartData = null;
+  let reportSummary = [];
   let chartType = doc.type || 'Bar';
   let chartColors = doc.color ? [doc.color] : null;
   let fieldtype = doc.currency ? 'Currency' : 'Float';
@@ -1344,6 +1374,9 @@ export async function fetchChartWidgetData(chartName, overrides = {}) {
         },
       });
       const msg = repRes?.message || {};
+      if (Array.isArray(msg.report_summary)) {
+        reportSummary = msg.report_summary;
+      }
       const repChart = msg.chart;
       if (repChart && typeof repChart === 'object' && !Array.isArray(repChart)) {
         chartData = repChart.data || null;
@@ -1433,9 +1466,91 @@ export async function fetchChartWidgetData(chartName, overrides = {}) {
     timeInterval,
     customOptions,
     data: chartData,
+    reportSummary,
     warningMessage,
     emptyStateMessage: doc.empty_state_message || 'No data yet',
     lastSyncedOn: doc.last_synced_on || null,
+  };
+}
+
+const DEFAULT_DASHBOARD_SWITCHER = [
+  'Accounts',
+  'Payments',
+  'Stock',
+  'Buying',
+  'Selling',
+  'Project',
+  'CRM',
+  'Asset',
+  'Manufacturing',
+];
+
+const ACCOUNTS_DASHBOARD_FALLBACK = {
+  name: 'Accounts',
+  dashboard_name: 'Accounts',
+  module: 'Accounts',
+  cards: [
+    { card: 'Total Outgoing Bills' },
+    { card: 'Total Incoming Bills' },
+    { card: 'Total Incoming Payment' },
+    { card: 'Total Outgoing Payment' },
+  ],
+  charts: [
+    { chart: 'Profit and Loss', width: 'Full' },
+    { chart: 'Incoming Bills (Purchase Invoice)', width: 'Half' },
+    { chart: 'Outgoing Bills (Sales Invoice)', width: 'Half' },
+    { chart: 'Accounts Receivable Ageing', width: 'Half' },
+    { chart: 'Accounts Payable Ageing', width: 'Half' },
+    { chart: 'Budget Variance', width: 'Full' },
+    { chart: 'Bank Balance', width: 'Full' },
+  ],
+};
+
+export async function fetchDashboardView(dashboardName = 'Accounts') {
+  const target = String(dashboardName || 'Accounts').trim() || 'Accounts';
+  const [ctx, docRes, listRes] = await Promise.all([
+    fetchDashboardContext(),
+    apiRequest(`/api/resource/Dashboard/${encodeURIComponent(target)}`).catch(() => null),
+    apiRequest('/api/resource/Dashboard', {
+      params: {
+        fields: JSON.stringify(['name', 'dashboard_name', 'module', 'is_standard']),
+        limit_page_length: 50,
+        order_by: 'name asc',
+      },
+    }).catch(() => null),
+  ]);
+
+  let doc = docRes?.data || null;
+  if (!doc && target.toLowerCase() === 'accounts') {
+    doc = { ...ACCOUNTS_DASHBOARD_FALLBACK };
+  }
+
+  const cards = (doc?.cards || []).map((c) => c?.card).filter(Boolean);
+  const charts = (doc?.charts || [])
+    .filter((c) => c?.chart)
+    .map((c) => ({
+      chart: c.chart,
+      width: c.width === 'Half' ? 'Half' : 'Full',
+    }));
+
+  const rawDashList = Array.isArray(listRes?.data) ? listRes.data.map((d) => d?.name).filter(Boolean) : [];
+  const baseOrder = DEFAULT_DASHBOARD_SWITCHER.filter((name) =>
+    rawDashList.length > 0 ? rawDashList.includes(name) : true
+  );
+  const extras = rawDashList.filter((name) => !baseOrder.includes(name));
+  const otherDashboards = [...baseOrder, ...extras].filter(
+    (name) => name.toLowerCase() !== target.toLowerCase()
+  );
+
+  return {
+    name: doc?.name || target,
+    title: doc?.dashboard_name || doc?.name || target,
+    module: doc?.module || (target.toLowerCase() === 'accounts' || target.toLowerCase() === 'payments' ? 'Accounts' : target),
+    doc,
+    cards,
+    charts,
+    otherDashboards,
+    company: ctx.company || '',
   };
 }
 

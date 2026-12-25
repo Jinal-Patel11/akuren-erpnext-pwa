@@ -94,6 +94,7 @@
     "noActiveFilters": "No active filters",
     "openReport": "Open Report",
     "chartOptions": "Chart Options",
+    "refreshAll": "Refresh All",
     "chartError": "This chart couldn't load",
     "sinceYesterday": "since yesterday",
     "sinceLastWeek": "since last week",

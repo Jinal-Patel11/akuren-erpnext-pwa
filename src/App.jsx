@@ -8,6 +8,7 @@ import AllAppsPage from './pages/AllAppsPage';
 import DashboardPage from './pages/DashboardPage';
 import ModuleHomePage from './pages/ModuleHomePage';
 import WorkspacePage from './pages/WorkspacePage';
+import DashboardViewPage from './pages/DashboardViewPage';
 import SystemHealthPage from './pages/SystemHealthPage';
 import QueryReportPage from './pages/QueryReportPage';
 import DocListPage from './pages/DocListPage';
@@ -66,6 +67,8 @@ function AppRoutes() {
       <Route path="/point-of-sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
       <Route path="/page/point-of-sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
       <Route path="/page/Point%20of%20Sale" element={<ProtectedRoute><PointOfSalePage /></ProtectedRoute>} />
+      <Route path="/desk/dashboard-view" element={<ProtectedRoute><DashboardViewPage /></ProtectedRoute>} />
+      <Route path="/desk/dashboard-view/:dashboardName" element={<ProtectedRoute><DashboardViewPage /></ProtectedRoute>} />
       <Route path="/desk/:slug" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
       <Route path="/desk/:slug/:sub" element={<ProtectedRoute><WorkspacePage /></ProtectedRoute>} />
 

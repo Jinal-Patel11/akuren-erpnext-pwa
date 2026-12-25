@@ -157,7 +157,7 @@ export const ERP_MODULES = [
     description: 'Chart of Accounts, Invoices, Payments, Reports, Banking, Taxes & Setup',
     topLinks: [
       { label: 'Home', route: '/desk/accounting', icon: 'Home' },
-      { label: 'Dashboard', route: '/dashboard', icon: 'LayoutDashboard' },
+      { label: 'Dashboard', route: '/desk/dashboard-view/Accounts', icon: 'LayoutDashboard' },
       { label: 'Chart of Accounts', route: '/doctype/Account', doctype: 'Account', icon: 'Landmark' },
       { label: 'Sales Invoice', route: '/doctype/Sales%20Invoice', doctype: 'Sales Invoice', icon: 'Receipt' },
       { label: 'Purchase Invoice', route: '/doctype/Purchase%20Invoice', doctype: 'Purchase Invoice', icon: 'Receipt' },

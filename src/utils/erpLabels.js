@@ -2028,7 +2028,27 @@ const ERP_TERM_TRANSLATIONS = {
   'Dunning Type': { gu: 'ડનિંગ પ્રકાર', hi: 'डनिंग प्रकार' },
   'Cheque Print Template': { gu: 'ચેક પ્રિન્ટ ટેમ્પ્લેટ', hi: 'चेक प्रिंट टेम्पलेट' },
   'Custom Financial Statement': { gu: 'કસ્ટમ નાણાકીય પત્રક', hi: 'कस्टम वित्तीय विवरण' },
-  'Consolidated Trial Balance': { gu: 'કન્સોલિડેટેડ ટ્રાયલ બેલેન્સ', hi: 'समेकित ट्रायल बैलेंस' }
+  'Consolidated Trial Balance': { gu: 'કન્સોલિડેટેડ ટ્રાયલ બેલેન્સ', hi: 'समेकित ट्रायल बैलेंस' },
+  'Total Income This Year': { gu: 'આ વર્ષની કુલ આવક', hi: 'इस वर्ष की कुल आय' },
+  'Total Expense This Year': { gu: 'આ વર્ષનો કુલ ખર્ચ', hi: 'इस वर्ष का कुल व्यय' },
+  'Profit This Year': { gu: 'આ વર્ષનો નફો', hi: 'इस वर्ष का लाभ' },
+  'Incoming Bills (Purchase Invoice)': { gu: 'આવતા બિલો (ખરીદી ઇનવોઇસ)', hi: 'आने वाले बिल (खरीद चालान)' },
+  'Outgoing Bills (Sales Invoice)': { gu: 'જતા બિલો (વેચાણ ઇનવોઇસ)', hi: 'जाने वाले बिल (बिक्री चालान)' },
+  'Accounts Receivable Ageing': { gu: 'લેણાં ખાતા વય વિશ્લેષણ', hi: 'प्राप्य खाते आयु विश्लेषण' },
+  'Accounts Payable Ageing': { gu: 'દેવાં ખાતા વય વિશ્લેષણ', hi: 'देय खाते आयु विश्लेषण' },
+  'What your suppliers bill you each month.': { gu: 'તમારા સપ્લાયર્સ દર મહિને તમને જે બિલ આપે છે.', hi: 'आपके आपूर्तिकर्ता हर महीने आपको जो बिल देते हैं।' },
+  'What you bill your customers each month.': { gu: 'તમે તમારા ગ્રાહકોને દર મહિને જે બિલ આપો છો.', hi: 'आप हर महीने अपने ग्राहकों को जो बिल देते हैं।' },
+  "How long your customers' unpaid invoices have been due.": { gu: 'તમારા ગ્રાહકોના અવેતન ઇનવોઇસ કેટલા સમયથી બાકી છે.', hi: 'आपके ग्राहकों के अवैतनिक चालान कितने समय से बकाया हैं।' },
+  'How long your unpaid supplier bills have been due.': { gu: 'તમારા સપ્લાયર્સના અવેતન બિલ કેટલા સમયથી બાકી છે.', hi: 'आपके आपूर्तिकर्ताओं के अवैतनिक बिल कितने समय से बकाया हैं।' },
+  'Your budgets against what you actually spent.': { gu: 'તમારા ખરેખર કરેલા ખર્ચ સામે તમારું બજેટ.', hi: 'आपके वास्तविक खर्च के मुकाबले आपका बजट।' },
+  'From Fiscal Year': { gu: 'નાણાકીય વર્ષથી', hi: 'वित्त वर्ष से' },
+  'To Fiscal Year': { gu: 'નાણાકીય વર્ષ સુધી', hi: 'वित्त वर्ष तक' },
+  'Period': { gu: 'સમયગાળો', hi: 'अवधि' },
+  'Budget Against': { gu: 'બજેટ આધાર', hi: 'बजट आधार' },
+  'Dimension Filter': { gu: 'પરિમાણ ફિલ્ટર', hi: 'आयाम फ़िल्टर' },
+  'Show Cumulative Amount': { gu: 'સંચિત રકમ બતાવો', hi: 'संचयी राशि दिखाएँ' },
+  'Profit and Loss Statement': { gu: 'નફો અને નુકસાન પત્રક', hi: 'लाभ और हानि विवरण' },
+  'Payments': { gu: 'ચુકવણીઓ', hi: 'भुगतान' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

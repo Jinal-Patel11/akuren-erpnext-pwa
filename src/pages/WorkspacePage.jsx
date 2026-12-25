@@ -64,7 +64,7 @@ function formatCardValue(info) {
   return num < 0 ? `${sym} -${formatted}` : `${sym} ${formatted}`;
 }
 
-function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navigate, lang, t }) {
+export function NumberCardTile({ cardName, label, refreshSignal, silentSignal = 0, navigate, lang, t }) {
   const [info, setInfo] = useState(null);
   const [loading, setLoading] = useState(true);
 

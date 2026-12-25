@@ -24,6 +24,39 @@ import ChartFilterModal from './ChartFilterModal';
 const TIMESPAN_OPTIONS = ['Select Date Range', 'Last Year', 'Last Quarter', 'Last Month', 'Last Week'];
 const INTERVAL_OPTIONS = ['Yearly', 'Quarterly', 'Monthly', 'Weekly', 'Daily'];
 
+const CHART_EMPTY_DESCRIPTIONS = {
+  'Incoming Bills (Purchase Invoice)': 'What your suppliers bill you each month.',
+  'Outgoing Bills (Sales Invoice)': 'What you bill your customers each month.',
+  'Accounts Receivable Ageing': "How long your customers' unpaid invoices have been due.",
+  'Accounts Payable Ageing': 'How long your unpaid supplier bills have been due.',
+  'Budget Variance': 'Your budgets against what you actually spent.',
+};
+
+function getSummaryColor(indicator) {
+  const key = String(indicator || '').toLowerCase();
+  if (key === 'green') return '#22a06b';
+  if (key === 'red') return '#dc2626';
+  if (key === 'blue') return '#2563eb';
+  if (key === 'orange' || key === 'amber') return '#d97706';
+  return 'var(--text-primary)';
+}
+
+function formatSummaryMetric(item, fallbackCurrency = 'INR') {
+  if (!item) return '—';
+  const raw = Number(item.value ?? 0);
+  const dt = String(item.datatype || '').toLowerCase();
+  const cur = item.currency || fallbackCurrency || 'INR';
+  if (dt === 'percent' || dt === 'percentage') return `${raw.toFixed(2)}%`;
+  if (dt === 'int') return String(Math.round(raw));
+  if (dt === 'float' && !item.currency) return raw.toFixed(2);
+  const sym = cur === 'INR' ? '₹' : cur;
+  const formatted = new Intl.NumberFormat('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(Math.abs(raw));
+  return raw < 0 ? `${sym} -${formatted}` : `${sym} ${formatted}`;
+}
+
 // Classic Frappe / ERPNext palette matching Desk charts
 const DEFAULT_PALETTE = [
   '#0a5496',
@@ -365,7 +398,7 @@ function CartesianSvgChart({ data, chartMeta, mode = 'Bar', lang = 'en' }) {
                           fill={color}
                           style={{ cursor: 'pointer' }}
                           onMouseEnter={() =>
-                            setHoverInfo({ label: lbl, series: ds.name, value: val })
+                            setHoverInfo({ label: lbl, idx, series: ds.name, value: val })
                           }
                           onMouseLeave={() => setHoverInfo(null)}
                         />
@@ -399,7 +432,7 @@ function CartesianSvgChart({ data, chartMeta, mode = 'Bar', lang = 'en' }) {
                         fill={color}
                         style={{ cursor: 'pointer' }}
                         onMouseEnter={() =>
-                          setHoverInfo({ label: lbl, series: ds.name, value: val })
+                          setHoverInfo({ label: lbl, idx, series: ds.name, value: val })
                         }
                         onMouseLeave={() => setHoverInfo(null)}
                       />
@@ -413,7 +446,7 @@ function CartesianSvgChart({ data, chartMeta, mode = 'Bar', lang = 'en' }) {
               const pts = labels.map((lbl, idx) => {
                 const x = padLeft + slotW * (idx + 0.5);
                 const y = toY(Number(ds.values[idx] || 0));
-                return { x, y, lbl, val: Number(ds.values[idx] || 0) };
+                return { x, y, idx, lbl, val: Number(ds.values[idx] || 0) };
               });
               const pathD = pts
                 .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
@@ -432,7 +465,7 @@ function CartesianSvgChart({ data, chartMeta, mode = 'Bar', lang = 'en' }) {
                       strokeWidth="2"
                       style={{ cursor: 'pointer' }}
                       onMouseEnter={() =>
-                        setHoverInfo({ label: p.lbl, series: ds.name, value: p.val })
+                        setHoverInfo({ label: p.lbl, idx: p.idx, series: ds.name, value: p.val })
                       }
                       onMouseLeave={() => setHoverInfo(null)}
                     />
@@ -461,11 +494,31 @@ function CartesianSvgChart({ data, chartMeta, mode = 'Bar', lang = 'en' }) {
       </svg>
 
       {hoverInfo && (
-        <div className="ws-chart-tooltip">
-          {hoverInfo.label}
-          {hoverInfo.series ? ` · ${hoverInfo.series}` : ''}:{' '}
-          <strong>{formatTooltipValue(hoverInfo.value, chartMeta)}</strong>
-        </div>
+        datasets.length > 1 && hoverInfo.idx !== undefined ? (
+          <div className="ws-chart-tooltip-card">
+            <div className="ws-chart-tooltip-title">{hoverInfo.label}</div>
+            <div className="ws-chart-tooltip-rows">
+              {datasets.map((ds, dIdx) => (
+                <div key={ds.name || dIdx} className="ws-chart-tooltip-row">
+                  <span className="ws-chart-tooltip-series">
+                    <span
+                      className="ws-legend-dot"
+                      style={{ background: getSeriesColor(ds, dIdx, chartMeta) }}
+                    />
+                    <span>{translateErpLabel(ds.name || 'Value', lang)}</span>
+                  </span>
+                  <strong>{formatTooltipValue(Number(ds.values?.[hoverInfo.idx] || 0), chartMeta)}</strong>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="ws-chart-tooltip">
+            {hoverInfo.label}
+            {hoverInfo.series ? ` · ${translateErpLabel(hoverInfo.series, lang)}` : ''}:{' '}
+            <strong>{formatTooltipValue(hoverInfo.value, chartMeta)}</strong>
+          </div>
+        )
       )}
 
       {datasets.length > 0 && (
@@ -490,6 +543,8 @@ export default function WorkspaceChart({
   label,
   refreshSignal = 0,
   silentSignal = 0,
+  preferReportMenu = false,
+  showReportSummary = false,
 }) {
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
@@ -807,7 +862,7 @@ export default function WorkspaceChart({
                 <Download size={13} />
                 <span>{t('workspace.export')}</span>
               </button>
-              {chartName === 'Profit and Loss' || doc?.chart_name === 'Profit and Loss' ? (
+              {!preferReportMenu && (chartName === 'Profit and Loss' || doc?.chart_name === 'Profit and Loss') ? (
                 <button
                   type="button"
                   className="ws-dropdown-item"
@@ -884,17 +939,48 @@ export default function WorkspaceChart({
         ) : !dataReady ? (
           <div className="ws-chart-empty">
             <div className="ws-empty-icon-circle">{renderEmptyIcon()}</div>
-            <div className="ws-empty-desc">{chartState?.emptyStateMessage || t('desk.noDataYet')}</div>
+            <div className="ws-empty-desc">
+              {translateErpLabel(
+                (chartState?.emptyStateMessage && chartState.emptyStateMessage !== 'No data yet'
+                  ? chartState.emptyStateMessage
+                  : CHART_EMPTY_DESCRIPTIONS[title] || CHART_EMPTY_DESCRIPTIONS[chartName]) ||
+                  t('desk.noDataYet'),
+                i18n.language
+              )}
+            </div>
           </div>
-        ) : chartType === 'Donut' || chartType === 'Pie' ? (
-          <DonutSvgChart data={chartState.data} chartMeta={chartState} lang={i18n.language} />
         ) : (
-          <CartesianSvgChart
-            data={chartState.data}
-            chartMeta={chartState}
-            mode={chartType === 'Line' ? 'Line' : 'Bar'}
-            lang={i18n.language}
-          />
+          <>
+            {showReportSummary &&
+              Array.isArray(chartState?.reportSummary) &&
+              chartState.reportSummary.length > 0 && (
+                <div className="ws-report-summary">
+                  {chartState.reportSummary.map((item, idx) => (
+                    <div key={`${item?.label || 'summary'}-${idx}`} className="ws-report-summary-item">
+                      <div className="ws-report-summary-label">
+                        {translateErpLabel(item?.label || '', i18n.language)}
+                      </div>
+                      <div
+                        className="ws-report-summary-val"
+                        style={{ color: getSummaryColor(item?.indicator) }}
+                      >
+                        {formatSummaryMetric(item, chartState?.currency || 'INR')}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            {chartType === 'Donut' || chartType === 'Pie' ? (
+              <DonutSvgChart data={chartState.data} chartMeta={chartState} lang={i18n.language} />
+            ) : (
+              <CartesianSvgChart
+                data={chartState.data}
+                chartMeta={chartState}
+                mode={chartType === 'Line' ? 'Line' : 'Bar'}
+                lang={i18n.language}
+              />
+            )}
+          </>
         )}
       </div>
     </div>
