@@ -8,6 +8,8 @@ import { translateErpLabel } from '../utils/erpLabels';
 export default function LinkFilterPill({
   value = '',
   targetDoctype = '',
+  linkFilters = undefined,
+  filterHint = '',
   placeholder = '',
   reqd = false,
   onChange,
@@ -65,6 +67,8 @@ export default function LinkFilterPill({
     };
   }, [open]);
 
+  const filtersKey = JSON.stringify(linkFilters || null);
+
   useEffect(() => {
     if (!open || !targetDoctype) {
       if (!targetDoctype) setOptions([]);
@@ -72,8 +76,9 @@ export default function LinkFilterPill({
     }
     let active = true;
     setLoadingOpts(true);
+    const parsedFilters = filtersKey ? JSON.parse(filtersKey) : undefined;
     const timer = setTimeout(() => {
-      searchLinkOptions(targetDoctype, String(value || '').trim())
+      searchLinkOptions(targetDoctype, String(value || '').trim(), parsedFilters || undefined)
         .then((res) => {
           if (active) setOptions(Array.isArray(res) ? res : []);
         })
@@ -88,7 +93,7 @@ export default function LinkFilterPill({
       active = false;
       clearTimeout(timer);
     };
-  }, [open, targetDoctype, value]);
+  }, [open, targetDoctype, value, filtersKey]);
 
   const localizedDt = targetDoctype ? translateErpLabel(targetDoctype, i18n.language) : '';
 
@@ -150,6 +155,8 @@ export default function LinkFilterPill({
               ))
             )}
           </div>
+
+          {filterHint && <div className="qrp-link-hint">{filterHint}</div>}
 
           <div className="qrp-link-actions">
             <button

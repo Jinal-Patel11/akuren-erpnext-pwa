@@ -22,6 +22,7 @@ import FrappeDatePicker from '../components/FrappeDatePicker';
 import LinkFilterPill from '../components/LinkFilterPill';
 import LinkPickerModal from '../components/LinkPickerModal';
 import MultiSelectFilterPill from '../components/MultiSelectFilterPill';
+import ReportChartView from '../components/ReportChartView';
 import ReportPrintView from '../components/ReportPrintView';
 import { getDoc, listDocs } from '../api/doctype';
 import { getReportMeta, runQueryReport } from '../api/reports';
@@ -185,6 +186,7 @@ export default function QueryReportPage() {
   // Frappe Desk Actions / More menu / Modals / Print View
   const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [finStmtMenuOpen, setFinStmtMenuOpen] = useState(false);
   const [printMode, setPrintMode] = useState(false);
   const [letterHeads, setLetterHeads] = useState(['Company Letterhead', 'No Letterhead']);
   const [noDataModalOpen, setNoDataModalOpen] = useState(false);
@@ -205,6 +207,7 @@ export default function QueryReportPage() {
 
   const actionsRef = useRef(null);
   const moreRef = useRef(null);
+  const finStmtRef = useRef(null);
 
   const noTopFilters =
     !sellingCfg &&
@@ -228,8 +231,12 @@ export default function QueryReportPage() {
     setPrintMode(false);
     setActionsMenuOpen(false);
     setMoreMenuOpen(false);
+    setFinStmtMenuOpen(false);
     setFiltersExpanded(false);
-    setTreeLevelInput(String((SELLING_REPORT_CONFIGS[reportName]?.initialDepth ?? 3) + 1));
+    setTreeLevelInput(
+      SELLING_REPORT_CONFIGS[reportName]?.defaultLevelInput ||
+        String((SELLING_REPORT_CONFIGS[reportName]?.initialDepth ?? 3) + 1)
+    );
     setCollapsedTreeIdxs(new Set());
     setInfoMsg('');
     const qUser = searchParams.get('user') || '';
@@ -263,6 +270,9 @@ export default function QueryReportPage() {
       }
       if (moreRef.current && !moreRef.current.contains(e.target)) {
         setMoreMenuOpen(false);
+      }
+      if (finStmtRef.current && !finStmtRef.current.contains(e.target)) {
+        setFinStmtMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', closeMenus);
@@ -312,9 +322,19 @@ export default function QueryReportPage() {
 
   const missingRequiredFilters = useMemo(() => {
     if (!sellingCfg?.filters) return false;
-    return sellingCfg.filters.some(
-      (f) => f.reqd && !String(sellingFilters[f.fieldname] ?? '').trim()
-    );
+    return sellingCfg.filters.some((f) => {
+      if (!f.reqd || f.hidden) return false;
+      if (
+        f.showWhenValues &&
+        !f.showWhenValues.values.includes(String(sellingFilters[f.showWhenValues.fieldname] ?? ''))
+      ) {
+        return false;
+      }
+      if (f.hideWhenFieldSet && String(sellingFilters[f.hideWhenFieldSet] ?? '').trim()) {
+        return false;
+      }
+      return !String(sellingFilters[f.fieldname] ?? '').trim();
+    });
   }, [sellingCfg, sellingFilters]);
 
   const execute = useCallback(async () => {
@@ -640,6 +660,40 @@ export default function QueryReportPage() {
                   </button>
                 )}
 
+                {sellingCfg.financialStatementsMenu?.length > 0 && (
+                  <div className="dlv-dropdown-wrap" ref={finStmtRef}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        setActionsMenuOpen(false);
+                        setMoreMenuOpen(false);
+                        setFinStmtMenuOpen((v) => !v);
+                      }}
+                    >
+                      <span>{t('queryReport.financialStatements')}</span>
+                      <ChevronsUpDown size={13} />
+                    </button>
+                    {finStmtMenuOpen && (
+                      <div className="dlv-popover qrp-menu-popover">
+                        {sellingCfg.financialStatementsMenu.map((item) => (
+                          <button
+                            key={item.route}
+                            type="button"
+                            className="dlv-menu-row"
+                            onClick={() => {
+                              setFinStmtMenuOpen(false);
+                              navigate(item.route);
+                            }}
+                          >
+                            <span>{translateErpLabel(item.label, i18n.language)}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {!sellingCfg.hideActions && (
                   <div className="dlv-dropdown-wrap" ref={actionsRef}>
                     <button
@@ -828,6 +882,17 @@ export default function QueryReportPage() {
 
               const renderSellingFilter = (f) => {
                 if (f.hidden) return null;
+                if (
+                  f.showWhenValues &&
+                  !f.showWhenValues.values.includes(
+                    String(sellingFilters[f.showWhenValues.fieldname] ?? '')
+                  )
+                ) {
+                  return null;
+                }
+                if (f.hideWhenFieldSet && String(sellingFilters[f.hideWhenFieldSet] ?? '').trim()) {
+                  return null;
+                }
                 if (f.hideWhenCheckedField && Number(sellingFilters[f.hideWhenCheckedField])) {
                   return null;
                 }
@@ -886,11 +951,15 @@ export default function QueryReportPage() {
                         }
                         aria-label={label}
                       >
-                        {optsList.map((opt) => (
-                          <option key={opt || '__empty'} value={opt}>
-                            {opt ? translateErpLabel(opt, i18n.language) : label}
-                          </option>
-                        ))}
+                        {optsList.map((opt) => {
+                          const optVal = typeof opt === 'object' && opt !== null ? opt.value : opt;
+                          const optLabel = typeof opt === 'object' && opt !== null ? opt.label : opt;
+                          return (
+                            <option key={optVal || '__empty'} value={optVal}>
+                              {optLabel ? translateErpLabel(optLabel, i18n.language) : label}
+                            </option>
+                          );
+                        })}
                       </select>
                     </div>
                   );
@@ -923,6 +992,8 @@ export default function QueryReportPage() {
                       <LinkFilterPill
                         value={val}
                         targetDoctype={targetDt}
+                        linkFilters={f.linkFilters}
+                        filterHint={f.filterHintKey ? t(f.filterHintKey) : ''}
                         placeholder={label}
                         reqd={Boolean(f.reqd)}
                         onChange={(nextVal) => {
@@ -1039,16 +1110,49 @@ export default function QueryReportPage() {
 
             {/* Report Summary Cards if present */}
             {summary.length > 0 && (
-              <div className="grid-auto" style={{ marginTop: 10, marginBottom: 6 }}>
-                {summary.map((s, i) => (
-                  <div key={i} className="erp-card">
-                    <div className="kpi-value" style={{ fontSize: 18 }}>
-                      {String(s.value ?? '—')}
+              sellingCfg.showSummaryBar ? (
+                <div className="qrp-summary-bar">
+                  {summary.map((s, i) => {
+                    const ind = String(s.indicator || '').trim().toLowerCase();
+                    const activeCurr = s.currency || sellingFilters.presentation_currency || 'INR';
+                    const formattedVal =
+                      s.datatype && s.value !== undefined && s.value !== null
+                        ? formatCellDisplay(s.value, s.datatype, activeCurr)
+                        : typeof s.value === 'number'
+                        ? formatCellDisplay(s.value, 'Currency', activeCurr)
+                        : String(s.value ?? '—');
+                    return (
+                      <div key={i} className="qrp-summary-item">
+                        <div className="qrp-summary-lbl">
+                          {translateErpLabel(s.label, i18n.language)}
+                        </div>
+                        <div className={`qrp-summary-val ${ind ? `ind-${ind}` : ''}`}>
+                          {formattedVal}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div className="grid-auto" style={{ marginTop: 10, marginBottom: 6 }}>
+                  {summary.map((s, i) => (
+                    <div key={i} className="erp-card">
+                      <div className="kpi-value" style={{ fontSize: 18 }}>
+                        {String(s.value ?? '—')}
+                      </div>
+                      <div className="kpi-label">{translateErpLabel(s.label, i18n.language)}</div>
                     </div>
-                    <div className="kpi-label">{translateErpLabel(s.label, i18n.language)}</div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )
+            )}
+
+            {/* Inline Frappe Report Bar Chart */}
+            {sellingCfg.showInlineChart && !loading && !missingRequiredFilters && chartData && (
+              <ReportChartView
+                chartData={chartData}
+                currency={sellingFilters.presentation_currency || 'INR'}
+              />
             )}
 
             {/* Table or Empty "Please set filters" / "Nothing to show" */}

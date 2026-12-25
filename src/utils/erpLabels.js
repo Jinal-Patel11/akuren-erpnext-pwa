@@ -2170,7 +2170,20 @@ const ERP_TERM_TRANSLATIONS = {
   'Opening (Dr)': { gu: 'ઓપનિંગ (Dr)', hi: 'प्रारंभिक (Dr)' },
   'Opening (Cr)': { gu: 'ઓપનિંગ (Cr)', hi: 'प्रारंभिक (Cr)' },
   'Closing (Dr)': { gu: 'ક્લોઝિંગ (Dr)', hi: 'अंतिम (Dr)' },
-  'Closing (Cr)': { gu: 'ક્લોઝિંગ (Cr)', hi: 'अंतिम (Cr)' }
+  'Closing (Cr)': { gu: 'ક્લોઝિંગ (Cr)', hi: 'अंतिम (Cr)' },
+  'Cash Flow Statement': { gu: 'રોકડ પ્રવાહ નિવેદન', hi: 'नकदी प्रवाह विवरण' },
+  'Half-Yearly': { gu: 'અર્ધ-વાર્ષિક', hi: 'अर्धवार्षिक' },
+  'Group by Dimension': { gu: 'ડાયમેન્શન મુજબ જૂથ', hi: 'आयाम द्वारा समूहित करें' },
+  'Report Template': { gu: 'રિપોર્ટ ટેમ્પ્લેટ', hi: 'रिपोर्ट टेम्पलेट' },
+  'Financial Report Template': { gu: 'નાણાકીય રિપોર્ટ ટેમ્પ્લેટ', hi: 'वित्तीय रिपोर्ट टेम्पलेट' },
+  'Report View': { gu: 'રિપોર્ટ વ્યૂ', hi: 'रिपोर्ट दृश्य' },
+  'Growth View': { gu: 'ગ્રોથ વ્યૂ', hi: 'वृद्धि दृश्य' },
+  'Margin View': { gu: 'માર્જિન વ્યૂ', hi: 'मार्जिन दृश्य' },
+  'Total Income This Year': { gu: 'આ વર્ષની કુલ આવક', hi: 'इस वर्ष की कुल आय' },
+  'Total Expense This Year': { gu: 'આ વર્ષનો કુલ ખર્ચ', hi: 'इस वर्ष का कुल व्यय' },
+  'Profit This Year': { gu: 'આ વર્ષનો નફો', hi: 'इस वर्ष का लाभ' },
+  'Total Expense (Debit)': { gu: 'કુલ ખર્ચ (ડેબિટ)', hi: 'कुल व्यय (डेबिट)' },
+  'Profit for the year': { gu: 'વર્ષ માટે નફો', hi: 'वर्ष के लिए लाभ' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

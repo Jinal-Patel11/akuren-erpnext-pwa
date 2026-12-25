@@ -354,7 +354,9 @@
     "noValuesToShow": "No values to show",
     "setLevel": "Set Level",
     "collapseAll": "Collapse All",
-    "expandAll": "Expand All"
+    "expandAll": "Expand All",
+    "financialStatements": "Financial Statements",
+    "plTemplateFilterHint": "Filtered by: Report Type equals \"Profit and Loss Statement\" and is enabled."
   },
   "systemHealth": {
     "title": "System Health Report",

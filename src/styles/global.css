@@ -7984,6 +7984,139 @@ textarea {
   background: var(--bg-subtle);
 }
 
+.qrp-link-hint {
+  padding: 6px 10px;
+  font-size: 11.5px;
+  line-height: 1.35;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+
+.qrp-summary-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding: 16px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.qrp-summary-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.qrp-summary-lbl {
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.qrp-summary-val {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.qrp-summary-val.ind-green {
+  color: #2f9e44;
+}
+
+.qrp-summary-val.ind-red {
+  color: #e03131;
+}
+
+.qrp-summary-val.ind-blue {
+  color: #1971c2;
+}
+
+.qrp-chart-card {
+  margin-top: 12px;
+  margin-bottom: 12px;
+  padding: 12px 10px 10px;
+  border-radius: 10px;
+  background: var(--bg-card);
+}
+
+.qrp-chart-svg-wrap {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.qrp-chart-svg {
+  width: 100%;
+  min-width: 320px;
+  height: auto;
+  display: block;
+}
+
+.qrp-chart-tooltip {
+  position: absolute;
+  top: 42%;
+  transform: translateY(-50%);
+  min-width: 165px;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+  padding: 8px 10px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.qrp-chart-tooltip-title {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-bottom: 5px;
+}
+
+.qrp-chart-tooltip-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  padding: 2px 0;
+}
+
+.qrp-chart-tooltip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+}
+
+.qrp-chart-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.qrp-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.qrp-legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
 .fdp-input-wrap .qrp-pill-input {
   min-height: 30px;
   height: 30px;

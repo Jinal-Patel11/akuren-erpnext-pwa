@@ -951,6 +951,156 @@ export const SELLING_REPORT_CONFIGS = {
       },
     ],
   },
+
+  'Profit and Loss Statement': {
+    hasPrint: true,
+    treeReport: true,
+    initialDepth: 99,
+    defaultLevelInput: '2',
+    showSummaryBar: true,
+    showInlineChart: true,
+    financialStatementsMenu: [
+      { label: 'Balance Sheet', route: '/desk/query-report/Balance%20Sheet' },
+      { label: 'Cash Flow Statement', route: '/desk/query-report/Cash%20Flow' },
+    ],
+    docsUrl: 'https://docs.erpnext.com/docs/user/manual/en/accounts/profit-and-loss-statement',
+    filters: [
+      {
+        fieldname: 'company',
+        label: 'Company',
+        fieldtype: 'Link',
+        options: 'Company',
+        useCompanyDefault: true,
+        reqd: true,
+      },
+      {
+        fieldname: 'finance_book',
+        label: 'Finance Book',
+        fieldtype: 'Link',
+        options: 'Finance Book',
+      },
+      {
+        fieldname: 'filter_based_on',
+        label: 'Filter Based On',
+        fieldtype: 'Select',
+        options: ['Fiscal Year', 'Date Range'],
+        defaultValue: 'Fiscal Year',
+        reqd: true,
+      },
+      {
+        fieldname: 'from_fiscal_year',
+        label: 'Start Year',
+        fieldtype: 'Link',
+        options: 'Fiscal Year',
+        defaultFn: getFiscalYearName,
+        reqd: true,
+        showWhenValues: { fieldname: 'filter_based_on', values: ['Fiscal Year'] },
+      },
+      {
+        fieldname: 'to_fiscal_year',
+        label: 'End Year',
+        fieldtype: 'Link',
+        options: 'Fiscal Year',
+        defaultFn: getFiscalYearName,
+        reqd: true,
+        showWhenValues: { fieldname: 'filter_based_on', values: ['Fiscal Year'] },
+      },
+      {
+        fieldname: 'period_start_date',
+        label: 'Start Date',
+        fieldtype: 'Date',
+        defaultFn: () => getFiscalYearRange().fromDate,
+        reqd: true,
+        showWhenValues: { fieldname: 'filter_based_on', values: ['Date Range'] },
+      },
+      {
+        fieldname: 'period_end_date',
+        label: 'End Date',
+        fieldtype: 'Date',
+        defaultFn: () => getFiscalYearRange().toDate,
+        reqd: true,
+        showWhenValues: { fieldname: 'filter_based_on', values: ['Date Range'] },
+      },
+      {
+        fieldname: 'periodicity',
+        label: 'Periodicity',
+        fieldtype: 'Select',
+        options: ['Monthly', 'Quarterly', 'Half-Yearly', 'Yearly'],
+        defaultValue: 'Yearly',
+        reqd: true,
+      },
+      {
+        fieldname: 'presentation_currency',
+        label: 'Currency',
+        fieldtype: 'Select',
+        options: ['', 'AED', 'AUD', 'CHF', 'CNY', 'EUR', 'GBP', 'INR', 'JPY', 'USD'],
+        dynamicDoctype: 'Currency',
+        hideWhenFieldSet: 'report_template',
+      },
+      {
+        fieldname: 'cost_center',
+        label: 'Cost Center',
+        fieldtype: 'MultiSelectList',
+        options: 'Cost Center',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'project',
+        label: 'Project',
+        fieldtype: 'MultiSelectList',
+        options: 'Project',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'group_by_dimension',
+        label: 'Group by Dimension',
+        fieldtype: 'Select',
+        options: ['', 'Cost Center', 'Project'],
+        hideWhenFieldSet: 'report_template',
+      },
+      {
+        fieldname: 'report_template',
+        label: 'Report Template',
+        fieldtype: 'Link',
+        options: 'Financial Report Template',
+        linkFilters: { report_type: 'Profit and Loss Statement', disabled: 0 },
+        filterHintKey: 'queryReport.plTemplateFilterHint',
+      },
+      {
+        fieldname: 'selected_view',
+        label: 'Select View',
+        fieldtype: 'Select',
+        options: [
+          { value: 'Report', label: 'Report View' },
+          { value: 'Growth', label: 'Growth View' },
+          { value: 'Margin', label: 'Margin View' },
+        ],
+        defaultValue: 'Report',
+        reqd: true,
+      },
+      {
+        fieldname: 'accumulated_values',
+        label: 'Accumulated Values',
+        fieldtype: 'Check',
+        defaultValue: 0,
+        hidden: true,
+      },
+      {
+        fieldname: 'include_default_book_entries',
+        label: 'Include Default FB Entries',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
+      },
+      {
+        fieldname: 'show_zero_values',
+        label: 'Show zero values',
+        fieldtype: 'Check',
+        defaultValue: 0,
+        hidden: true,
+      },
+    ],
+  },
 };
 
 export function getInitialSellingFilters(reportName, companyName = '') {
@@ -978,6 +1128,15 @@ export function buildSellingFilterPayload(reportName, filterValues = {}, fallbac
   if (!cfg) return null;
   const payload = {};
   cfg.filters.forEach((f) => {
+    if (
+      f.showWhenValues &&
+      !f.showWhenValues.values.includes(String(filterValues[f.showWhenValues.fieldname] ?? ''))
+    ) {
+      return;
+    }
+    if (f.hideWhenFieldSet && String(filterValues[f.hideWhenFieldSet] ?? '').trim()) {
+      return;
+    }
     const raw = filterValues[f.fieldname];
     if (f.fieldtype === 'Check') {
       if (Number(raw) === 1) {
