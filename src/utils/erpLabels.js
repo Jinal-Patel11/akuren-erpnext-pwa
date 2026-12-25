@@ -2165,7 +2165,12 @@ const ERP_TERM_TRANSLATIONS = {
   'Voucher Subtype': { gu: 'વાઉચર સબટાઇપ', hi: 'वाउचर उपप्रकार' },
   'Debit (INR)': { gu: 'ડેબિટ (INR)', hi: 'डेबिट (INR)' },
   'Credit (INR)': { gu: 'ક્રેડિટ (INR)', hi: 'क्रेडिट (INR)' },
-  'Balance (INR)': { gu: 'બેલેન્સ (INR)', hi: 'शेष राशि (INR)' }
+  'Balance (INR)': { gu: 'બેલેન્સ (INR)', hi: 'शेष राशि (INR)' },
+  'Fiscal Year': { gu: 'નાણાકીય વર્ષ', hi: 'वित्तीय वर्ष' },
+  'Opening (Dr)': { gu: 'ઓપનિંગ (Dr)', hi: 'प्रारंभिक (Dr)' },
+  'Opening (Cr)': { gu: 'ઓપનિંગ (Cr)', hi: 'प्रारंभिक (Cr)' },
+  'Closing (Dr)': { gu: 'ક્લોઝિંગ (Dr)', hi: 'अंतिम (Dr)' },
+  'Closing (Cr)': { gu: 'ક્લોઝિંગ (Cr)', hi: 'अंतिम (Cr)' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

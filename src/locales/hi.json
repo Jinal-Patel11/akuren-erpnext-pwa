@@ -350,7 +350,11 @@
     "selectedCount": "{{count}} चयनित",
     "moreFilters": "अधिक फ़िल्टर दिखाएं",
     "fewerFilters": "कम फ़िल्टर दिखाएं",
-    "selectPartyTypeFirst": "पहले पार्टी प्रकार चुनें"
+    "selectPartyTypeFirst": "पहले पार्टी प्रकार चुनें",
+    "noValuesToShow": "दिखाने के लिए कोई मान नहीं है",
+    "setLevel": "स्तर सेट करें",
+    "collapseAll": "सभी संक्षिप्त करें",
+    "expandAll": "सभी विस्तृत करें"
   },
   "systemHealth": {
     "title": "सिस्टम हेल्थ रिपोर्ट",

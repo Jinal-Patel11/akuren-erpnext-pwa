@@ -350,7 +350,11 @@
     "selectedCount": "{{count}} પસંદ કરેલ",
     "moreFilters": "વધુ ફિલ્ટર્સ બતાવો",
     "fewerFilters": "ઓછા ફિલ્ટર્સ બતાવો",
-    "selectPartyTypeFirst": "પહેલાં પાર્ટી પ્રકાર પસંદ કરો"
+    "selectPartyTypeFirst": "પહેલાં પાર્ટી પ્રકાર પસંદ કરો",
+    "noValuesToShow": "બતાવવા માટે કોઈ મૂલ્યો નથી",
+    "setLevel": "લેવલ સેટ કરો",
+    "collapseAll": "બધા સંકોચો",
+    "expandAll": "બધા વિસ્તૃત કરો"
   },
   "systemHealth": {
     "title": "સિસ્ટમ હેલ્થ રિપોર્ટ",

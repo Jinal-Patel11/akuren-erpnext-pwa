@@ -181,7 +181,7 @@ export default function MultiSelectFilterPill({
             ) : loadingOpts && mergedOptions.length === 0 ? (
               <div className="qrp-ms-empty">{t('common.loading')}</div>
             ) : mergedOptions.length === 0 ? (
-              <div className="qrp-ms-empty">{t('common.noRecords')}</div>
+              <div className="qrp-ms-empty">{t('queryReport.noValuesToShow')}</div>
             ) : (
               mergedOptions.map((opt) => {
                 const isSelected = selectedList.includes(opt.value);
@@ -192,7 +192,12 @@ export default function MultiSelectFilterPill({
                     className={`qrp-ms-opt ${isSelected ? 'selected' : ''}`}
                     onClick={() => toggleVal(opt.value)}
                   >
-                    <span className="qrp-ms-opt-label">{opt.value}</span>
+                    <div className="qrp-ms-opt-main">
+                      <span className="qrp-ms-opt-label">{opt.value}</span>
+                      {opt.description && (
+                        <span className="qrp-ms-opt-desc">{opt.description}</span>
+                      )}
+                    </div>
                     {isSelected && <Check size={14} className="qrp-ms-opt-check" />}
                   </button>
                 );

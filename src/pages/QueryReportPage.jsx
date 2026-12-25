@@ -3,6 +3,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   ChevronsUpDown,
   Download,
@@ -21,7 +22,7 @@ import FrappeDatePicker from '../components/FrappeDatePicker';
 import LinkPickerModal from '../components/LinkPickerModal';
 import MultiSelectFilterPill from '../components/MultiSelectFilterPill';
 import ReportPrintView from '../components/ReportPrintView';
-import { listDocs } from '../api/doctype';
+import { getDoc, listDocs } from '../api/doctype';
 import { getReportMeta, runQueryReport } from '../api/reports';
 import { fetchPrintMetadata } from '../api/listTools';
 import {
@@ -59,7 +60,17 @@ function isNumericFieldtype(ft) {
   return ['Int', 'Float', 'Currency', 'Percent'].includes(ft);
 }
 
-function formatCellDisplay(val, fieldtype) {
+function getCurrSym(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!c || c === 'INR') return '₹ ';
+  if (c === 'USD') return '$ ';
+  if (c === 'EUR') return '€ ';
+  if (c === 'GBP') return '£ ';
+  if (c === 'JPY' || c === 'CNY') return '¥ ';
+  return `${c} `;
+}
+
+function formatCellDisplay(val, fieldtype, currencyCode = '') {
   if (val === null || val === undefined || val === '') return '';
   if (fieldtype === 'Date') {
     const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(val).trim());
@@ -72,7 +83,7 @@ function formatCellDisplay(val, fieldtype) {
   if (fieldtype === 'Currency') {
     const n = Number(val);
     if (!Number.isNaN(n)) {
-      return `₹ ${n.toLocaleString('en-IN', {
+      return `${getCurrSym(currencyCode)}${n.toLocaleString('en-IN', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       })}`;
@@ -182,6 +193,8 @@ export default function QueryReportPage() {
   const [newColType, setNewColType] = useState('Data');
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [dynamicSelectOpts, setDynamicSelectOpts] = useState({});
+  const [treeLevelInput, setTreeLevelInput] = useState('4');
+  const [collapsedTreeIdxs, setCollapsedTreeIdxs] = useState(() => new Set());
   const [linkModal, setLinkModal] = useState({
     open: false,
     targetDoctype: '',
@@ -215,6 +228,8 @@ export default function QueryReportPage() {
     setActionsMenuOpen(false);
     setMoreMenuOpen(false);
     setFiltersExpanded(false);
+    setTreeLevelInput(String((SELLING_REPORT_CONFIGS[reportName]?.initialDepth ?? 3) + 1));
+    setCollapsedTreeIdxs(new Set());
     setInfoMsg('');
     const qUser = searchParams.get('user') || '';
     const qDoctype = searchParams.get('doctype') || '';
@@ -279,7 +294,10 @@ export default function QueryReportPage() {
         limit_page_length: 100,
       })
         .then((rowsList) => {
-          const names = (rowsList || []).map((r) => r.name).filter(Boolean);
+          const names = (rowsList || [])
+            .map((r) => r.name)
+            .filter(Boolean)
+            .sort((a, b) => a.localeCompare(b));
           if (names.length > 0) {
             setDynamicSelectOpts((prev) => ({
               ...prev,
@@ -414,6 +432,8 @@ export default function QueryReportPage() {
     );
   }, [dataRowsWithoutServerTotal, colFilters, parsedColumns]);
 
+  const isTreeReport = Boolean(sellingCfg?.treeReport);
+
   const displayRows = useMemo(() => {
     if (
       filteredRows.length === 0 &&
@@ -424,6 +444,99 @@ export default function QueryReportPage() {
     }
     return filteredRows;
   }, [filteredRows, serverTotalRow, colFilters]);
+
+  const treeParentSet = useMemo(() => {
+    const parents = new Set();
+    if (!isTreeReport) return parents;
+    for (let i = 0; i < displayRows.length - 1; i += 1) {
+      const cur = displayRows[i];
+      const nxt = displayRows[i + 1];
+      if (!cur || !nxt || Array.isArray(cur) || Array.isArray(nxt)) continue;
+      const curLabel = String(cur.account_name || cur.account || '').replace(/'/g, '').trim().toLowerCase();
+      if (curLabel === 'total' || curLabel === 'opening') continue;
+      const curIndent = Number(cur.indent) || 0;
+      const nxtIndent = Number(nxt.indent) || 0;
+      if (nxtIndent > curIndent) parents.add(i);
+    }
+    return parents;
+  }, [isTreeReport, displayRows]);
+
+  useEffect(() => {
+    if (!isTreeReport) {
+      setCollapsedTreeIdxs(new Set());
+      return;
+    }
+    const initDepth = sellingCfg?.initialDepth ?? 3;
+    const nextCollapsed = new Set();
+    treeParentSet.forEach((idx) => {
+      const ind = Number(displayRows[idx]?.indent) || 0;
+      if (ind >= initDepth) nextCollapsed.add(idx);
+    });
+    setCollapsedTreeIdxs(nextCollapsed);
+  }, [isTreeReport, displayRows, treeParentSet, sellingCfg?.initialDepth]);
+
+  const hasActiveColFilters = useMemo(
+    () => Object.values(colFilters).some((v) => String(v || '').trim() !== ''),
+    [colFilters]
+  );
+
+  const visibleTableEntries = useMemo(() => {
+    if (!isTreeReport || hasActiveColFilters) {
+      return displayRows.map((row, idx) => ({
+        row,
+        rawIdx: idx,
+        indent: Number(row?.indent) || 0,
+        hasChildren: treeParentSet.has(idx),
+      }));
+    }
+    const out = [];
+    let hiddenAboveIndent = null;
+    for (let i = 0; i < displayRows.length; i += 1) {
+      const row = displayRows[i];
+      const indent = Number(row?.indent) || 0;
+      if (hiddenAboveIndent !== null) {
+        if (indent > hiddenAboveIndent) continue;
+        hiddenAboveIndent = null;
+      }
+      const hasChildren = treeParentSet.has(i);
+      out.push({ row, rawIdx: i, indent, hasChildren });
+      if (hasChildren && collapsedTreeIdxs.has(i)) {
+        hiddenAboveIndent = indent;
+      }
+    }
+    return out;
+  }, [isTreeReport, hasActiveColFilters, displayRows, treeParentSet, collapsedTreeIdxs]);
+
+  const allTreeCollapsed =
+    treeParentSet.size > 0 && collapsedTreeIdxs.size >= treeParentSet.size;
+
+  const toggleTreeRow = (rawIdx) => {
+    setCollapsedTreeIdxs((prev) => {
+      const next = new Set(prev);
+      if (next.has(rawIdx)) next.delete(rawIdx);
+      else next.add(rawIdx);
+      return next;
+    });
+  };
+
+  const handleSetTreeLevel = () => {
+    const lvl = Math.max(1, parseInt(treeLevelInput, 10) || 1);
+    const maxExpandedParentIndent = lvl - 2;
+    const next = new Set();
+    treeParentSet.forEach((idx) => {
+      const ind = Number(displayRows[idx]?.indent) || 0;
+      if (ind > maxExpandedParentIndent) next.add(idx);
+    });
+    setCollapsedTreeIdxs(next);
+  };
+
+  const handleToggleCollapseAll = () => {
+    if (allTreeCollapsed) {
+      setCollapsedTreeIdxs(new Set());
+    } else {
+      setCollapsedTreeIdxs(new Set(treeParentSet));
+    }
+  };
 
   const totalRow = useMemo(() => {
     if (!addTotalRow || parsedColumns.length === 0 || filteredRows.length === 0) return null;
@@ -697,7 +810,23 @@ export default function QueryReportPage() {
 
             {/* Frappe Report Filters Grid */}
             {(() => {
+              const syncFiscalYearIfNeeded = (f, nextFy) => {
+                if (!f.syncFiscalYearDates || !nextFy) return;
+                getDoc('Fiscal Year', nextFy)
+                  .then((fyDoc) => {
+                    if (fyDoc?.year_start_date && fyDoc?.year_end_date) {
+                      setSellingFilters((prev) => ({
+                        ...prev,
+                        from_date: fyDoc.year_start_date,
+                        to_date: fyDoc.year_end_date,
+                      }));
+                    }
+                  })
+                  .catch(() => {});
+              };
+
               const renderSellingFilter = (f) => {
+                if (f.hidden) return null;
                 if (f.hideWhenCheckedField && Number(sellingFilters[f.hideWhenCheckedField])) {
                   return null;
                 }
@@ -807,12 +936,14 @@ export default function QueryReportPage() {
                             open: true,
                             targetDoctype: f.options,
                             label,
-                            onPick: (picked) =>
+                            onPick: (picked) => {
                               setSellingFilters((prev) => ({
                                 ...prev,
                                 [f.fieldname]: picked,
                                 ...(f.clearsField ? { [f.clearsField]: [] } : {}),
-                              })),
+                              }));
+                              syncFiscalYearIfNeeded(f, picked);
+                            },
                           })
                         }
                       >
@@ -845,8 +976,9 @@ export default function QueryReportPage() {
               };
 
               if (sellingCfg.collapsibleFilters) {
-                const nonChecks = sellingCfg.filters.filter((f) => f.fieldtype !== 'Check');
-                const checkList = sellingCfg.filters.filter((f) => f.fieldtype === 'Check');
+                const visibleFilters = sellingCfg.filters.filter((f) => !f.hidden);
+                const nonChecks = visibleFilters.filter((f) => f.fieldtype !== 'Check');
+                const checkList = visibleFilters.filter((f) => f.fieldtype === 'Check');
                 const splitCount = sellingCfg.primaryFilterCount || 6;
                 const primaryRow = nonChecks.slice(0, splitCount);
                 const secondaryRow = nonChecks.slice(splitCount);
@@ -891,7 +1023,7 @@ export default function QueryReportPage() {
 
               return (
                 <div className="qrp-filters-grid">
-                  {sellingCfg.filters.map((f) => renderSellingFilter(f))}
+                  {sellingCfg.filters.filter((f) => !f.hidden).map((f) => renderSellingFilter(f))}
                 </div>
               );
             })()}
@@ -971,32 +1103,89 @@ export default function QueryReportPage() {
                     </thead>
 
                     <tbody>
-                      {displayRows.map((r, rIdx) => (
-                        <tr key={rIdx}>
+                      {visibleTableEntries.map(({ row: r, rawIdx, indent, hasChildren }, rIdx) => {
+                        const isCollapsed = collapsedTreeIdxs.has(rawIdx);
+                        const activeCurr = sellingFilters.presentation_currency || 'INR';
+                        return (
+                        <tr key={rawIdx}>
                           <td className="fdt-idx-col">{rIdx + 1}</td>
                           {parsedColumns.map((c, cIdx) => {
                             const raw = Array.isArray(r) ? r[cIdx] : r[c.key];
-                            const display = formatCellDisplay(raw, c.fieldtype);
+                            const cleanRaw =
+                              typeof raw === 'string' && isTreeReport
+                                ? raw.replace(/^['"]|['"]$/g, '')
+                                : raw;
+                            const display = formatCellDisplay(
+                              cleanRaw,
+                              c.fieldtype,
+                              c.options || activeCurr
+                            );
                             let linkTargetDt = '';
-                            if (c.fieldtype === 'Link' && c.options && raw) {
-                              linkTargetDt = c.options;
-                            } else if (c.fieldtype === 'Dynamic Link' && c.options && raw) {
-                              if (Array.isArray(r)) {
-                                const optIdx = parsedColumns.findIndex((pc) => pc.key === c.options);
-                                linkTargetDt = optIdx >= 0 ? String(r[optIdx] || '').trim() : '';
-                              } else {
-                                linkTargetDt = String(r[c.options] || '').trim();
+                            if (!isTreeReport) {
+                              if (c.fieldtype === 'Link' && c.options && cleanRaw) {
+                                linkTargetDt = c.options;
+                              } else if (c.fieldtype === 'Dynamic Link' && c.options && cleanRaw) {
+                                if (Array.isArray(r)) {
+                                  const optIdx = parsedColumns.findIndex((pc) => pc.key === c.options);
+                                  linkTargetDt = optIdx >= 0 ? String(r[optIdx] || '').trim() : '';
+                                } else {
+                                  linkTargetDt = String(r[c.options] || '').trim();
+                                }
                               }
                             }
                             const isNum = isNumericFieldtype(c.fieldtype);
+                            const normalizedText = String(cleanRaw || '').trim().toLowerCase();
                             const isTotalRowLine =
-                              cIdx === 0 && String(raw || '').trim().toLowerCase() === 'total';
+                              normalizedText === 'total' ||
+                              normalizedText.startsWith('closing (') ||
+                              normalizedText === 'opening';
+                            const isTreeParentBold = isTreeReport && (hasChildren || normalizedText === 'total');
+
+                            if (isTreeReport && cIdx === 0) {
+                              return (
+                                <td
+                                  key={cIdx}
+                                  style={{
+                                    textAlign: 'left',
+                                    fontWeight: isTreeParentBold ? 600 : 400,
+                                  }}
+                                >
+                                  <div
+                                    className="qrp-tree-cell"
+                                    style={{ paddingLeft: indent * 18 }}
+                                  >
+                                    {hasChildren ? (
+                                      <button
+                                        type="button"
+                                        className="qrp-tree-toggle"
+                                        onClick={() => toggleTreeRow(rawIdx)}
+                                        aria-label={
+                                          isCollapsed
+                                            ? t('queryReport.expandAll')
+                                            : t('queryReport.collapseAll')
+                                        }
+                                      >
+                                        {isCollapsed ? (
+                                          <ChevronRight size={13} />
+                                        ) : (
+                                          <ChevronDown size={13} />
+                                        )}
+                                      </button>
+                                    ) : (
+                                      indent > 0 && <span className="qrp-tree-leaf-spacer" />
+                                    )}
+                                    <span>{display}</span>
+                                  </div>
+                                </td>
+                              );
+                            }
+
                             return (
                               <td
                                 key={cIdx}
                                 style={{
                                   textAlign: isNum ? 'right' : 'left',
-                                  fontWeight: isTotalRowLine ? 700 : undefined,
+                                  fontWeight: isTreeParentBold || isTotalRowLine ? 600 : undefined,
                                 }}
                               >
                                 {linkTargetDt ? (
@@ -1004,7 +1193,7 @@ export default function QueryReportPage() {
                                     type="button"
                                     onClick={() =>
                                       navigate(
-                                        `/doctype/${encodeURIComponent(linkTargetDt)}/${encodeURIComponent(raw)}`
+                                        `/doctype/${encodeURIComponent(linkTargetDt)}/${encodeURIComponent(cleanRaw)}`
                                       )
                                     }
                                     style={{
@@ -1025,7 +1214,8 @@ export default function QueryReportPage() {
                             );
                           })}
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
 
                     {totalRow && (
@@ -1047,6 +1237,36 @@ export default function QueryReportPage() {
                     )}
                   </table>
                 </div>
+              </div>
+            )}
+
+            {isTreeReport && !loading && !missingRequiredFilters && displayRows.length > 0 && (
+              <div className="qrp-tree-controls">
+                <input
+                  type="number"
+                  min={1}
+                  max={10}
+                  className="qrp-pill-input qrp-tree-level-input"
+                  value={treeLevelInput}
+                  onChange={(e) => setTreeLevelInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSetTreeLevel();
+                  }}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm qrp-tree-btn"
+                  onClick={handleSetTreeLevel}
+                >
+                  {t('queryReport.setLevel')}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm qrp-tree-btn"
+                  onClick={handleToggleCollapseAll}
+                >
+                  {allTreeCollapsed ? t('queryReport.expandAll') : t('queryReport.collapseAll')}
+                </button>
               </div>
             )}
 

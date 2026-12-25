@@ -9,6 +9,12 @@ function getFiscalYearRange() {
   };
 }
 
+function getFiscalYearName() {
+  const d = new Date();
+  const yr = d.getMonth() >= 3 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${yr}-${yr + 1}`;
+}
+
 function getMonthAgoIso() {
   const d = new Date();
   d.setMonth(d.getMonth() - 1);
@@ -742,6 +748,120 @@ export const SELLING_REPORT_CONFIGS = {
         label: 'Ignore System Generated Credit / Debit Notes',
         fieldtype: 'Check',
         defaultValue: 0,
+      },
+    ],
+  },
+
+  'Trial Balance': {
+    hasPrint: true,
+    treeReport: true,
+    initialDepth: 3,
+    docsUrl: 'https://docs.erpnext.com/docs/user/manual/en/accounts/trial-balance',
+    filters: [
+      {
+        fieldname: 'company',
+        label: 'Company',
+        fieldtype: 'Link',
+        options: 'Company',
+        useCompanyDefault: true,
+        reqd: true,
+      },
+      {
+        fieldname: 'fiscal_year',
+        label: 'Fiscal Year',
+        fieldtype: 'Link',
+        options: 'Fiscal Year',
+        defaultFn: getFiscalYearName,
+        reqd: true,
+        syncFiscalYearDates: true,
+      },
+      {
+        fieldname: 'from_date',
+        label: 'From Date',
+        fieldtype: 'Date',
+        defaultFn: () => getFiscalYearRange().fromDate,
+      },
+      {
+        fieldname: 'to_date',
+        label: 'To Date',
+        fieldtype: 'Date',
+        defaultFn: () => getFiscalYearRange().toDate,
+      },
+      {
+        fieldname: 'cost_center',
+        label: 'Cost Center',
+        fieldtype: 'MultiSelectList',
+        options: 'Cost Center',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'project',
+        label: 'Project',
+        fieldtype: 'MultiSelectList',
+        options: 'Project',
+        companyFilter: true,
+      },
+      {
+        fieldname: 'finance_book',
+        label: 'Finance Book',
+        fieldtype: 'Link',
+        options: 'Finance Book',
+      },
+      {
+        fieldname: 'presentation_currency',
+        label: 'Currency',
+        fieldtype: 'Select',
+        options: ['', 'AED', 'AUD', 'CHF', 'CNY', 'EUR', 'GBP', 'INR', 'JPY', 'USD'],
+        dynamicDoctype: 'Currency',
+      },
+      {
+        fieldname: 'with_period_closing_entry_for_opening',
+        label: 'With Period Closing Entry For Opening Balances',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
+      },
+      {
+        fieldname: 'with_period_closing_entry_for_current_period',
+        label: 'Period Closing Entry For Current Period',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
+      },
+      {
+        fieldname: 'show_zero_values',
+        label: 'Show zero values',
+        fieldtype: 'Check',
+        defaultValue: 0,
+        hidden: true,
+      },
+      {
+        fieldname: 'show_unclosed_fy_pl_balances',
+        label: "Show unclosed fiscal year's P&L balances",
+        fieldtype: 'Check',
+        defaultValue: 0,
+        hidden: true,
+      },
+      {
+        fieldname: 'include_default_book_entries',
+        label: 'Include Default FB Entries',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
+      },
+      {
+        fieldname: 'show_net_values',
+        label: 'Show net values in opening and closing columns',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
+      },
+      {
+        fieldname: 'show_group_accounts',
+        label: 'Show Group Accounts',
+        fieldtype: 'Check',
+        defaultValue: 1,
+        hidden: true,
       },
     ],
   },
