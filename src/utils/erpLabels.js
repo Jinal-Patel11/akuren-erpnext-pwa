@@ -2048,7 +2048,9 @@ const ERP_TERM_TRANSLATIONS = {
   'Dimension Filter': { gu: 'પરિમાણ ફિલ્ટર', hi: 'आयाम फ़िल्टर' },
   'Show Cumulative Amount': { gu: 'સંચિત રકમ બતાવો', hi: 'संचयी राशि दिखाएँ' },
   'Profit and Loss Statement': { gu: 'નફો અને નુકસાન પત્રક', hi: 'लाभ और हानि विवरण' },
-  'Payments': { gu: 'ચુકવણીઓ', hi: 'भुगतान' }
+  'Payments': { gu: 'ચુકવણીઓ', hi: 'भुगतान' },
+  'Account Number': { gu: 'એકાઉન્ટ નંબર', hi: 'खाता संख्या' },
+  'Account Type': { gu: 'એકાઉન્ટ પ્રકાર', hi: 'खाता प्रकार' }
 };
 
 const ERP_TERM_LOWERCASE = Object.fromEntries(

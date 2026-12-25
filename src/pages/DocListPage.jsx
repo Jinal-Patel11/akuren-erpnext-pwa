@@ -36,6 +36,7 @@ import BranchQuickEntryModal, { DesignationQuickEntryModal, RoleQuickEntryModal 
 import PrintFormatQuickModal from '../components/PrintFormatQuickModal';
 import { AddUserPermissionsModal, ClearUserPermissionsModal } from '../components/UserPermissionModals';
 import CustomerGroupTreeView, { CustomerGroupQuickModal } from '../components/CustomerGroupTreeView';
+import AccountTreeView, { AccountQuickModal, AccountTreeMoreMenu, AccountViewDropdown } from '../components/AccountTreeView';
 import DataImportModal from '../components/DataImportModal';
 import {
   BulkAddTagsModal,
@@ -142,9 +143,13 @@ export default function DocListPage() {
   const [fallbackState, setFallbackState] = useState({ doctype: '', slug: '' });
   const fallbackWorkspaceSlug = fallbackState.doctype === doctype ? fallbackState.slug : '';
 
-  const [viewMode, setViewMode] = useState(doctype === 'Customer Group' ? 'tree' : 'list'); // 'list' | 'tree' | 'report' | 'dashboard' | 'kanban' | 'image'
+  const [viewMode, setViewMode] = useState(
+    doctype === 'Customer Group' || doctype === 'Account' ? 'tree' : 'list'
+  ); // 'list' | 'tree' | 'report' | 'dashboard' | 'kanban' | 'image'
   const [treeRefreshTick, setTreeRefreshTick] = useState(0);
   const [cgParentModal, setCgParentModal] = useState('');
+  const [coaCompany, setCoaCompany] = useState('');
+  const [coaParentAccount, setCoaParentAccount] = useState('');
   const [activeLayout, setActiveLayout] = useState(null);
   const [activeBoard, setActiveBoard] = useState(null);
   const [likedOnly, setLikedOnly] = useState(false);
@@ -203,8 +208,9 @@ export default function DocListPage() {
     }
     setDocstatusFilter('ALL');
     setUserSort(null);
-    setViewMode(doctype === 'Customer Group' ? 'tree' : 'list');
+    setViewMode(doctype === 'Customer Group' || doctype === 'Account' ? 'tree' : 'list');
     setCgParentModal('');
+    setCoaParentAccount('');
     setActiveLayout(null);
     setActiveBoard(null);
     setLikedOnly(false);
@@ -537,6 +543,7 @@ export default function DocListPage() {
   const isTerritoryDocType = doctype === 'Territory';
   const isSalesPersonDocType = doctype === 'Sales Person';
   const isCustomerGroupDocType = doctype === 'Customer Group';
+  const isAccountDocType = doctype === 'Account';
   const isCompanyDocType = doctype === 'Company';
   const isUserDocType = doctype === 'User';
   const isBranchDocType = doctype === 'Branch';
@@ -616,6 +623,11 @@ export default function DocListPage() {
   };
 
   const handlePrimaryAdd = () => {
+    if (isAccountDocType) {
+      setCoaParentAccount('');
+      setQuickEntryOpen(true);
+      return;
+    }
     if (isCustomerGroupDocType) {
       setCgParentModal('All Customer Groups');
       setQuickEntryOpen(true);
@@ -644,7 +656,9 @@ export default function DocListPage() {
 
   const headerDisplayTitle =
     viewMode === 'tree'
-      ? `${dtLabel} ${t('setupModule.treeSuffix')}`
+      ? isAccountDocType
+        ? translateErpLabel('Chart of Accounts', i18n.language)
+        : `${dtLabel} ${t('setupModule.treeSuffix')}`
       : viewMode === 'dashboard'
       ? `${dtLabel} ${t('listTools.dashboardTitleSuffix')}`
       : viewMode === 'image'
@@ -667,7 +681,7 @@ export default function DocListPage() {
       viewMode={viewMode}
       activeLayoutName={activeLayout?.name || ''}
       activeBoardName={activeBoard?.name || ''}
-      supportsTree={isCustomerGroupDocType}
+      supportsTree={isCustomerGroupDocType || isAccountDocType}
       onSelectTreeView={() => setViewMode('tree')}
       onSelectListView={(layout) => {
         setViewMode('list');
@@ -698,7 +712,7 @@ export default function DocListPage() {
   );
 
   return (
-    <AppShell title={dtLabel}>
+    <AppShell title={isAccountDocType && viewMode === 'tree' ? translateErpLabel('Chart of Accounts', i18n.language) : dtLabel}>
       <div className="stack-md">
         <div className="erp-card erp-card-amber doclist-top-card">
           <div
@@ -763,6 +777,9 @@ export default function DocListPage() {
                     </button>
                   )}
                   {listViewSwitcher}
+                  {isAccountDocType && viewMode === 'tree' && (
+                    <AccountViewDropdown company={coaCompany} />
+                  )}
                 </>
               )}
 
@@ -776,23 +793,32 @@ export default function DocListPage() {
                 <RefreshCw size={15} className={loading ? 'spin' : undefined} />
               </button>
 
-              <ListMoreActionsMenu
-                doctype={doctype}
-                dtLabel={dtLabel}
-                meta={meta}
-                onOpenQuickFilters={() => setQuickFiltersModalOpen(true)}
-                onOpenListSettings={() => setListSettingsModalOpen(true)}
-                onOpenDoctypeSettings={() => setDtSettingsModalOpen(true)}
-                onOpenCustomize={() =>
-                  navigate(`/settings/Customize%20Form?doc_type=${encodeURIComponent(doctype)}`)
-                }
-                onOpenUserPermissions={() =>
-                  navigate(`/doctype/User%20Permission?allow=${encodeURIComponent(doctype)}`)
-                }
-                onOpenRolePermissions={() =>
-                  navigate(`/page/permission-manager?doctype=${encodeURIComponent(doctype)}`)
-                }
-              />
+              {isAccountDocType && viewMode === 'tree' ? (
+                <AccountTreeMoreMenu
+                  onRebuildDone={(ok) => {
+                    setTreeRefreshTick((n) => n + 1);
+                    if (ok) showNotice(t('accountModule.treeRebuilt'));
+                  }}
+                />
+              ) : (
+                <ListMoreActionsMenu
+                  doctype={doctype}
+                  dtLabel={dtLabel}
+                  meta={meta}
+                  onOpenQuickFilters={() => setQuickFiltersModalOpen(true)}
+                  onOpenListSettings={() => setListSettingsModalOpen(true)}
+                  onOpenDoctypeSettings={() => setDtSettingsModalOpen(true)}
+                  onOpenCustomize={() =>
+                    navigate(`/settings/Customize%20Form?doc_type=${encodeURIComponent(doctype)}`)
+                  }
+                  onOpenUserPermissions={() =>
+                    navigate(`/doctype/User%20Permission?allow=${encodeURIComponent(doctype)}`)
+                  }
+                  onOpenRolePermissions={() =>
+                    navigate(`/page/permission-manager?doctype=${encodeURIComponent(doctype)}`)
+                  }
+                />
+              )}
 
               {selectedNames.length > 0 ? (
                 <ListActionsMenu
@@ -814,46 +840,59 @@ export default function DocListPage() {
               ) : (
                 allowCreate &&
                 viewMode !== 'dashboard' && (
-                  <div className="dlv-split-wrap" ref={addMenuRef}>
+                  isAccountDocType && viewMode === 'tree' ? (
                     <button
                       type="button"
-                      className="btn btn-primary btn-sm dlv-split-main"
+                      className="btn btn-primary btn-sm"
                       onClick={handlePrimaryAdd}
                     >
                       <Plus size={15} />
-                      <span className="doclist-add-full">
+                      <span>
                         {t('common.add')} {dtLabel}
                       </span>
-                      <span className="doclist-add-short">{t('common.add')}</span>
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm dlv-split-arrow"
-                      onClick={() => setAddDropdownOpen((v) => !v)}
-                      aria-label={t('common.moreOptions')}
-                      aria-expanded={addDropdownOpen}
-                    >
-                      <ChevronDown size={14} />
-                    </button>
-                    {addDropdownOpen && (
-                      <div className="dlv-popover dlv-import-popover">
-                        <button
-                          type="button"
-                          className="dlv-import-item"
-                          onClick={() => {
-                            setAddDropdownOpen(false);
-                            setImportModalOpen(true);
-                          }}
-                        >
-                          <Download size={16} className="dlv-muted-icon" />
-                          <div>
-                            <div className="dlv-import-title">{t('listTools.importAction')}</div>
-                            <div className="dlv-import-sub">{t('listTools.importSubtitle')}</div>
-                          </div>
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                  ) : (
+                    <div className="dlv-split-wrap" ref={addMenuRef}>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm dlv-split-main"
+                        onClick={handlePrimaryAdd}
+                      >
+                        <Plus size={15} />
+                        <span className="doclist-add-full">
+                          {t('common.add')} {dtLabel}
+                        </span>
+                        <span className="doclist-add-short">{t('common.add')}</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm dlv-split-arrow"
+                        onClick={() => setAddDropdownOpen((v) => !v)}
+                        aria-label={t('common.moreOptions')}
+                        aria-expanded={addDropdownOpen}
+                      >
+                        <ChevronDown size={14} />
+                      </button>
+                      {addDropdownOpen && (
+                        <div className="dlv-popover dlv-import-popover">
+                          <button
+                            type="button"
+                            className="dlv-import-item"
+                            onClick={() => {
+                              setAddDropdownOpen(false);
+                              setImportModalOpen(true);
+                            }}
+                          >
+                            <Download size={16} className="dlv-muted-icon" />
+                            <div>
+                              <div className="dlv-import-title">{t('listTools.importAction')}</div>
+                              <div className="dlv-import-sub">{t('listTools.importSubtitle')}</div>
+                            </div>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )
                 )
               )}
             </div>
@@ -933,7 +972,17 @@ export default function DocListPage() {
         {error && <div className="banner banner-danger">{error}</div>}
         {actionNotice && <div className="banner banner-success">{actionNotice}</div>}
 
-        {viewMode === 'tree' && isCustomerGroupDocType ? (
+        {viewMode === 'tree' && isAccountDocType ? (
+          <AccountTreeView
+            refreshSignal={treeRefreshTick}
+            onCompanyChange={(comp) => setCoaCompany(comp)}
+            onAddChildRequested={(parentAcc, comp) => {
+              setCoaParentAccount(parentAcc || '');
+              if (comp) setCoaCompany(comp);
+              setQuickEntryOpen(true);
+            }}
+          />
+        ) : viewMode === 'tree' && isCustomerGroupDocType ? (
           <CustomerGroupTreeView
             refreshSignal={treeRefreshTick}
             onAddChildRequested={(parentName) => {
@@ -5029,6 +5078,19 @@ export default function DocListPage() {
             } else {
               loadList();
             }
+          }}
+        />
+      )}
+
+      {quickEntryOpen && isAccountDocType && (
+        <AccountQuickModal
+          company={coaCompany}
+          parentAccount={coaParentAccount}
+          onClose={() => setQuickEntryOpen(false)}
+          onCreated={() => {
+            setQuickEntryOpen(false);
+            setTreeRefreshTick((n) => n + 1);
+            loadList();
           }}
         />
       )}

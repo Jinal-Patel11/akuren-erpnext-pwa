@@ -1321,5 +1321,21 @@
     "disableInWordsHelp": "If disable, 'In Words' field will not be visible in any transaction",
     "usePostingDatetimeHelp": "When checked, the system will use the posting datetime of the document for naming the document instead of the creation datetime of the document.",
     "enableItemSearchIndexTip": "Enable indexed search for items to speed up item lookup."
+  },
+  "accountModule": {
+    "viewBtn": "View",
+    "rebuildTree": "Rebuild Tree",
+    "treeRebuilt": "Account tree rebuilt.",
+    "newCompany": "New Company",
+    "showAllDisabled": "Show all (including disabled)",
+    "viewLedger": "View Ledger",
+    "newAccountTitle": "New Account",
+    "newAccountName": "New Account Name",
+    "newAccountNameHelp": "Name of new Account. Note: Please don't create accounts for Customers and Suppliers",
+    "accountNumberHelp": "Number of new Account, it will be included in the account name as a prefix",
+    "isGroupHelp": "Further accounts can be made under Groups, but entries can be made against non-Groups",
+    "accountTypeHelp": "Optional. This setting will be used to filter in various transactions.",
+    "accountCategoryHelp": "Optional. Used with Financial Report Template",
+    "currencyHelp": "Optional. Sets company's default currency, if not specified."
   }
 }

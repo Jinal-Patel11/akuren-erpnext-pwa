@@ -8501,6 +8501,97 @@ textarea {
   color: #dc2626;
 }
 
+.coa-topbar {
+  gap: 10px;
+}
+
+.coa-filter-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 1 1 auto;
+}
+
+.coa-id-input {
+  width: 210px;
+  min-width: 140px;
+}
+
+.coa-company-select-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 190px;
+  max-width: 100%;
+}
+
+.coa-company-select {
+  appearance: none;
+  padding-right: 28px;
+  width: 100%;
+  cursor: pointer;
+}
+
+.coa-select-caret {
+  position: absolute;
+  right: 9px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.coa-show-all-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.coa-children-list {
+  margin-left: 19px;
+  padding-left: 14px;
+  border-left: 1px solid #e5e7eb;
+}
+
+.coa-node-row {
+  position: relative;
+  padding-left: 6px;
+}
+
+.coa-node-row.is-disabled .cgt-node-label {
+  opacity: 0.6;
+}
+
+.coa-inline-actions {
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+.coa-node-row:hover .coa-inline-actions,
+.coa-node-row.active .coa-inline-actions {
+  opacity: 1;
+}
+
+.coa-bare-action {
+  background: transparent;
+}
+
+.coa-node-balance {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.coa-modal-body {
+  max-height: 72vh;
+  overflow-y: auto;
+}
+
 .doc-naming-table th {
   font-size: 12.5px;
   font-weight: 500;
