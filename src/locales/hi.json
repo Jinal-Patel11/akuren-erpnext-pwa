@@ -883,6 +883,19 @@
     "noAdvancesFound": "इस ग्राहक के लिए कोई लंबित अग्रिम भुगतान नहीं मिला।",
     "advancesFetched": "{{count}} अग्रिम प्रविष्टि(याँ) प्राप्त हुईं।"
   },
+  "purchaseInvoice": {
+    "emptyTitle": "कोई परचेज इनवॉइस नहीं बनाया गया",
+    "emptySubtitle": "आपने जो खरीदा है उसके लिए आपूर्तिकर्ता का बिल।",
+    "filteredEmptyTitle": "कोई परचेज इनवॉइस नहीं मिला",
+    "filteredEmptySubtitle": "सभी रिकॉर्ड देखने के लिए फ़िल्टर साफ़ करें।",
+    "pulledFromBuying": "{{doctype}} {{name}} से {{count}} आइटम लाए गए",
+    "selectSupplierFirst": "कृपया पहले आपूर्तिकर्ता चुनें।",
+    "noAdvancesFound": "इस आपूर्तिकर्ता के लिए कोई लंबित अग्रिम भुगतान नहीं मिला।",
+    "advancesFetched": "{{count}} अग्रिम प्रविष्टि(याँ) प्राप्त हुईं।",
+    "fromDateHelp": "वर्तमान चालान की अवधि की प्रारंभ तिथि",
+    "toDateHelp": "वर्तमान चालान की अवधि की अंतिम तिथि",
+    "updateStockTip": "इस परचेज इनवॉइस से सीधे स्टॉक स्तर अपडेट करें।"
+  },
   "gridImport": {
     "noCol": "क्र.",
     "addRowBtn": "पंक्ति जोड़ें",

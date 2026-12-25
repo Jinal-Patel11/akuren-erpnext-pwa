@@ -883,6 +883,19 @@
     "noAdvancesFound": "આ ગ્રાહક માટે કોઈ બાકી એડવાન્સ ચુકવણી મળી નથી.",
     "advancesFetched": "{{count}} એડવાન્સ એન્ટ્રી(ઓ) મળી."
   },
+  "purchaseInvoice": {
+    "emptyTitle": "કોઈ પર્ચેઝ ઇન્વોઇસ બનાવેલ નથી",
+    "emptySubtitle": "તમે ખરીદેલ વસ્તુ માટે સપ્લાયરનું બિલ.",
+    "filteredEmptyTitle": "કોઈ પર્ચેઝ ઇન્વોઇસ મળ્યું નથી",
+    "filteredEmptySubtitle": "બધા રેકોર્ડ જોવા માટે ફિલ્ટર્સ સાફ કરો.",
+    "pulledFromBuying": "{{doctype}} {{name}} માંથી {{count}} આઇટમ(ઓ) ઉમેરાઈ",
+    "selectSupplierFirst": "કૃપા કરીને પહેલા સપ્લાયર પસંદ કરો.",
+    "noAdvancesFound": "આ સપ્લાયર માટે કોઈ બાકી એડવાન્સ ચુકવણી મળી નથી.",
+    "advancesFetched": "{{count}} એડવાન્સ એન્ટ્રી(ઓ) મળી.",
+    "fromDateHelp": "વર્તમાન ઇન્વોઇસની અવધિની શરૂઆતની તારીખ",
+    "toDateHelp": "વર્તમાન ઇન્વોઇસની અવધિની અંતિમ તારીખ",
+    "updateStockTip": "આ પર્ચેઝ ઇન્વોઇસમાંથી સીધા જ સ્ટોક સ્તર અપડેટ કરો."
+  },
   "gridImport": {
     "noCol": "ક્રમ",
     "addRowBtn": "રો ઉમેરો",

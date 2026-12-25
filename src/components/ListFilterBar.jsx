@@ -424,6 +424,28 @@ export default function ListFilterBar({
         return fromMeta ? { ...fallback, ...fromMeta } : fallback;
       });
     }
+    if (doctype === 'Purchase Invoice') {
+      const piOrder = [
+        { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
+        { fieldname: 'supplier', label: 'Supplier', fieldtype: 'Link', options: 'Supplier' },
+        { fieldname: 'supplier_name', label: 'Supplier Name', fieldtype: 'Data' },
+        { fieldname: 'company', label: 'Company', fieldtype: 'Link', options: 'Company' },
+        { fieldname: 'posting_date', label: 'Posting Date', fieldtype: 'Date', isFrappeDatePicker: true },
+        { fieldname: 'bill_no', label: 'Supplier Invoice No', fieldtype: 'Data' },
+        {
+          fieldname: 'status',
+          label: 'Status',
+          fieldtype: 'Select',
+          options:
+            '\nDraft\nReturn\nDebit Note Issued\nSubmitted\nPaid\nPartly Paid\nUnpaid\nOverdue\nCancelled\nInternal Transfer',
+        },
+      ];
+      return piOrder.map((fallback) => {
+        if (fallback.fieldname === 'name') return fallback;
+        const fromMeta = fields.find((f) => f?.fieldname === fallback.fieldname);
+        return fromMeta ? { ...fallback, ...fromMeta } : fallback;
+      });
+    }
     if (doctype === 'Item') {
       const itemOrder = [
         { fieldname: 'name', label: 'ID', fieldtype: 'Data', isId: true },
@@ -1411,6 +1433,27 @@ export default function ListFilterBar({
         { fieldname: 'status', label: 'Status' },
       ];
       extraSalesInvoiceSorts.forEach(({ fieldname, label }) => {
+        if (seen.has(fieldname)) return;
+        seen.add(fieldname);
+        base.push({
+          fieldname,
+          label: translateErpLabel(label, i18n.language),
+          translated: true,
+        });
+      });
+    }
+
+    if (doctype === 'Purchase Invoice') {
+      const extraPurchaseInvoiceSorts = [
+        { fieldname: 'naming_series', label: 'Series' },
+        { fieldname: 'supplier', label: 'Supplier' },
+        { fieldname: 'posting_date', label: 'Posting Date' },
+        { fieldname: 'due_date', label: 'Due Date' },
+        { fieldname: 'bill_no', label: 'Supplier Invoice No' },
+        { fieldname: 'grand_total', label: 'Grand Total' },
+        { fieldname: 'credit_to', label: 'Credit To' },
+      ];
+      extraPurchaseInvoiceSorts.forEach(({ fieldname, label }) => {
         if (seen.has(fieldname)) return;
         seen.add(fieldname);
         base.push({

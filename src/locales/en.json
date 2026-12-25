@@ -883,6 +883,19 @@
     "noAdvancesFound": "No pending advance payments found for this customer.",
     "advancesFetched": "Fetched {{count}} advance entry(ies)."
   },
+  "purchaseInvoice": {
+    "emptyTitle": "No Purchase Invoice created",
+    "emptySubtitle": "A bill from a supplier for what you bought.",
+    "filteredEmptyTitle": "No Purchase Invoice found",
+    "filteredEmptySubtitle": "Clear the filters to see all records.",
+    "pulledFromBuying": "Pulled {{count}} item(s) from {{doctype}} {{name}}",
+    "selectSupplierFirst": "Please select a Supplier first.",
+    "noAdvancesFound": "No pending advance payments found for this supplier.",
+    "advancesFetched": "Fetched {{count}} advance entry(ies).",
+    "fromDateHelp": "Start date of current invoice's period",
+    "toDateHelp": "End date of current invoice's period",
+    "updateStockTip": "Update stock levels directly from this Purchase Invoice."
+  },
   "gridImport": {
     "noCol": "No.",
     "addRowBtn": "Add row",
